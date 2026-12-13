@@ -1,0 +1,13 @@
+{
+  "static": {
+    "source": "dist",
+    "immutable": ["/assets/*"],
+    "headers": [
+      { "path": "/*", "set": { "Referrer-Policy": "no-referrer" } }
+    ]
+  },
+  "schedules": {
+    "expire-daily-quiz": { "task": "finalizeDailyQuiz", "cron": "* * * * *" },
+    "sync-fixtures": { "task": "syncFixtures", "cron": "*/5 * * * *", "enabled": false }
+  }
+}

@@ -1,0 +1,270 @@
+// SQLite schema retained for local development and offline tests.
+import { integer, table, text, unique, index } from './localSqlite.js';
+
+export const connectionProbes = table('connection_probes', {
+  userId: integer('user_id').primaryKey(),
+  createdAt: integer('created_at').notNull(),
+});
+
+export const users = table('users', {
+  userId: integer('user_id').primaryKey(),
+  username: text('username'),
+  displayName: text('display_name'),
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+export const questions = table('questions', {
+  questionId: integer('question_id').primaryKey(),
+  category: text('category', { enum: ['iran_football', 'europe_football'] }).notNull(),
+  difficulty: text('difficulty', { enum: ['easy', 'medium', 'hard'] }).notNull(),
+  status: text('status', { enum: ['draft', 'approved', 'rejected'] }).notNull().default('draft'),
+  approvedVersionId: integer('approved_version_id'),
+  createdBy: integer('created_by').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+export const questionVersions = table('question_versions', {
+  versionId: integer('version_id').primaryKey(),
+  questionId: integer('question_id').notNull(),
+  questionText: text('question_text').notNull(),
+  optionA: text('option_a').notNull(),
+  optionB: text('option_b').notNull(),
+  optionC: text('option_c').notNull(),
+  optionD: text('option_d').notNull(),
+  correctOption: text('correct_option', { enum: ['A', 'B', 'C', 'D'] }).notNull(),
+  explanation: text('explanation').notNull(),
+  source: text('source').notNull(),
+  versionNumber: integer('version_number').notNull(),
+  createdAt: integer('created_at').notNull(),
+}, (t) => ({
+  version: unique('uq_question_version').on(t.questionId, t.versionNumber),
+}));
+
+export const dailyContests = table('daily_contests', {
+  contestId: integer('contest_id').primaryKey(),
+  contestDate: integer('contest_date').notNull(),
+  category: text('category', { enum: ['legacy', 'iran_football', 'europe_football'] }).notNull().default('legacy'),
+  status: text('status', { enum: ['draft', 'published', 'closed'] }).notNull().default('draft'),
+  publishedAt: integer('published_at'),
+  closedAt: integer('closed_at'),
+  createdBy: integer('created_by').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  date: unique('uq_daily_contest_date_category').on(t.contestDate, t.category),
+}));
+
+export const contestItems = table('contest_items', {
+  itemId: integer('item_id').primaryKey(),
+  contestId: integer('contest_id').notNull(),
+  questionId: integer('question_id').notNull(),
+  versionId: integer('version_id').notNull(),
+  position: integer('position').notNull(),
+  scoreValue: integer('score_value').notNull(),
+  category: text('category'),
+}, (t) => ({
+  position: unique('uq_contest_item_position').on(t.contestId, t.position),
+  question: unique('uq_contest_item_question').on(t.contestId, t.questionId),
+}));
+
+export const finalSubmissions = table('final_submissions', {
+  submissionId: integer('submission_id').primaryKey(),
+  userId: integer('user_id').notNull(),
+  contestId: integer('contest_id').notNull(),
+  contestDate: integer('contest_date'),
+  submittedAt: integer('submitted_at').notNull(),
+  answersJson: text('answers_json'),
+  totalScore: integer('total_score').notNull().default(0),
+  isVoid: integer('is_void', { mode: 'boolean' }).notNull().default(false),
+  voidReason: text('void_reason'),
+  voidedAt: integer('voided_at'),
+  lawVersion: integer('law_version').notNull().default(1),
+}, (t) => ({
+  userContest: unique('uq_final_submission_user_contest').on(t.userId, t.contestId),
+  userDay: unique('uq_final_submission_user_day').on(t.userId, t.contestDate),
+  contest: index('idx_final_submissions_contest').on(t.contestId),
+}));
+
+export const dailyQuizAttempts = table('daily_quiz_attempts', {
+  userId: integer('user_id').notNull().references('users', 'user_id'),
+  contestDate: integer('contest_date').notNull(),
+  contestId: integer('contest_id').notNull().references('daily_contests', 'contest_id'),
+  startedAt: integer('started_at').notNull(),
+  deadlineAt: integer('deadline_at').notNull().check('deadline_at > started_at AND deadline_at <= contest_date + 86400000'),
+  answersJson: text('answers_json').notNull().default('{}'),
+  finalizedAt: integer('finalized_at'),
+}, (t) => ({ userDay: unique('uq_daily_quiz_attempt_user_day').on(t.userId, t.contestDate) }));
+
+export const answers = table('answers', {
+  answerId: integer('answer_id').primaryKey(),
+  submissionId: integer('submission_id').notNull(),
+  itemId: integer('item_id').notNull(),
+  selectedOption: text('selected_option', { enum: ['A', 'B', 'C', 'D'] }),
+  isCorrect: integer('is_correct', { mode: 'boolean' }).notNull().default(false),
+  scoreAwarded: integer('score_awarded').notNull().default(0),
+}, (t) => ({
+  submissionItem: unique('uq_answer_submission_item').on(t.submissionId, t.itemId),
+}));
+
+export const scoreLedger = table('score_ledger', {
+  ledgerId: integer('ledger_id').primaryKey(),
+  userId: integer('user_id').notNull(),
+  contestId: integer('contest_id'),
+  source: text('source', { enum: ['daily_contest', 'topic_challenge', 'prediction', 'invite'] }).notNull(),
+  eventType: text('event_type').notNull(),
+  eventKey: text('event_key'),
+  rawScore: integer('raw_score').notNull(),
+  countedScore: integer('counted_score').notNull(),
+  periodStart: integer('period_start').notNull(),
+  periodEnd: integer('period_end').notNull(),
+  effectiveAt: integer('effective_at').notNull(),
+  lawVersion: integer('law_version').notNull().default(1),
+  voided: integer('voided', { mode: 'boolean' }).notNull().default(false),
+  voidReason: text('void_reason'),
+  voidedAt: integer('voided_at'),
+  submissionId: integer('submission_id'),
+  createdAt: integer('created_at').notNull(),
+}, (t) => ({
+  event: unique('uq_score_ledger_event').on(t.eventKey),
+  userPeriod: index('idx_score_ledger_user_period').on(t.userId, t.periodStart, t.periodEnd),
+  contest: index('idx_score_ledger_contest').on(t.contestId),
+  source: index('idx_score_ledger_source').on(t.source),
+}));
+
+export const contestItemVoids = table('contest_item_voids', {
+  itemId: integer('item_id').primaryKey(),
+  adminId: integer('admin_id').notNull(),
+  reason: text('reason').notNull(),
+  voidedAt: integer('voided_at').notNull(),
+});
+
+export const topicChallenges = table('topic_challenges', {
+  challengeId: integer('challenge_id').primaryKey(),
+  challengeDate: integer('challenge_date').notNull(),
+  category: text('category', { enum: ['iran_football', 'europe_football'] }).notNull(),
+  status: text('status', { enum: ['draft', 'published', 'closed'] }).notNull().default('draft'),
+  publishedAt: integer('published_at'),
+  closedAt: integer('closed_at'),
+  createdBy: integer('created_by').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => ({
+  dateCategory: unique('uq_topic_challenge_date_category').on(t.challengeDate, t.category),
+}));
+
+export const topicChallengeItems = table('topic_challenge_items', {
+  itemId: integer('item_id').primaryKey(),
+  challengeId: integer('challenge_id').notNull(),
+  questionId: integer('question_id').notNull(),
+  versionId: integer('version_id').notNull(),
+  position: integer('position').notNull(),
+  scoreValue: integer('score_value').notNull(),
+}, (t) => ({
+  position: unique('uq_topic_item_position').on(t.challengeId, t.position),
+  question: unique('uq_topic_item_question').on(t.challengeId, t.questionId),
+}));
+
+export const topicAttempts = table('topic_attempts', {
+  attemptId: integer('attempt_id').primaryKey(),
+  userId: integer('user_id').notNull(),
+  questionId: integer('question_id').notNull(),
+  challengeId: integer('challenge_id').notNull(),
+  itemId: integer('item_id').notNull(),
+  selectedOption: text('selected_option', { enum: ['A', 'B', 'C', 'D'] }),
+  isCorrect: integer('is_correct', { mode: 'boolean' }).notNull().default(false),
+  rawScore: integer('raw_score').notNull().default(0),
+  countedScore: integer('counted_score').notNull().default(0),
+  createdAt: integer('created_at').notNull(),
+}, (t) => ({
+  roundQuestion: unique('uq_topic_attempt_user_challenge_question').on(t.userId, t.challengeId, t.questionId),
+}));
+
+export const topicItemVoids = table('topic_item_voids', {
+  itemId: integer('item_id').primaryKey(),
+  adminId: integer('admin_id').notNull(),
+  reason: text('reason').notNull(),
+  voidedAt: integer('voided_at').notNull(),
+});
+
+export const predictionMatches = table('prediction_matches', {
+  matchId: integer('match_id').primaryKey(),
+  homeTeam: text('home_team').notNull(),
+  awayTeam: text('away_team').notNull(),
+  scheduledKickoffAt: integer('scheduled_kickoff_at').check('provider IS NOT NULL OR scheduled_kickoff_at IS NOT NULL'),
+  actualKickoffAt: integer('actual_kickoff_at'),
+  region: text('region', { enum: ['iran_football', 'europe_football'] }),
+  fixtureKey: text('fixture_key'),
+  scheduleSource: text('schedule_source'),
+  provider: text('provider'),
+  providerFixtureId: integer('provider_fixture_id'),
+  competition: text('competition'),
+  providerStatus: text('provider_status'),
+  fixtureState: text('fixture_state').notNull().default('scheduled'),
+  hasStarted: integer('has_started').notNull().default(false),
+  providerObservedAt: integer('provider_observed_at'),
+  regulationHomeGoals: integer('regulation_home_goals'),
+  regulationAwayGoals: integer('regulation_away_goals'),
+}, (t) => ({
+  fixture: unique('uq_prediction_fixture_key').on(t.fixtureKey),
+  providerFixture: unique('uq_prediction_provider_fixture').on(t.provider, t.providerFixtureId),
+}));
+
+export const channelInviteLinks = table('channel_invite_links', {
+  userId: integer('user_id').notNull().references('users', 'user_id'),
+  channelId: integer('channel_id').notNull(),
+  url: text('url').notNull(),
+}, (t) => ({
+  owner: unique('uq_invite_channel_owner').on(t.userId, t.channelId),
+  url: unique('uq_channel_invite_url').on(t.url),
+}));
+
+export const channelAcquisitions = table('channel_acquisitions', {
+  memberId: integer('member_id').primaryKey(),
+  channelId: integer('channel_id').notNull(),
+  inviterId: integer('inviter_id').references('users', 'user_id').check('inviter_id IS NULL OR inviter_id <> member_id'),
+  joinedAt: integer('joined_at').notNull(),
+}, (t) => ({ inviter: index('idx_channel_acquisition_inviter').on(t.inviterId) }));
+
+export const predictionRounds = table('prediction_rounds', {
+  roundId: integer('round_id').primaryKey(),
+  matchId: integer('match_id').notNull().references('prediction_matches', 'match_id'),
+  status: text('status', { enum: ['draft', 'published', 'closed', 'voided'] }).notNull().default('draft'),
+  scheduledKickoffAt: integer('scheduled_kickoff_at').notNull(),
+  deadlineAt: integer('deadline_at').notNull().check('deadline_at <= scheduled_kickoff_at'),
+  weekStart: integer('week_start').notNull(),
+  publishedAt: integer('published_at')
+    .check('published_at < deadline_at')
+    .check("status <> 'published' OR published_at IS NOT NULL"),
+});
+
+export const predictions = table('predictions', {
+  predictionId: integer('prediction_id').primaryKey(),
+  userId: integer('user_id').notNull().references('users', 'user_id'),
+  roundId: integer('round_id').notNull().references('prediction_rounds', 'round_id'),
+  homeGoals: integer('home_goals').notNull().check("typeof(home_goals) = 'integer' AND home_goals >= 0"),
+  awayGoals: integer('away_goals').notNull().check("typeof(away_goals) = 'integer' AND away_goals >= 0"),
+  submittedAt: integer('submitted_at').notNull(),
+}, (t) => ({
+  userRound: unique('uq_prediction_user_round').on(t.userId, t.roundId),
+}));
+
+export const predictionResults = table('prediction_results', {
+  importedFrom: text('imported_from'),
+  roundId: integer('round_id').notNull().references('prediction_rounds', 'round_id'),
+  revision: integer('revision').notNull().check('revision > 0'),
+  outcome: text('outcome', { enum: ['confirmed', 'voided'] }).notNull()
+    .check("outcome <> 'confirmed' OR (home_goals IS NOT NULL AND away_goals IS NOT NULL AND source_url IS NOT NULL)")
+    .check("outcome <> 'voided' OR (reason IS NOT NULL AND counts_for_week = 0)"),
+  homeGoals: integer('home_goals').check('home_goals >= 0'),
+  awayGoals: integer('away_goals').check('away_goals >= 0'),
+  actualKickoffAt: integer('actual_kickoff_at'),
+  source: text('source_url'),
+  reason: text('reason'),
+  recordedAt: integer('recorded_at').notNull(),
+  countsForWeek: integer('counts_for_week').notNull().check('counts_for_week IN (0, 1)'),
+}, t => ({ roundRevision: unique('uq_prediction_result_revision').on(t.roundId, t.revision) }));

@@ -1,0 +1,76 @@
+import type { ServerlessAction } from './api/contracts';
+import { ERROR_MESSAGES } from './api/contracts';
+
+type Endpoint = 'readProbe' | 'writeProbe' | 'player' | 'leaderboard' | 'topicChallenges' | 'predictions' | 'invites'
+  | 'adminQuestions' | 'adminContest';
+
+export type WebApp = {
+  initData?: string;
+  ready(): void;
+  Serverless?: {
+    call(
+      name: Endpoint,
+      input: ServerlessAction,
+      callback: (error: TelegramError, result?: unknown) => void,
+    ): void;
+  };
+};
+
+type TelegramError = { type?: string; status?: number; parameters?: { code?: string } } | null;
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: WebApp };
+  }
+}
+
+export function openTelegram(): WebApp | undefined {
+  const app = window.Telegram?.WebApp;
+  app?.ready();
+  return app;
+}
+
+export function callServerless<T>(app: WebApp, endpoint: Endpoint, input: ServerlessAction): Promise<T> {
+  const serverless = app.Serverless;
+  if (!serverless || !app.initData) {
+    return Promise.reject(new Error('مینی‌اپ را از داخل تلگرام باز کنید.'));
+  }
+
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(
+      () => reject(new Error('پاسخی دریافت نشد. برای دیدن وضعیت، دوباره تلاش کنید.')),
+      15000,
+    );
+
+    try {
+      serverless.call(endpoint, input, (error, result) => {
+        window.clearTimeout(timer);
+        if (error?.status === 401 || error?.type === 'UNAUTHORIZED' || error?.parameters?.code === 'USER_REQUIRED') {
+          reject(new Error('هویت تأیید نشد. مینی‌اپ را در تلگرام دوباره باز کنید.'));
+        } else if (error) {
+          const code = error.parameters?.code;
+          const msg = code && Object.hasOwn(ERROR_MESSAGES, code)
+            ? ERROR_MESSAGES[code]
+            : 'خطای سرور. دوباره تلاش کنید.';
+          reject(new Error(msg));
+        } else {
+          resolve(result as T);
+        }
+      });
+    } catch {
+      window.clearTimeout(timer);
+      reject(new Error('فراخوانی Telegram Serverless انجام نشد.'));
+    }
+  });
+}
+
+export const tehranTime = new Intl.DateTimeFormat('fa-IR', {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+  timeZone: 'Asia/Tehran',
+});
+
+export const tehranDate = new Intl.DateTimeFormat('fa-IR', {
+  dateStyle: 'medium',
+  timeZone: 'Asia/Tehran',
+});

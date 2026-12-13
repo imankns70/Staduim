@@ -1,0 +1,283 @@
+export type PlayerAction =
+  | { action: 'get_today' }
+  | { action: 'daily_quiz' }
+  | { action: 'quiz_start' | 'quiz_finish'; contestId: number }
+  | { action: 'quiz_save'; contestId: number; itemId: number; option: AnswerOption }
+  | { action: 'submit'; contestId: number; answers: Record<number, 'A' | 'B' | 'C' | 'D'> }
+  | { action: 'get_result'; contestId: number }
+  | { action: 'set_alias'; alias: string }
+  | { action: 'profile' };
+
+export type ChampionshipPeriod = 'weekly' | 'monthly' | 'lifetime';
+export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
+  | { action: 'championship'; period: ChampionshipPeriod; start?: number };
+
+export type AnswerOption = 'A' | 'B' | 'C' | 'D';
+export type FootballCategory = 'iran_football' | 'europe_football';
+export type PredictionRegion = 'all' | FootballCategory;
+export type PredictionAction =
+  | { action: 'list' }
+  | { action: 'schedule'; day: number; region: PredictionRegion }
+  | { action: 'submit'; roundId: number; homeGoals: number; awayGoals: number }
+  | { action: 'review'; roundId: number };
+export type InviteAction = { action: 'get_link' | 'get_progress' | 'report' };
+export type TopicAction =
+  | { action: 'get_today' }
+  | { action: 'submit_answer'; itemId: number; selectedOption: AnswerOption }
+  | { action: 'get_result'; challengeId: number };
+
+export type AdminQuestionsAction =
+  | { action: 'create'; category: 'iran_football' | 'europe_football'; difficulty: 'easy' | 'medium' | 'hard' }
+  | { action: 'update'; questionId: number; versionId: number; status: 'approved' | 'rejected' }
+  | { action: 'add_version'; questionId: number; questionText: string; optionA: string; optionB: string; optionC: string; optionD: string; correctOption: 'A' | 'B' | 'C' | 'D'; explanation: string; source: string }
+  | { action: 'list_approved' }
+  | { action: 'list' };
+
+export type AdminContestAction =
+  | { action: 'create'; contestDate: number }
+  | { action: 'add_items'; contestId: number; items: Array<{ questionId: number; position: number }> }
+  | { action: 'publish'; contestId: number }
+  | { action: 'close'; contestId: number }
+  | { action: 'list' }
+  | { action: 'get_with_answers'; contestId: number }
+  | { action: 'void_question'; contestId: number; itemId: number; reason: string };
+
+export type ServerlessAction = PlayerAction | LeaderboardAction | TopicAction | PredictionAction | InviteAction
+  | AdminQuestionsAction | AdminContestAction | Record<string, never>;
+
+export interface PredictionReceipt {
+  receipt: number;
+  homeGoals: number;
+  awayGoals: number;
+  submittedAt: number;
+}
+
+export interface PredictionMatch {
+  roundId: number;
+  homeTeam: string;
+  awayTeam: string;
+  competition: string | null;
+  scheduledKickoffAt: number;
+  closesAt: number;
+  prediction: PredictionReceipt | null;
+}
+
+export interface ScheduledPrediction extends PredictionMatch {
+  region: FootballCategory | null;
+  status: 'open' | 'submitted' | 'closed' | 'postponed' | 'canceled' | 'in_play' | 'unconfirmed' | 'held';
+}
+
+export interface PredictionReview {
+  status: 'confirmed' | 'voided' | 'pending';
+  prediction: PredictionReceipt | null;
+  result: { homeGoals: number | null; awayGoals: number | null; source: string | null; reason: string | null } | null;
+  points: number | null;
+  pointsReason: 'exact' | 'outcome' | 'incorrect' | 'late' | 'voided' | null;
+}
+
+export interface InviteReport {
+  verifiedMembers: number;
+  membersWhoPlayed: number;
+  membersWhoPlayedThreeDays: number;
+}
+
+export interface InviteProgress extends InviteReport {
+  configured: boolean;
+  rewards: { membership: number; participation: number };
+}
+
+export interface TopicQuestion {
+  itemId: number;
+  position: number;
+  questionText: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  receipt: number | null;
+  selectedOption: AnswerOption | null;
+  voided: boolean;
+}
+
+export interface TopicRound {
+  category: FootballCategory;
+  challengeId: number | null;
+  closesAt: number | null;
+  status: 'unavailable' | 'published' | 'closed';
+  remaining: number;
+  items: TopicQuestion[];
+  latestResult: { challengeId: number; day: number } | null;
+}
+
+export interface TopicToday {
+  day: number;
+  categories: TopicRound[];
+}
+
+export interface TopicResultItem extends TopicQuestion {
+  correctOption: AnswerOption;
+  isCorrect: boolean | null;
+  rawScore: number | null;
+}
+
+export interface TopicResult {
+  challengeId: number;
+  category: FootballCategory;
+  day: number;
+  closed: boolean;
+  dailyRaw: number;
+  dailyCounted: number;
+  items: TopicResultItem[];
+  attempts: Array<{
+    attemptId: number;
+    voided: boolean;
+    correctOption: AnswerOption | null;
+    isCorrect: boolean | null;
+    rawScore: number | null;
+  }>;
+}
+
+export type TopicReceipt = { receipt: number } & ({ duplicate: true } | { isCorrect: null; points: null });
+
+export interface ContestItem {
+  itemId: number;
+  position: number;
+  questionText: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  scoreValue: number;
+  category: string;
+  difficulty: string;
+}
+
+export interface Contest {
+  contestId: number;
+  contestDate: number;
+  closesAt: number;
+}
+
+export interface Submission {
+  submissionId: number;
+  submittedAt: number;
+}
+
+export interface ContestData {
+  contest: Contest | null;
+  items: ContestItem[];
+  submission: Submission | null;
+  latestResultContestId: number | null;
+}
+
+export interface DailyQuiz {
+  day: number;
+  categories: Array<{ category: FootballCategory; contest: (Contest & { status: 'published' | 'closed' }) | null;
+    questionCount: number; items: ContestItem[] }>;
+  attempt: { contestId: number; startedAt: number; deadlineAt: number; serverNow: number;
+    answers: Record<number, AnswerOption> } | null;
+  submission: Submission | null;
+  latestResultContestId: number | null;
+}
+
+export interface ResultItem {
+  itemId: number;
+  position: number;
+  questionText: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctOption: 'A' | 'B' | 'C' | 'D' | null;
+  explanation: string | null;
+  source: string | null;
+  voidReason: string | null;
+  scoreValue: number;
+  userAnswer: 'A' | 'B' | 'C' | 'D' | null;
+  isCorrect: boolean;
+  scoreAwarded: number;
+}
+
+export interface ResultData {
+  contest: Contest;
+  items: ResultItem[];
+  totalScore: number;
+  maxScore: number;
+}
+
+export interface LeaderboardEntry {
+  place: number;
+  alias: string;
+  score: number;
+  isMine: boolean;
+  rank: number;
+}
+
+export interface LeaderboardData {
+  leaderboard: LeaderboardEntry[];
+  myScores: Record<'daily_contest' | 'topic_challenge' | 'prediction' | 'invite', number>;
+  myRank: number | null;
+  myTotal: number;
+}
+
+export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
+  period: ChampionshipPeriod;
+  start: number;
+  end: number;
+  myScores: Record<'daily_contest' | 'prediction' | 'invite', number>;
+}
+
+export interface ProfileData {
+  user: {
+    user_id: number;
+    username: string | null;
+    first_name: string | null;
+    last_name: string | null;
+    display_name: string | null;
+    is_admin: number;
+  };
+}
+
+export interface Question {
+  question_id: number;
+  version_id: number | null;
+  status: string;
+  category: 'iran_football' | 'europe_football';
+  difficulty: 'easy' | 'medium' | 'hard';
+  question_text: string | null;
+  option_a: string | null;
+  option_b: string | null;
+  option_c: string | null;
+  option_d: string | null;
+  correct_option: 'A' | 'B' | 'C' | 'D' | null;
+  explanation: string | null;
+  source: string | null;
+}
+
+export interface ContestAdmin {
+  contestId: number;
+  contestDate: number;
+  status: 'draft' | 'published' | 'closed';
+  category: 'legacy' | FootballCategory;
+}
+
+export interface ContestItemAdmin {
+  itemId: number;
+  questionText: string;
+  voidReason: string | null;
+}
+
+export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  CONTEST_CLOSED: 'مسابقه بسته شده است.',
+  ITEM_VOIDED: 'این سؤال باطل شده است.',
+  QUOTA_EXCEEDED: 'سهمیهٔ امروز این دسته تمام شده است.',
+  CONTEST_OPEN: 'نتیجه پس از پایان مسابقه نمایش داده می‌شود.',
+  NO_SUBMISSION: 'ثبت نهایی یافت نشد.',
+  ADMIN_REQUIRED: 'دسترسی مدیر لازم است.',
+  INVALID_INPUT: 'ورودی نامعتبر است. گزینه‌ها و اطلاعات را بررسی کنید.',
+  ALREADY_SUBMITTED: 'پاسخ‌های نهایی از قبل ثبت شده‌اند.',
+  NOT_FOUND: 'موردی پیدا نشد.',
+  UNAVAILABLE: 'این امکان هنوز فعال نشده است.',
+};
+
+export type View = 'home' | 'daily' | 'contest' | 'result' | 'predictions' | 'invites' | 'leaderboard' | 'profile' | 'scores' | 'admin';
