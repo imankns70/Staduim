@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WebApp } from './telegram';
+import { hostedApi } from './telegram';
 import { AdminPanel } from './pages/admin/AdminPanel';
 import { ActivityHome, DailyQuizPage } from './pages/DailyQuizPage';
 import { ContestPage } from './pages/ContestPage';
@@ -22,7 +23,7 @@ import type {
 } from './api/contracts';
 
 export function App({ app }: { app?: WebApp }) {
-  if (!app?.initData || !app.Serverless) {
+  if (!app?.initData || (!hostedApi && !app.Serverless)) {
     const message = !app ? 'اسکریپت اتصال تلگرام بارگیری نشد. اتصال را بررسی کنید.'
       : !app.initData ? 'برای آزمون واقعی، مینی‌اپ را از داخل تلگرام باز کنید.'
       : 'ارتباط با Telegram Serverless در دسترس نیست.';

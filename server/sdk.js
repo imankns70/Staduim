@@ -1,0 +1,41 @@
+import { createNeonDatabase, NEON_CONFIG_KEY } from '../tgcloud/lib/neon.js';
+import { INVITE_CHANNEL_KEY } from '../tgcloud/lib/invites.js';
+
+export class EndpointError extends Error {
+  constructor(message, parameters) {
+    super(message);
+    this.parameters = parameters;
+  }
+}
+
+export const fetch = (url, options) => globalThis.fetch(url, {
+  ...options, redirect: 'error', signal: AbortSignal.timeout(10000),
+});
+
+export const kv = {
+  async get(key) {
+    if (key === NEON_CONFIG_KEY) return process.env.NEON_APP_DATABASE_URL;
+    if (key === INVITE_CHANNEL_KEY) return Number(process.env.TELEGRAM_REFERRAL_CHANNEL_ID) || null;
+    return null;
+  },
+};
+
+export const database = createNeonDatabase(fetch, () => kv.get(NEON_CONFIG_KEY));
+
+// The hosted runtime sweeps expired attempts every minute and on startup.
+export const tasks = { async enqueue() {} };
+
+async function callBot(method, input) {
+  const response = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error(`Telegram Bot API ${method} failed (HTTP ${response.status})`);
+  return result.result;
+}
+
+export const api = {
+  createChatInviteLink: input => callBot('createChatInviteLink', input),
+  revokeChatInviteLink: input => callBot('revokeChatInviteLink', input),
+  setWebhook: input => callBot('setWebhook', input),
+};

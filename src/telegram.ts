@@ -18,6 +18,8 @@ export type WebApp = {
 
 type TelegramError = { type?: string; status?: number; parameters?: { code?: string } } | null;
 
+export const hostedApi = import.meta.env.MODE === 'hosted';
+
 declare global {
   interface Window {
     Telegram?: { WebApp?: WebApp };
@@ -31,6 +33,7 @@ export function openTelegram(): WebApp | undefined {
 }
 
 export function callServerless<T>(app: WebApp, endpoint: Endpoint, input: ServerlessAction): Promise<T> {
+  if (hostedApi) return callHosted<T>(app, endpoint, input);
   const serverless = app.Serverless;
   if (!serverless || !app.initData) {
     return Promise.reject(new Error('مینی‌اپ را از داخل تلگرام باز کنید.'));
@@ -62,6 +65,27 @@ export function callServerless<T>(app: WebApp, endpoint: Endpoint, input: Server
       reject(new Error('فراخوانی Telegram Serverless انجام نشد.'));
     }
   });
+}
+
+async function callHosted<T>(app: WebApp, endpoint: Endpoint, input: ServerlessAction): Promise<T> {
+  if (!app.initData) throw new Error('مینی‌اپ را از داخل تلگرام باز کنید.');
+  let response: Response;
+  try {
+    response = await fetch(`/api/${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': app.initData },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new Error('پاسخی دریافت نشد. برای دیدن وضعیت، دوباره تلاش کنید.');
+  }
+  if (response.status === 401) throw new Error('هویت تأیید نشد. مینی‌اپ را در تلگرام دوباره باز کنید.');
+  const data = await response.json().catch(() => null);
+  if (response.ok) return data as T;
+  const code = data?.code;
+  throw new Error(typeof code === 'string' && Object.hasOwn(ERROR_MESSAGES, code)
+    ? ERROR_MESSAGES[code] : 'خطای سرور. دوباره تلاش کنید.');
 }
 
 export const tehranTime = new Intl.DateTimeFormat('fa-IR', {
