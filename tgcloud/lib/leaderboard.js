@@ -1,6 +1,7 @@
 import { RequestError } from './auth.js';
-import { dailyWeeklyScore, PREDICTION_POINTS, topicWeeklyScore } from './scoring.js';
+import { dailyWeeklyScore, topicWeeklyScore } from './scoring.js';
 import { predictionWeeklyScores, reconcileClosedSubmissions, topicDailyScores } from './scoreLedger.js';
+import { reconcileInviteRewards } from './invites.js';
 import { contestResultsVisible } from './contests.js';
 import { DAY, WEEK, tehranWeekStart } from './tehranTime.js';
 
@@ -12,6 +13,7 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
   }
   const end = start + WEEK;
   await reconcileClosedSubmissions(db, start, end, now);
+  await reconcileInviteRewards(db, start, end, now);
   const dailyRows = await db.all(
     `SELECT sl.user_id AS "userId", u.display_name AS alias, c.contest_date AS "roundDay", SUM(sl.raw_score) AS score
      FROM score_ledger sl JOIN daily_contests c ON c.contest_id = sl.contest_id
@@ -25,19 +27,32 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
   );
   const topicRows = await topicDailyScores(db, start, end, now);
   const predictionRows = await predictionWeeklyScores(db, start);
+  const inviteRows = await db.all(
+    `SELECT sl.user_id AS "userId", u.display_name AS alias, SUM(sl.raw_score) AS points
+     FROM score_ledger sl JOIN users u ON u.user_id = sl.user_id
+     WHERE sl.source = 'invite' AND sl.voided = 0
+       AND sl.effective_at >= :start AND sl.effective_at < :end AND sl.effective_at <= :now
+     GROUP BY sl.user_id, u.display_name`,
+    { ':start': start, ':end': end, ':now': now },
+  );
   const byPlayer = new Map();
   const player = ({ userId: id, alias }) => {
-    if (!byPlayer.has(id)) byPlayer.set(id, { id, alias, rounds: [], topicDays: [], predictionPoints: 0 });
+    if (!byPlayer.has(id)) byPlayer.set(id, {
+      id, alias, rounds: [], topicDays: [], predictionPoints: 0, invitePoints: 0,
+    });
     return byPlayer.get(id);
   };
   for (const row of dailyRows) player(row).rounds.push(row.score);
   for (const row of topicRows) player(row).topicDays.push(row.dailyCounted);
   for (const row of predictionRows) player(row).predictionPoints = row.points;
+  for (const row of inviteRows) player(row).invitePoints = row.points;
   const entries = [...byPlayer.values()].map(entry => {
     const daily = dailyWeeklyScore(entry.rounds);
     const topic = topicWeeklyScore(entry.topicDays);
-    const prediction = Math.min(PREDICTION_POINTS.weeklyCap, entry.predictionPoints);
-    return { id: entry.id, alias: entry.alias, daily, topic, prediction, score: daily + topic + prediction };
+    const prediction = entry.predictionPoints;
+    const invite = entry.invitePoints;
+    return { id: entry.id, alias: entry.alias, daily, topic, prediction, invite,
+      score: daily + topic + prediction + invite };
   }).sort((a, b) => b.score - a.score || a.id - b.id);
   let rank = 0;
   let previous;
@@ -57,10 +72,9 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
       myScores.daily_contest = entry.daily;
       myScores.topic_challenge = entry.topic;
       myScores.prediction = entry.prediction;
+      myScores.invite = entry.invite;
     }
     return row;
   });
-  return {
-    leaderboard: leaderboard.slice(0, 50), myRank, myTotal, myScores,
-  };
+  return { leaderboard: leaderboard.slice(0, 50), myRank, myTotal, myScores };
 }
