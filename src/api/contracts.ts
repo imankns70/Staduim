@@ -224,7 +224,7 @@ export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
   period: ChampionshipPeriod;
   start: number;
   end: number;
-  myScores: Record<'daily_contest' | 'prediction' | 'invite', number>;
+  myScores: Record<'daily_contest' | 'topic_challenge' | 'prediction' | 'invite', number>;
 }
 
 export interface ProfileData {
