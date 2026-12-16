@@ -235,14 +235,14 @@ test('publication fixes question versions and difficulty points and hides all sc
   assert.equal((await weekly()).myScores.topic_challenge, 15);
 });
 
-test('topic scores combine both categories and apply the 100 raw, 20 daily and 70 weekly caps', async t => {
+test('topic score totals are uncapped while each category retains its five-answer daily quota', async t => {
   const db = await openChallenge(t, { challenge: { difficulty: 'medium' } });
   await addChallenge(db, { id: 2, category: 'europe_football', firstItem: 7, difficulty: 'hard' });
   await submit(1);
   await submit(7);
   t.mock.timers.setTime(deadline);
   const firstDay = await result(1);
-  assert.deepEqual([firstDay.dailyRaw, firstDay.dailyCounted], [35, 20]);
+  assert.deepEqual([firstDay.dailyRaw, firstDay.dailyCounted], [35, 35]);
 
   const dailyContributions = [firstDay.dailyCounted];
   for (const [index, difficulty] of ['easy', 'hard', 'hard', 'medium'].entries()) {
@@ -257,14 +257,14 @@ test('topic scores combine both categories and apply the 100 raw, 20 daily and 7
     }
     t.mock.timers.setTime(day + DAY);
     const dayResult = await result(id);
-    if (index === 2) assert.equal(dayResult.dailyRaw, 100);
+    if (index === 2) assert.equal(dayResult.dailyRaw, 120);
     dailyContributions.push(dayResult.dailyCounted);
   }
-  assert.deepEqual(dailyContributions, [20, 10, 20, 20, 15]);
+  assert.deepEqual(dailyContributions, [35, 10, 20, 20, 15]);
   const standings = await weekly();
-  assert.equal(standings.myTotal, 70);
-  assert.deepEqual(standings.myScores, { daily_contest: 0, topic_challenge: 70, prediction: 0, invite: 0 });
-  assert.deepEqual(standings.leaderboard.map(row => row.score), [70]);
+  assert.equal(standings.myTotal, 100);
+  assert.deepEqual(standings.myScores, { daily_contest: 0, topic_challenge: 100, prediction: 0, invite: 0 });
+  assert.deepEqual(standings.leaderboard.map(row => row.score), [100]);
 });
 
 test('only an admin with a reason can void an item and its attempt still consumes quota', async t => {
