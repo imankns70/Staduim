@@ -71,6 +71,7 @@ export function ProfilePage({
                 <>
                   <p><strong>مجموع امتیاز از زمان عضویت</strong> {lifetimeData.myTotal}</p>
                   <p>مسابقهٔ روزانه {lifetimeData.myScores.daily_contest}</p>
+                  <p>چالش فوتبال ایران و اروپا {lifetimeData.myScores.topic_challenge}</p>
                   <p>پیش‌بینی بازی‌ها {lifetimeData.myScores.prediction}</p>
                   <p>دعوت دوستان {lifetimeData.myScores.invite}</p>
                 </>
