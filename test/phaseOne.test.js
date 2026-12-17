@@ -49,12 +49,12 @@ async function publish(date, ids) {
   return contestId;
 }
 
-test('Tehran changes weeks on Saturday and weekly scores use four rounds', () => {
+test('Tehran changes weeks on Saturday and weekly scores sum every round', () => {
   assert.equal(tehranWeekStart(saturday - 1), saturday - 7 * DAY);
   assert.equal(tehranWeekStart(saturday), saturday);
   assert.equal(tehranDayStart(saturday - 1), saturday - DAY);
-  assert.equal(dailyWeeklyScore([70, 55, 60, 35, 70, 50]), 255);
-  assert.equal(dailyWeeklyScore([70, 70, 70, 70, 70, 70, 70]), 280);
+  assert.equal(dailyWeeklyScore([70, 55, 60, 35, 70, 50]), 340);
+  assert.equal(dailyWeeklyScore([70, 70, 70, 70, 70, 70, 70]), 490);
 });
 
 test('phase one endpoints publish, accept one submission, hide open results and repair interrupted settlement', async t => {
@@ -121,7 +121,7 @@ test('phase one endpoints publish, accept one submission, hide open results and 
   ]);
 });
 
-test('weekly endpoint counts the best four settled rounds', async t => {
+test('weekly endpoint sums all settled rounds', async t => {
   const { db, sqlite } = await openPhaseOneSqlite();
   t.after(() => sqlite.close());
   t.mock.timers.enable({ apis: ['Date'], now: saturday + 1 });
@@ -140,7 +140,7 @@ test('weekly endpoint counts the best four settled rounds', async t => {
   }
   t.mock.timers.setTime(saturday + 7 * DAY);
   const lastWeek = await leaderboard({ action: 'weekly', weekStart: saturday }, first);
-  assert.equal(lastWeek.myTotal, 255);
-  assert.equal(lastWeek.myScores.daily_contest, 255);
+  assert.equal(lastWeek.myTotal, 340);
+  assert.equal(lastWeek.myScores.daily_contest, 340);
   assert.equal((await leaderboard({ action: 'weekly' }, first)).myTotal, 0);
 });
