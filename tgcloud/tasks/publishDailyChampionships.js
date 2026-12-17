@@ -55,7 +55,8 @@ export default async function publishDailyChampionships(input = {}, ctx = {}) {
   const scheduledAt = Number.isSafeInteger(ctx?.task?.schedule?.time)
     ? ctx.task.schedule.time * 1000 : now;
   const clock = clockParts(scheduledAt);
-  if (clock.hour !== 9) return { status: 'outside_window' };
+  const actualClock = clockParts(now);
+  if (clock.hour !== 9 || actualClock.hour !== 9) return { status: 'outside_window' };
 
   const channelId = referralChannel(await kv.get(INVITE_CHANNEL_KEY, { consistent: true }));
   if (!channelId) return { status: 'channel_not_configured' };
