@@ -77,12 +77,10 @@ export default async function publishDailyChampionships(input = {}, ctx = {}) {
     return { status: publication?.status ?? 'not_scheduled', targetMinute: publication?.targetMinute ?? null };
   }
 
-  const [contestWeekly, contestMonthly, predictionWeekly, predictionMonthly] = await Promise.all([
-    sourceLeaderboard(db, null, { source: 'daily_contest', period: 'weekly' }, now),
-    sourceLeaderboard(db, null, { source: 'daily_contest', period: 'monthly' }, now),
-    sourceLeaderboard(db, null, { source: 'prediction', period: 'weekly' }, now),
-    sourceLeaderboard(db, null, { source: 'prediction', period: 'monthly' }, now),
-  ]);
+  const contestWeekly = await sourceLeaderboard(db, null, { source: 'daily_contest', period: 'weekly' }, now);
+  const contestMonthly = await sourceLeaderboard(db, null, { source: 'daily_contest', period: 'monthly' }, now);
+  const predictionWeekly = await sourceLeaderboard(db, null, { source: 'prediction', period: 'weekly' }, now);
+  const predictionMonthly = await sourceLeaderboard(db, null, { source: 'prediction', period: 'monthly' }, now);
   const text = renderPublication({ contestWeekly, contestMonthly, predictionWeekly, predictionMonthly }, scheduledAt);
 
   // Claim before calling Telegram. A crash after the external send must not cause
