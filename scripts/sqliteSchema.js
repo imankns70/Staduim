@@ -134,6 +134,7 @@ export const scoreLedger = table('score_ledger', {
   userPeriod: index('idx_score_ledger_user_period').on(t.userId, t.periodStart, t.periodEnd),
   contest: index('idx_score_ledger_contest').on(t.contestId),
   source: index('idx_score_ledger_source').on(t.source),
+  sourcePeriod: index('idx_score_ledger_source_period_effective').on(t.source, t.voided, t.effectiveAt),
 }));
 
 export const contestItemVoids = table('contest_item_voids', {
