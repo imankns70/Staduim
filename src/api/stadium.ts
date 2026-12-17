@@ -15,6 +15,8 @@ import type {
   AnswerOption,
   ChampionshipData,
   ChampionshipPeriod,
+  LeaderboardSource,
+  RankingData,
   DailyQuiz,
   InviteProgress,
   InviteReport,
@@ -56,6 +58,8 @@ export const api = {
       callServerless<ChampionshipData>(app, 'leaderboard', { action: 'championship', period, start }),
     getWeekly: (app: WebApp) =>
       callServerless<LeaderboardData>(app, 'leaderboard', { action: 'weekly' }),
+    getRanking: (app: WebApp, source: LeaderboardSource, period: 'weekly' | 'monthly', start?: number) =>
+      callServerless<RankingData>(app, 'leaderboard', { action: 'ranking', source, period, start }),
   },
 
   predictions: {
