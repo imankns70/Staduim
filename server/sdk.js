@@ -38,4 +38,5 @@ export const api = {
   createChatInviteLink: input => callBot('createChatInviteLink', input),
   revokeChatInviteLink: input => callBot('revokeChatInviteLink', input),
   setWebhook: input => callBot('setWebhook', input),
+  sendMessage: input => callBot('sendMessage', input),
 };

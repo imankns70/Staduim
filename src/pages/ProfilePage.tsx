@@ -64,6 +64,7 @@ export function ProfilePage({
                   <p>امتیاز مسابقهٔ روزانه در این هفته {leaderboardData.myScores.daily_contest}</p>
                   <p>سهم چالش موضوعی در این هفته {leaderboardData.myScores.topic_challenge}</p>
                   <p>سهم پیش‌بینی فوتبال در این هفته {leaderboardData.myScores.prediction}</p>
+                  <p>سهم دعوت دوستان در این هفته {leaderboardData.myScores.invite}</p>
                   <p>مجموع امتیاز هفته {leaderboardData.myTotal} · رتبه {leaderboardData.myRank ?? '—'}</p>
                 </>
               )}
@@ -71,6 +72,7 @@ export function ProfilePage({
                 <>
                   <p><strong>مجموع امتیاز از زمان عضویت</strong> {lifetimeData.myTotal}</p>
                   <p>مسابقهٔ روزانه {lifetimeData.myScores.daily_contest}</p>
+                  <p>چالش فوتبال ایران و اروپا {lifetimeData.myScores.topic_challenge}</p>
                   <p>پیش‌بینی بازی‌ها {lifetimeData.myScores.prediction}</p>
                   <p>دعوت دوستان {lifetimeData.myScores.invite}</p>
                 </>

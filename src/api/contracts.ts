@@ -9,8 +9,21 @@ export type PlayerAction =
   | { action: 'profile' };
 
 export type ChampionshipPeriod = 'weekly' | 'monthly' | 'lifetime';
+export type LeaderboardSource = 'daily_contest' | 'prediction';
+export interface RankingEntry extends LeaderboardEntry { isWinner: boolean }
+export interface RankingData {
+  source: LeaderboardSource;
+  period: 'weekly' | 'monthly';
+  start: number;
+  end: number;
+  previousStart: number;
+  leaderboard: RankingEntry[];
+  myRank: number | null;
+  myTotal: number;
+}
 export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
-  | { action: 'championship'; period: ChampionshipPeriod; start?: number };
+  | { action: 'championship'; period: ChampionshipPeriod; start?: number }
+  | { action: 'ranking'; source: LeaderboardSource; period: 'weekly' | 'monthly'; start?: number };
 
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
 export type FootballCategory = 'iran_football' | 'europe_football';
@@ -224,7 +237,7 @@ export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
   period: ChampionshipPeriod;
   start: number;
   end: number;
-  myScores: Record<'daily_contest' | 'prediction' | 'invite', number>;
+  myScores: Record<'daily_contest' | 'topic_challenge' | 'prediction' | 'invite', number>;
 }
 
 export interface ProfileData {

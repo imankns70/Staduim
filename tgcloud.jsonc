@@ -8,6 +8,8 @@
   },
   "schedules": {
     "expire-daily-quiz": { "task": "finalizeDailyQuiz", "cron": "* * * * *" },
-    "sync-fixtures": { "task": "syncFixtures", "cron": "*/5 * * * *", "enabled": false }
+    "sync-fixtures": { "task": "syncFixtures", "cron": "*/5 * * * *", "enabled": false },
+    "daily-championships-early": { "task": "publishDailyChampionships", "cron": "30-59 5 * * *" },
+    "daily-championships-late": { "task": "publishDailyChampionships", "cron": "0-29 6 * * *" }
   }
 }

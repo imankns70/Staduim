@@ -3,23 +3,19 @@ import { reconcileInviteRewards } from './invites.js';
 import { predictionOnTime, predictionScore } from './predictionResults.js';
 import { reconcileClosedSubmissions } from './scoreLedger.js';
 import { contestResultsVisible } from './contests.js';
-import { DAY, WEEK, tehranWeekStart } from './tehranTime.js';
-
-const FOUR_WEEKS = 4 * WEEK;
-const MONTH_ANCHOR = Date.parse('2024-01-06T00:00:00+03:30');
-const monthStart = week => week - ((week - MONTH_ANCHOR) % FOUR_WEEKS + FOUR_WEEKS) % FOUR_WEEKS;
+import { DAY, WEEK, tehranWeekStart, tehranSolarMonthStart, tehranSolarMonthEnd } from './tehranTime.js';
 
 export async function championship(db, userId, { period = 'weekly', start: requested } = {}, now = Date.now()) {
   const week = tehranWeekStart(now);
-  const currentStart = period === 'monthly' ? monthStart(week) : week;
+  const currentStart = period === 'monthly' ? tehranSolarMonthStart(now) : week;
   const lifetime = period === 'lifetime';
   const start = lifetime ? 0 : requested ?? currentStart;
   if (!['weekly', 'monthly', 'lifetime'].includes(period) ||
       (!lifetime && (!Number.isSafeInteger(start) || start < 0 || start > currentStart ||
-        tehranWeekStart(start) !== start || (period === 'monthly' && monthStart(start) !== start)))) {
+        (period === 'weekly' ? tehranWeekStart(start) !== start : tehranSolarMonthStart(start) !== start)))) {
     throw new RequestError('INVALID_INPUT', 'Choose a Tehran scoring period');
   }
-  const end = lifetime ? now + 1 : start + (period === 'monthly' ? FOUR_WEEKS : WEEK);
+  const end = lifetime ? now + 1 : period === 'monthly' ? tehranSolarMonthEnd(start) : start + WEEK;
   await reconcileClosedSubmissions(db, start, end, now);
   await reconcileInviteRewards(db, start, end, now);
   const totals = await db.all(
@@ -31,7 +27,7 @@ export async function championship(db, userId, { period = 'weekly', start: reque
          AND c.contest_date >= :start AND c.contest_date < :end
          AND ${contestResultsVisible}
        UNION ALL
-       SELECT a.user_id, 'daily_contest', sl.raw_score
+       SELECT a.user_id, 'topic_challenge', sl.raw_score
        FROM topic_attempts a JOIN topic_challenges c ON c.challenge_id = a.challenge_id
        JOIN score_ledger sl ON sl.event_key = 'topic:' || a.attempt_id AND sl.user_id = a.user_id
        LEFT JOIN topic_item_voids iv ON iv.item_id = a.item_id
@@ -46,20 +42,23 @@ export async function championship(db, userId, { period = 'weekly', start: reque
          SELECT MAX(newer.revision) FROM prediction_results newer WHERE newer.round_id = r.round_id
        )
        WHERE v.outcome = 'confirmed' AND v.recorded_at <= :now AND ${predictionOnTime}
-         AND r.week_start >= :start AND r.week_start < :end
+         AND m.scheduled_kickoff_at >= :start AND m.scheduled_kickoff_at < :end
        UNION ALL
        SELECT user_id, 'invite', raw_score FROM score_ledger
        WHERE source = 'invite' AND voided = 0 AND effective_at >= :start AND effective_at < :end AND effective_at <= :now
      )
-     SELECT a.user_id AS "userId", u.display_name AS alias, SUM(CASE WHEN a.source = 'daily_contest' THEN a.points ELSE 0 END) AS daily,
+     SELECT a.user_id AS "userId", u.display_name AS alias,
+       SUM(CASE WHEN a.source = 'daily_contest' THEN a.points ELSE 0 END) AS daily,
+       SUM(CASE WHEN a.source = 'topic_challenge' THEN a.points ELSE 0 END) AS topic,
        SUM(CASE WHEN a.source = 'prediction' THEN a.points ELSE 0 END) AS prediction,
-       SUM(CASE WHEN a.source = 'invite' THEN a.points ELSE 0 END) AS invite, SUM(a.points) AS score
+       SUM(CASE WHEN a.source = 'invite' THEN a.points ELSE 0 END) AS invite,
+       SUM(a.points) AS score
      FROM activity a JOIN users u ON u.user_id = a.user_id
      WHERE CAST(:focus AS BIGINT) IS NULL OR a.user_id = :focus
      GROUP BY a.user_id, u.display_name HAVING SUM(a.points) > 0 ORDER BY score DESC, a.user_id`,
     { ':start': start, ':end': end, ':now': now, ':day': DAY, ':focus': lifetime ? userId : null },
   );
-  const myScores = { daily_contest: 0, prediction: 0, invite: 0 };
+  const myScores = { daily_contest: 0, topic_challenge: 0, prediction: 0, invite: 0 };
   let myRank = null;
   let myTotal = 0;
   let rank = 0;
@@ -72,6 +71,7 @@ export async function championship(db, userId, { period = 'weekly', start: reque
       myRank = lifetime ? null : rank;
       myTotal = row.score;
       myScores.daily_contest = row.daily;
+      myScores.topic_challenge = row.topic;
       myScores.prediction = row.prediction;
       myScores.invite = row.invite;
     }

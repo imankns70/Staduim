@@ -258,7 +258,7 @@ test('a confirmed result awards 30, 10 and zero in the original Tehran week', as
   assert.equal((await db.get("SELECT COUNT(*) AS n FROM score_ledger WHERE source = 'prediction'")).n, 3);
 });
 
-test('the 60-point prediction cap is reapplied after a correction and a void', async t => {
+test('prediction scores accumulate without a weekly cap and corrections remove prior events', async t => {
   const db = await openFixtures(t);
   const rounds = [];
   for (const goals of [2, 2, 3]) {
@@ -268,10 +268,10 @@ test('the 60-point prediction cap is reapplied after a correction and a void', a
   }
   t.mock.timers.setTime(saturday + 1000);
   for (const roundId of rounds) await confirm(roundId);
-  const capped = await originalWeek();
-  assert.equal(capped.myTotal, 60);
-  assert.equal(capped.myScores.prediction, 60);
-  assert.deepEqual(capped.leaderboard.map(row => row.score), [60]);
+  const uncapped = await originalWeek();
+  assert.equal(uncapped.myTotal, 70);
+  assert.equal(uncapped.myScores.prediction, 70);
+  assert.deepEqual(uncapped.leaderboard.map(row => row.score), [70]);
 
   t.mock.timers.setTime(saturday + DAY + 1000);
   const revision = { revision: 2, homeGoals: 3, awayGoals: 1, reason: 'Official correction' };
