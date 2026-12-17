@@ -18,6 +18,7 @@ export function ScoreGuide({ onBack }: { onBack: () => void }) {
           <tr key={activity}><th scope="row">{activity}</th><td>{points}</td></tr>
         ))}</tbody>
       </table>
+      <p>مجموع امتیازهای معتبر مسابقهٔ روزانه، چالش موضوعی، پیش‌بینی و دعوت بدون سقف با هم جمع می‌شود. سهمیهٔ تعداد سؤال در هر دسته برای مدیریت فعالیت برقرار است، اما سقف امتیاز نداریم.</p>
       <p>برای نمونه، ۶۰ امتیاز مسابقه، ۳۰ امتیاز یک پیش‌بینی دقیق و ۱۰ امتیاز یک عضویت تأییدشده، ۱۰۰ امتیاز می‌شود.</p>
       <button type="button" onClick={onBack}>بازگشت</button>
     </section>
