@@ -65,7 +65,7 @@ export default async function publishDailyChampionships(input = {}, ctx = {}) {
     `INSERT INTO daily_channel_publications (tehran_day, target_minute, status, created_at)
      VALUES (:day, :minute, 'pending', :now)
      ON CONFLICT (tehran_day) DO NOTHING`,
-    { ':day': day, ':minute': Math.floor(Math.random() * 60), ':now': now },
+    { ':day': day, ':minute': clock.minute + Math.floor(Math.random() * (60 - clock.minute)), ':now': now },
   );
   const publication = await db.get(
     'SELECT target_minute AS "targetMinute", status FROM daily_channel_publications WHERE tehran_day = :day',
