@@ -3,23 +3,19 @@ import { reconcileInviteRewards } from './invites.js';
 import { predictionOnTime, predictionScore } from './predictionResults.js';
 import { reconcileClosedSubmissions } from './scoreLedger.js';
 import { contestResultsVisible } from './contests.js';
-import { DAY, WEEK, tehranWeekStart } from './tehranTime.js';
-
-const FOUR_WEEKS = 4 * WEEK;
-const MONTH_ANCHOR = Date.parse('2024-01-06T00:00:00+03:30');
-const monthStart = week => week - ((week - MONTH_ANCHOR) % FOUR_WEEKS + FOUR_WEEKS) % FOUR_WEEKS;
+import { DAY, WEEK, tehranWeekStart, tehranSolarMonthStart, tehranSolarMonthEnd } from './tehranTime.js';
 
 export async function championship(db, userId, { period = 'weekly', start: requested } = {}, now = Date.now()) {
   const week = tehranWeekStart(now);
-  const currentStart = period === 'monthly' ? monthStart(week) : week;
+  const currentStart = period === 'monthly' ? tehranSolarMonthStart(now) : week;
   const lifetime = period === 'lifetime';
   const start = lifetime ? 0 : requested ?? currentStart;
   if (!['weekly', 'monthly', 'lifetime'].includes(period) ||
       (!lifetime && (!Number.isSafeInteger(start) || start < 0 || start > currentStart ||
-        tehranWeekStart(start) !== start || (period === 'monthly' && monthStart(start) !== start)))) {
+        (period === 'weekly' ? tehranWeekStart(start) !== start : tehranSolarMonthStart(start) !== start)))) {
     throw new RequestError('INVALID_INPUT', 'Choose a Tehran scoring period');
   }
-  const end = lifetime ? now + 1 : start + (period === 'monthly' ? FOUR_WEEKS : WEEK);
+  const end = lifetime ? now + 1 : period === 'monthly' ? tehranSolarMonthEnd(start) : start + WEEK;
   await reconcileClosedSubmissions(db, start, end, now);
   await reconcileInviteRewards(db, start, end, now);
   const totals = await db.all(
@@ -46,7 +42,7 @@ export async function championship(db, userId, { period = 'weekly', start: reque
          SELECT MAX(newer.revision) FROM prediction_results newer WHERE newer.round_id = r.round_id
        )
        WHERE v.outcome = 'confirmed' AND v.recorded_at <= :now AND ${predictionOnTime}
-         AND r.week_start >= :start AND r.week_start < :end
+         AND m.scheduled_kickoff_at >= :start AND m.scheduled_kickoff_at < :end
        UNION ALL
        SELECT user_id, 'invite', raw_score FROM score_ledger
        WHERE source = 'invite' AND voided = 0 AND effective_at >= :start AND effective_at < :end AND effective_at <= :now
