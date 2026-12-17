@@ -12,10 +12,11 @@ export async function sourceLeaderboard(db, userId, {
 
   const currentStart = period === 'weekly' ? tehranWeekStart(now) : tehranSolarMonthStart(now);
   const start = requested ?? currentStart;
-  const validStart = period === 'weekly' ? tehranWeekStart(start) === start : tehranSolarMonthStart(start) === start;
-  if (!Number.isSafeInteger(start) || start < 0 || start > currentStart || !validStart) {
+  if (!Number.isSafeInteger(start) || start < 0 || start > currentStart) {
     throw new RequestError('INVALID_INPUT', 'Choose a valid Tehran leaderboard period');
   }
+  const validStart = period === 'weekly' ? tehranWeekStart(start) === start : tehranSolarMonthStart(start) === start;
+  if (!validStart) throw new RequestError('INVALID_INPUT', 'Choose a valid Tehran leaderboard period');
   const end = period === 'weekly' ? start + WEEK : tehranSolarMonthEnd(start);
 
   let rows;
