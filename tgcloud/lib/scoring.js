@@ -18,6 +18,5 @@ export function topicWeeklyScore(days) {
 }
 
 export function dailyWeeklyScore(rounds) {
-  return [...rounds].sort((a, b) => b - a).slice(0, 4)
-    .reduce((total, score) => total + Math.max(0, score), 0);
+  return rounds.reduce((total, score) => total + Math.max(0, score), 0);
 }
