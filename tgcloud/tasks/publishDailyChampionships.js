@@ -19,7 +19,8 @@ function clockParts(now) {
 }
 
 function formatBoard(title, board) {
-  const lines = [title];
+  const range = tehranDate.format(board.start) + ' تا ' + tehranDate.format(board.end - 1);
+  const lines = [title + ' (' + range + ')'];
   if (!board.leaderboard.length) {
     lines.push('هنوز امتیازی ثبت نشده است.');
     return lines;
