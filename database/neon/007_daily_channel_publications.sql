@@ -5,3 +5,6 @@ CREATE TABLE "daily_channel_publications" (
   "created_at" BIGINT NOT NULL,
   "sent_at" BIGINT
 );
+
+CREATE INDEX "idx_score_ledger_source_period_effective"
+  ON "score_ledger"("source", "voided", "effective_at");
