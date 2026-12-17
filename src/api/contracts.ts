@@ -9,6 +9,18 @@ export type PlayerAction =
   | { action: 'profile' };
 
 export type ChampionshipPeriod = 'weekly' | 'monthly' | 'lifetime';
+export type LeaderboardSource = 'daily_contest' | 'prediction';
+export interface RankingEntry extends LeaderboardEntry { isWinner: boolean }
+export interface RankingData {
+  source: LeaderboardSource;
+  period: 'weekly' | 'monthly';
+  start: number;
+  end: number;
+  previousStart: number;
+  leaderboard: RankingEntry[];
+  myRank: number | null;
+  myTotal: number;
+}
 export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
   | { action: 'championship'; period: ChampionshipPeriod; start?: number };
 
