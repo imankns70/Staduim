@@ -268,3 +268,11 @@ export const predictionResults = table('prediction_results', {
   recordedAt: integer('recorded_at').notNull(),
   countsForWeek: integer('counts_for_week').notNull().check('counts_for_week IN (0, 1)'),
 }, t => ({ roundRevision: unique('uq_prediction_result_revision').on(t.roundId, t.revision) }));
+
+export const dailyChannelPublications = table('daily_channel_publications', {
+  tehranDay: integer('tehran_day').primaryKey(),
+  targetMinute: integer('target_minute').notNull(),
+  status: text('status').notNull(),
+  createdAt: integer('created_at').notNull(),
+  sentAt: integer('sent_at'),
+});
