@@ -22,7 +22,8 @@ export interface RankingData {
   myTotal: number;
 }
 export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
-  | { action: 'championship'; period: ChampionshipPeriod; start?: number };
+  | { action: 'championship'; period: ChampionshipPeriod; start?: number }
+  | { action: 'ranking'; source: LeaderboardSource; period: 'weekly' | 'monthly'; start?: number };
 
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
 export type FootballCategory = 'iran_football' | 'europe_football';
