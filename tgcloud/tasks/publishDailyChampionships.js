@@ -49,16 +49,18 @@ function renderPublication(boards, now) {
   return parts.join('\n');
 }
 
-export default async function publishDailyChampionships() {
+export default async function publishDailyChampionships(input = {}, ctx = {}) {
   const now = Date.now();
-  const clock = clockParts(now);
+  const scheduledAt = Number.isSafeInteger(ctx?.task?.schedule?.time)
+    ? ctx.task.schedule.time * 1000 : now;
+  const clock = clockParts(scheduledAt);
   if (clock.hour !== 9) return { status: 'outside_window' };
 
   const channelId = referralChannel(await kv.get(INVITE_CHANNEL_KEY, { consistent: true }));
   if (!channelId) return { status: 'channel_not_configured' };
 
   const db = getDatabase();
-  const day = tehranDayStart(now);
+  const day = tehranDayStart(scheduledAt);
   await db.run(
     `INSERT INTO daily_channel_publications (tehran_day, target_minute, status, created_at)
      VALUES (:day, :minute, 'pending', :now)
@@ -79,7 +81,7 @@ export default async function publishDailyChampionships() {
     sourceLeaderboard(db, null, { source: 'prediction', period: 'weekly' }, now),
     sourceLeaderboard(db, null, { source: 'prediction', period: 'monthly' }, now),
   ]);
-  const text = renderPublication({ contestWeekly, contestMonthly, predictionWeekly, predictionMonthly }, now);
+  const text = renderPublication({ contestWeekly, contestMonthly, predictionWeekly, predictionMonthly }, scheduledAt);
 
   // Claim before calling Telegram. A crash after the external send must not cause
   // a duplicate broadcast on the next minute's schedule tick.
