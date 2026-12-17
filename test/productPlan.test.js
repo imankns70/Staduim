@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { setDatabase } from '../scripts/localEndpointSdk.js';
 import { openPhaseOneSqlite } from '../scripts/localSqlite.js';
-import { DAY, WEEK } from '../tgcloud/lib/tehranTime.js';
+import { DAY, WEEK, tehranWeekStart, tehranSolarMonthEnd } from '../tgcloud/lib/tehranTime.js';
 import { getOrCreateUser } from '../tgcloud/lib/db.js';
 import { importApiFootballFixture } from '../tgcloud/lib/fixtureSync.js';
 import { normalizeApiFootballFixture } from '../tgcloud/lib/apiFootball.js';
@@ -343,7 +343,7 @@ test('Telegram channel joins award each referral milestone once and sponsor tota
   assert.equal((await board(user, 'lifetime')).myTotal, 70);
 });
 
-test('championship counts every daily round and keeps four-week history and lifetime totals', async t => {
+test('championship uses Solar Hijri months and preserves weekly and lifetime totals', async t => {
   const db = await open(t);
   await seedQuestion(db, 'iran_football', 'hard');
   const month = (await board(user, 'monthly')).start;
@@ -351,9 +351,10 @@ test('championship counts every daily round and keeps four-week history and life
     t.mock.timers.setTime(month + offset * DAY + 120_000);
     await answer((await daily(user)).categories[0], user);
   }
-  t.mock.timers.setTime(month + 29 * DAY);
-  assert.equal((await board(user, 'weekly', month)).myTotal, 140);
-  assert.equal((await board(user, 'monthly', month)).myTotal, 200);
-  assert.equal((await board(user, 'monthly')).myTotal, 20);
+  const monthEnd = tehranSolarMonthEnd(month);
+  t.mock.timers.setTime(monthEnd);
+  assert.equal((await board(user, 'weekly', tehranWeekStart(month))).myTotal, 140);
+  assert.equal((await board(user, 'monthly', month)).myTotal, 220);
+  assert.equal((await board(user, 'monthly')).myTotal, 0);
   assert.equal((await board(user, 'lifetime')).myTotal, 220);
 });
