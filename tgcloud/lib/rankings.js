@@ -48,19 +48,22 @@ export async function sourceLeaderboard(db, userId, {
     );
   }
 
+  let rank = 0;
+  let previousScore;
+  const rankedRows = rows.map((row, index) => {
+    if (row.score !== previousScore) rank = index + 1;
+    previousScore = row.score;
+    return {
+      place: index + 1, rank, alias: row.alias || 'بازیکن', score: row.score,
+      isMine: row.userId === userId, isWinner: rank <= 3,
+    };
+  });
   const myIndex = userId == null ? -1 : rows.findIndex(row => row.userId === userId);
   return {
     source, period, start, end,
     previousStart: period === 'weekly' ? start - WEEK : tehranSolarMonthStart(start - DAY),
-    leaderboard: rows.slice(0, 10).map((row, index) => ({
-      place: index + 1,
-      rank: index + 1,
-      alias: row.alias || 'بازیکن',
-      score: row.score,
-      isMine: row.userId === userId,
-      isWinner: index < 3,
-    })),
-    myRank: myIndex < 0 ? null : myIndex + 1,
+    leaderboard: rankedRows.slice(0, 10),
+    myRank: myIndex < 0 ? null : rankedRows[myIndex].rank,
     myTotal: myIndex < 0 ? 0 : rows[myIndex].score,
   };
 }
