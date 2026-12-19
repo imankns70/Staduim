@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build --mode cloudflare",
     "build:host": "npm run typecheck && vite build --mode hosted",
     "start": "node server/start.js",
     "preview": "vite preview --host 127.0.0.1",
@@ -19,17 +19,24 @@
     "neon:app-role": "node scripts/neonAppRole.js",
     "neon:configure-telegram": "node scripts/configureTelegramNeon.js",
     "tgcloud": "tgcloud",
-    "deploy": "npm run build && npm run tgcloud -- push"
+    "deploy": "npm run build && wrangler deploy",
+    "build:tgcloud": "npm run typecheck && vite build",
+    "worker:dev": "npm run build && wrangler dev --local --test-scheduled",
+    "worker:webhook": "node scripts/workerWebhook.js",
+    "deploy:tgcloud": "npm run build:tgcloud && npm run tgcloud -- push"
   },
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@tgcloud/cli": "0.3.0",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "typescript": "6.0.3",
-    "vite": "8.0.16"
+    "vite": "8.4.4",
+    "wrangler": "4.176.0"
   }
 }

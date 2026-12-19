@@ -55,7 +55,19 @@ export type AdminContestAction =
   | { action: 'get_with_answers'; contestId: number }
   | { action: 'void_question'; contestId: number; itemId: number; reason: string };
 
-export type ServerlessAction = PlayerAction | LeaderboardAction | TopicAction | PredictionAction | InviteAction
+export interface AdminFixture { matchId: number; home: string; away: string; kickoffAt: number }
+export interface ShadowReview {
+  roundId: number; home: string; away: string; reason: string; homeGoals: number | null; awayGoals: number | null;
+}
+export type ManualPredictionResult = { roundId: number; revision: number; reason: string | null } & (
+  { action: 'void_round' } |
+  { action: 'confirm_result'; homeGoals: number; awayGoals: number; source: string }
+);
+export type AdminPredictionAction = { action: 'publishable' | 'recent_shadow' }
+  | { action: 'publish_fixture'; matchId: number }
+  | { action: 'settle'; result: ManualPredictionResult };
+
+export type ServerlessAction = AdminPredictionAction | PlayerAction | LeaderboardAction | TopicAction | PredictionAction | InviteAction
   | AdminQuestionsAction | AdminContestAction | Record<string, never>;
 
 export interface PredictionReceipt {

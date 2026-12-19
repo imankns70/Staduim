@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "stadium",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-12-19",
+  "compatibility_flags": ["fetch_redirect_error"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/telegram/webhook", "/healthz", "/readyz"]
+  },
+  "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
+  "observability": { "enabled": true }
+  // For image publication add a "browser": { "binding": "BROWSER" } binding.
+}

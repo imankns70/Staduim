@@ -2,7 +2,7 @@ import type { ServerlessAction } from './api/contracts';
 import { ERROR_MESSAGES } from './api/contracts';
 
 type Endpoint = 'readProbe' | 'writeProbe' | 'player' | 'leaderboard' | 'topicChallenges' | 'predictions' | 'invites'
-  | 'adminQuestions' | 'adminContest';
+  | 'adminQuestions' | 'adminContest' | 'adminPredictions';
 
 export type WebApp = {
   initData?: string;
@@ -18,7 +18,8 @@ export type WebApp = {
 
 type TelegramError = { type?: string; status?: number; parameters?: { code?: string } } | null;
 
-export const hostedApi = import.meta.env.MODE === 'hosted';
+export const workerApi = import.meta.env.MODE === 'cloudflare';
+export const hostedApi = workerApi || import.meta.env.MODE === 'hosted';
 
 declare global {
   interface Window {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { tehranDate } from '../../telegram';
+import { PredictionOperations } from './PredictionOperations';
+import { tehranDate, workerApi } from '../../telegram';
 import type { WebApp } from '../../telegram';
 import { api } from '../../api/stadium';
 import type { ContestAdmin, ContestItemAdmin, InviteReport, Question } from '../../api/contracts';
@@ -153,6 +154,7 @@ export function AdminPanel({ app }: { app: WebApp }) {
           <button disabled={busy}>ابطال سؤال انتخاب‌شده</button>
         </form>
       )}
+      {workerApi && <PredictionOperations app={app} />}
       <h3>گزارش دعوت برای اسپانسر</h3>
       <button type="button" disabled={busy} onClick={() => void perform(async () => setReport(await api.invites.report(app)))}>
         دریافت گزارش

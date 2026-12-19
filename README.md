@@ -2,6 +2,10 @@
 
 استادیوم طبق [طرح محصول](docs/product-plan.fa.md) مسابقهٔ روزانهٔ ایران و اروپا، پیش‌بینی بازی‌ها، دعوت کانال، جدول هفتگی و ماهانهٔ شمسی و پروفایل امتیاز کل را فراهم می‌کند. مسیر `?probe=1` صفحهٔ تشخیصی فاز صفر را باز می‌کند. [گزارش فاز صفر](docs/phase-zero.md) وضعیت دسترسی تلگرام را توضیح می‌دهد.
 
+## میزبانی Cloudflare
+
+مسیر اصلی میزبانی، Cloudflare Workers و Neon است. برای اجرای محلی، تنظیمات و آزمون استقرار به [راهنمای Cloudflare](docs/cloudflare-deployment.md) رجوع کنید. راهنمای میزبان Node.js و Telegram Serverless در ادامه مسیرهای بازگشت و قدیمی را پوشش می‌دهد.
+
 ## اجرای محلی
 
 با Node.js 24 و npm، از ریشهٔ پروژه اجرا کنید.
@@ -50,10 +54,10 @@ npm run neon:app-role
    npm run tgcloud -- fetch
    npm run tgcloud -- status
    npm run neon:configure-telegram
-   npm run deploy
+   npm run deploy:tgcloud
    ```
 
-   `neon:configure-telegram` از `.neon/app-database-url` یا `NEON_APP_DATABASE_URL` استفاده می‌کند، اتصال را از داخل Telegram Serverless می‌سنجد و در KV ثبت می‌کند. `deploy` ابتدا `dist/` را می‌سازد و بعد آن را همراه ماژول‌ها می‌فرستد.
+   `neon:configure-telegram` از `.neon/app-database-url` یا `NEON_APP_DATABASE_URL` استفاده می‌کند، اتصال را از داخل Telegram Serverless می‌سنجد و در KV ثبت می‌کند. `deploy:tgcloud` ابتدا `dist/` را می‌سازد و بعد آن را همراه ماژول‌ها می‌فرستد.
 4. آدرس HTTPS که فرمان استقرار چاپ می‌کند را در تنظیم **Main Mini App** همان ربات در BotFather وارد کنید. سپس از دکمهٔ بازکردن کنار پروفایل ربات یا از `https://t.me/<bot_username>?startapp` وارد شوید.
 5. برای تأیید فاز صفر در ربات آزمایشی، آدرس تنظیم‌شدهٔ مینی‌اپ را با `?probe=1` باز کنید و «بررسی هویت و خواندن» و «ثبت آزمایشی» را بزنید. بعد از بازکردن مجدد، ثبت دوباره باید همان رکورد را برگرداند.
 6. پس از تأیید دسترسی و مهاجرت، مالک ربات آزمایشی نخستین مدیر را با شناسهٔ تلگرام خودش تعیین می‌کند. نمونهٔ فرمان با یک شناسهٔ فرضی `npm run tgcloud -- run tasks/provisionAdmin "{userId:123456789}"` است. مدیر در «پنل مدیریت» سؤال‌ها و نسخه‌های تأییدشدهٔ بانک را مدیریت می‌کند. سیستم دورهای هر دسته را هنگام نخستین مراجعه در روز تهران منتشر می‌کند.
