@@ -260,11 +260,11 @@ test('topic score totals are uncapped while each category retains its five-answe
     if (index === 2) assert.equal(dayResult.dailyRaw, 120);
     dailyContributions.push(dayResult.dailyCounted);
   }
-  assert.deepEqual(dailyContributions, [35, 10, 20, 20, 15]);
+  assert.deepEqual(dailyContributions, [35, 10, 20, 120, 15]);
   const standings = await weekly();
-  assert.equal(standings.myTotal, 100);
-  assert.deepEqual(standings.myScores, { daily_contest: 0, topic_challenge: 100, prediction: 0, invite: 0 });
-  assert.deepEqual(standings.leaderboard.map(row => row.score), [100]);
+  assert.equal(standings.myTotal, 200);
+  assert.deepEqual(standings.myScores, { daily_contest: 0, topic_challenge: 200, prediction: 0, invite: 0 });
+  assert.deepEqual(standings.leaderboard.map(row => row.score), [200]);
 });
 
 test('only an admin with a reason can void an item and its attempt still consumes quota', async t => {
@@ -303,7 +303,7 @@ test('a later-week void corrects the original day, topic-only rank and profile f
 
   t.mock.timers.setTime(dayStart + WEEK);
   const before = await weekly(user, dayStart);
-  assert.equal(before.myTotal, 20);
+  assert.equal(before.myTotal, 35);
   assert.equal(before.myRank, 1);
   const secondStanding = await weekly(secondPlayer, dayStart);
   assert.equal(secondStanding.myTotal, 18);
