@@ -353,6 +353,7 @@ test('championship uses Solar Hijri months and preserves weekly and lifetime tot
   }
   const monthEnd = tehranSolarMonthEnd(month);
   t.mock.timers.setTime(monthEnd);
+  // This month begins on Sunday, leaving six scored days in its first Tehran week.
   assert.equal((await board(user, 'weekly', tehranWeekStart(month))).myTotal, 120);
   assert.equal((await board(user, 'monthly', month)).myTotal, 220);
   assert.equal((await board(user, 'monthly')).myTotal, 0);

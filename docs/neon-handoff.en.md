@@ -2,17 +2,21 @@
 
 ## Architecture
 
-Use Neon PostgreSQL as STADIUM’s online database so the project owner can query and manage data outside Telegram. Keep the Persian, RTL React and TypeScript Mini App hosted on Telegram Serverless. Players submit answers inside the Mini App, and the Telegram channel publishes announcements and results.
+STADIUM stores online data in Neon PostgreSQL. The Persian RTL Mini App and its API run on Telegram Serverless or on the standalone Node.js Docker service. Both runtimes use the limited `stadium_app` role over Neon HTTPS. Telegram Serverless reads the connection string from private KV. The Docker service reads `NEON_APP_DATABASE_URL` from its environment. [Hosting guide](../README.md)
 
 JavaScript endpoints on Telegram Serverless use the Telegram-verified `ctx.initData.user.id` and connect to Neon over HTTPS with the limited `stadium_app` role. The owner uses Neon Console SQL Editor or obtains a separate connection string from **Connect** for tools such as DBeaver or `psql`. [Neon connection guide](https://neon.com/docs/connect/connect-from-any-app)
 
-## Current status
+## Initial handoff record
 
 - The project ownership transfer to the owner’s Neon account is confirmed.
 - Migration `001_initial.sql` created 14 application tables. The database started empty because there was no live SQLite dataset to copy.
 - Before transfer, tests against hosted PostgreSQL verified reads and writes, contest publication, concurrent submission deduplication, scoring, score correction, and the weekly leaderboard. `npm test` and `npm run build` also passed locally.
-- The stored application connection failed its post-transfer check. Refresh the connection for `stadium_app` using the claimed Neon project and verify it before deploying.
-- Telegram’s in-app authentication and the live connection from Telegram Serverless are pending BotFather access. SQLite supports local tests and the sample-data command.
+- The stored application connection failed its post-transfer check at the time of handoff. The deployment checks below can verify the current connection.
+- BotFather access was pending during the initial handoff. SQLite supports local tests and the sample-data command.
+
+## Current schema and readiness
+
+The repository includes migrations `001` through `007`. Apply pending migrations with the owner connection via `npm run neon:migrate`. Migration `007` adds `daily_channel_publications`. Daily channel publication requires `stadium_app` to have `SELECT`, `INSERT`, and `UPDATE` on that table. Migration `007` and the role bootstrap currently omit those grants. Verify the privileges before enabling publication.
 
 ## Repository map
 
@@ -20,9 +24,10 @@ JavaScript endpoints on Telegram Serverless use the Telegram-verified `ctx.initD
 | --- | --- |
 | `src/` | React and TypeScript Mini App |
 | `tgcloud/endpoints/` | Mini App endpoints and connection probes |
-| `tgcloud/lib/storage.js` | Reads the application connection from Telegram KV |
+| `tgcloud/lib/storage.js` | Resolves the runtime database adapter |
+| `server/sdk.js` | Standalone adapter for Neon HTTPS and the Telegram Bot API |
 | `tgcloud/lib/neon.js` | Parameterized PostgreSQL queries over Neon HTTPS |
-| `database/neon/001_initial.sql` | Initial PostgreSQL schema |
+| `database/neon/` | Versioned PostgreSQL schema and migrations |
 | `scripts/neonAdmin.js` | Applies and tracks versioned migrations |
 | `scripts/neonAppRole.js` | Creates the limited application role on a fresh setup |
 | `scripts/configureTelegramNeon.js` | Tests application access from Telegram and saves the connection in KV |
