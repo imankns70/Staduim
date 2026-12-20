@@ -1,16 +1,28 @@
 # نقشهٔ فایل‌ها و دستور اصلاح نسخهٔ فعلی استادیوم
 
-این سند نقشهٔ اولیهٔ فاز یک را ثبت می‌کند. برای ساختار پایگاه فعلی، مهاجرت‌های Neon و استقرار از [راهنمای جاری پروژه](../README.md) استفاده کن.
+این سند مکمل [دستور کار پیاده‌سازی](implementation-handoff.fa.md) است. شرح و خطاهای بخش‌های شماره‌دار مربوط به تحویل اولیهٔ فاز یک‌اند. راه‌اندازی و مهاجرت‌های جاری در [راهنمای پروژه](../README.md) آمده‌اند.
 
-این سند مکمل [دستور کار پیاده‌سازی](implementation-handoff.fa.md) است. آن سند قواعد بازی و معیار تحویل را تعیین می‌کند. این سند نام فایل‌ها، مرز مسئولیت‌ها و اصلاحات اولویت‌دار را مشخص می‌کند. روی همین کد ادامه بده. **تحویل فعلی فقط اصلاح و تکمیل فاز یک محلی است.**
+## نقشهٔ پیاده‌سازی جاری
 
-## ۱. نقطهٔ تحویل فعلی
+| مسیر | مسئولیت جاری |
+|---|---|
+| `src/main.tsx`، `src/App.tsx` و `src/pages/` | راه‌اندازی React، ناوبری و صفحه‌های فارسی مسابقه، چالش موضوعی، پیش‌بینی، دعوت، جدول، پروفایل و مدیریت |
+| `src/api/` و `src/telegram.ts` | قراردادهای TypeScript و انتقال درخواست به Telegram Serverless یا API هم‌مبدأ میزبان مستقل |
+| `tgcloud/lib/dailyQuiz.js` و `dailyQuizAttempts.js` | انتشار دور از بانک، تلاش زمان‌دار، بازیابی پاسخ و نهایی‌سازی |
+| `tgcloud/lib/topicChallenges.js`، `predictions.js`، `predictionResults.js` و `invites.js` | ثبت و امتیازدهی چالش، پیش‌بینی و دعوت |
+| `tgcloud/endpoints/leaderboard.js` | اکشن‌های `weekly`، `championship` و `ranking` |
+| `tgcloud/lib/rankings.js` و `championship.js` | جدول‌های مستقل هفتگی و ماهانهٔ شمسی و مجموع چهار منبع برای بازیکن |
+| `tgcloud/tasks/publishDailyChampionships.js` و `tgcloud.jsonc` | زمان‌بندی انتشار چهار جدول در کانال از Telegram Serverless |
+| `server/` و `Dockerfile` | میزبانی مستقل، API، اعتبارسنجی دادهٔ ورود تلگرام، وب‌هوک عضویت و نهایی‌سازی دقیقه‌ای مسابقه |
+| `database/neon/` و `scripts/sqliteSchema.js` | مهاجرت‌های ۰۰۱ تا ۰۰۷ PostgreSQL و شِمای SQLite آزمون و نمونه |
+
+## ۱. نقطهٔ تحویل اولیهٔ فاز یک
 
 مدل قبلی Endpointهای `player.js`، `leaderboard.js`، `adminQuestions.js` و `adminContest.js`، فایل `lib/db.js` و جدول‌های اولیه را ایجاد کرده است. این کار یک پیش‌نویس فاز یک است. این فایل‌ها را اصلاح و تکمیل کن و نام Endpointها و جدول‌های موجود را حفظ کن.
 
-در نسخهٔ تحویلی، دو فرمان زیر ناموفق‌اند. این خطاها پیش از ادامهٔ طراحی رابط باید رفع شوند.
+در پیش‌نویس اولیه، دو فرمان زیر ناموفق بودند.
 
-| فرمان | وضعیت فعلی |
+| فرمان | خطای ثبت‌شده در پیش‌نویس |
 |---|---|
 | `npm run build` | `src/main.tsx` هنوز `callProbe` و `ProbeResult` را وارد می‌کند، ولی `src/telegram.ts` آن‌ها را صادر نمی‌کند. نوع‌گذاری نام Endpoint از روی `WebApp['Serverless']` نیز به فیلد اختیاری برخورد می‌کند. |
 | `npm test` | `test/probe.test.js` از مسیر `probe.js → db.js` به `sdk` می‌رسد. این SDK ماژول محیط تلگرام است و Node محلی نمی‌تواند آن را به‌شکل پکیج resolve کند. |
@@ -189,6 +201,6 @@ Stadium/
 | چالش موضوعی | `src/pages/TopicChallengesPage.tsx` | `tgcloud/endpoints/topicChallenges.js` و `tgcloud/lib/topicChallenges.js` | `topic_challenges`، `topic_challenge_items`، `topic_attempts` و `test/topicChallenges.test.js` |
 | پیش‌بینی | `src/pages/PredictionsPage.tsx` و `src/pages/admin/PredictionEditorPage.tsx` | `tgcloud/endpoints/predictions.js`، `tgcloud/endpoints/adminPredictions.js` و `tgcloud/lib/predictions.js` | `prediction_matches`، `prediction_rounds`، `predictions`، `prediction_results` و `test/predictions.test.js` |
 | دعوت | `src/pages/InvitesPage.tsx` | `tgcloud/endpoints/invites.js` و `tgcloud/lib/invites.js` | `invite_codes`، `referrals`، `referral_milestones` و `test/invites.test.js` |
-| فصل و افتخار | `src/pages/SeasonPage.tsx` و `src/pages/AchievementsPage.tsx` | تکمیل `tgcloud/endpoints/leaderboard.js`، `tgcloud/lib/seasons.js` و `tgcloud/tasks/settleSeason.js` | `seasons`، `achievements` و `test/seasons.test.js` |
+| جدول و نشان برنده | `src/pages/ChampionshipPage.tsx` | `tgcloud/endpoints/leaderboard.js` و `tgcloud/lib/rankings.js` | دوره‌های هفتگی و ماهانهٔ شمسی و نشان برنده برای رتبه‌های ۱ تا ۳ |
 
 هر فاز از همان `schema.js`، دفتر امتیاز و موتور زمان تهران استفاده می‌کند. نام فایل‌های آینده برای جلوگیری از پراکندگی تعیین شده و ایجادشان تابع تأیید مرحلهٔ مربوط است.
