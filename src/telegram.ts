@@ -6,7 +6,7 @@ type Endpoint = 'readProbe' | 'writeProbe' | 'player' | 'leaderboard' | 'topicCh
 
 export type WebApp = {
   initData?: string;
-  ready(): void;
+  ready?(): void;
   Serverless?: {
     call(
       name: Endpoint,
@@ -27,9 +27,24 @@ declare global {
   }
 }
 
-export function openTelegram(): WebApp | undefined {
+export async function openTelegram(): Promise<WebApp | undefined> {
+  if (hostedApi) {
+    const app = window.Telegram?.WebApp;
+    app?.ready?.();
+    // Keep the original signed payload for the server to validate.
+    const launchParameters = new URLSearchParams(window.location.hash.slice(1));
+    return { initData: app?.initData || launchParameters.get('tgWebAppData') || undefined };
+  }
+
+  await new Promise<void>(resolve => {
+    const script = document.createElement('script');
+    script.src = 'https://telegram.org/js/telegram-web-app.js';
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.append(script);
+  });
   const app = window.Telegram?.WebApp;
-  app?.ready();
+  app?.ready?.();
   return app;
 }
 
