@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+  <defs>
+    <radialGradient id="light" cx=".32" cy=".2" r=".82">
+      <stop stop-color="white"/><stop offset=".48" stop-color="#f8fff8"/>
+      <stop offset=".78" stop-color="#a1b6ba"/><stop offset=".95" stop-color="#486574"/><stop offset="1" stop-color="#bbff67"/>
+    </radialGradient>
+    <radialGradient id="panel" cx=".35" cy=".1" r=".85">
+      <stop stop-color="#576778"/><stop offset=".55" stop-color="#162431"/><stop offset="1" stop-color="#030a17"/>
+    </radialGradient>
+    <clipPath id="edge"><circle cx="110" cy="110" r="104"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)" transform="rotate(-17 110 110)">
+    <circle cx="110" cy="110" r="104" fill="url(#light)"/>
+    <path d="M92 66 93 29 57 16M93 29 132 18 174 36 183 66 147 91 127 89M58 90 24 78 21 43M24 78 10 119 27 153 59 159 76 129M59 159 99 186 146 176 163 144 147 91M163 144 198 139 215 100M146 176 153 205M99 186 88 215M183 66 210 74" fill="none" stroke="#71838e" stroke-width="2"/>
+    <path fill="url(#panel)" d="M92 65 Q112 76 129 89 L115 131 74 130 57 89Z M93 29 57 16 70 0 125 0 132 18Z M24 78 10 119 0 105 0 51 21 43Z M59 158 99 185 88 213 45 196 26 152Z M163 144 199 138 194 182 154 206 145 176Z M183 67 173 35 180 22 215 58 211 81Z"/>
+    <path d="M60 91 93 68 125 90" fill="none" stroke="#fff" opacity=".23" stroke-width="2"/>
+  </g>
+</svg>

@@ -359,3 +359,76 @@ test('championship uses Solar Hijri months and preserves weekly and lifetime tot
   assert.equal((await board(user, 'monthly')).myTotal, 0);
   assert.equal((await board(user, 'lifetime')).myTotal, 220);
 });
+
+test('weekly and Solar Hijri championships combine all three sources only when visible', async t => {
+  const db = await open(t);
+  await seedQuestion(db, 'iran_football', 'hard');
+  await answer((await daily(user)).categories[0], user);
+  const { url } = await invites({ action: 'get_link' }, user);
+  await chatMember({
+    chat: { id: channelId, type: 'channel' }, date: Date.now() / 1000,
+    old_chat_member: { status: 'left' }, new_chat_member: { status: 'member', user: { id: 22 } },
+    invite_link: { invite_link: url },
+  });
+  const { roundId } = await manageMatch({ action: 'publish', fixtureKey: 'combined-test',
+    homeTeam: 'Home', awayTeam: 'Away', region: 'iran_football',
+    scheduledKickoffAt: start + 120_000, source: 'https://example.test/match' });
+  await vote(roundId, 2, 1);
+  assert.equal((await board(user)).myTotal, 10);
+  t.mock.timers.setTime(start + DAY);
+  await settle({ action: 'confirm_result', roundId, revision: 1,
+    homeGoals: 2, awayGoals: 1, source: 'https://example.test/result' });
+  for (const period of ['weekly', 'monthly']) {
+    const data = await board(user, period);
+    assert.deepEqual(data.myScores, { daily_contest: 20, prediction: 30, invite: 10 });
+    assert.equal(data.myTotal, 60);
+    assert.equal(data.leaderboard[0].score, 60);
+    assert.equal(data.myRank, 1);
+    const previous = await board(user, period, data.previousStart);
+    assert.equal(previous.end, data.start);
+    assert.equal(previous.myTotal, 0);
+  }
+  assert.equal((await board(user, 'lifetime')).myTotal, 60);
+});
+
+test('the ten displayed players share tied ranks and a player below ten still sees their own score', async t => {
+  const db = await open(t);
+  for (let id = 11; id <= 21; id++) {
+    await getOrCreateUser(db, id);
+    const points = id === 11 ? 100 : (22 - id) * 10;
+    await db.run(`INSERT INTO score_ledger (user_id, source, event_type, raw_score, counted_score,
+      period_start, period_end, effective_at, created_at) VALUES (:id,'invite','joined',:points,0,:day,:end,:day,:day)`,
+      { ':id': id, ':points': points, ':day': start, ':end': start + WEEK });
+  }
+  for (const period of ['weekly', 'monthly']) {
+    const data = await board(user, period);
+    assert.equal(data.leaderboard.length, 10);
+    assert.deepEqual(data.leaderboard.slice(0, 3).map(row => row.rank), [1, 1, 2]);
+    assert.equal(data.myRank, 10);
+    assert.equal(data.myTotal, 10);
+    assert.equal(data.leaderboard.some(row => row.isMine), false);
+  }
+});
+
+test('archived topic points cannot affect any current or historical leaderboard or lifetime total', async t => {
+  const db = await open(t);
+  await getOrCreateUser(db, 21);
+  await db.run(`INSERT INTO topic_challenges (challenge_id, challenge_date, category, status, created_by, created_at, updated_at)
+    VALUES (1, :day, 'iran_football', 'closed', 21, :day, :day)`, { ':day': start });
+  await db.run(`INSERT INTO topic_attempts (attempt_id, user_id, question_id, challenge_id, item_id, raw_score, created_at)
+    VALUES (1, 21, 1, 1, 1, 20, :day)`, { ':day': start });
+  await db.run(`INSERT INTO score_ledger (user_id, source, event_type, event_key, raw_score, counted_score,
+    period_start, period_end, effective_at, created_at)
+    VALUES (21, 'topic_challenge', 'answer', 'topic:1', 20, 20, :day, :end, :day, :day)`,
+    { ':day': start, ':end': start + DAY });
+  const month = (await board(user, 'monthly')).start;
+  t.mock.timers.setTime(start + 40 * DAY);
+  for (const data of [await board(user, 'weekly', start), await board(user, 'monthly', month),
+    await board(user, 'lifetime'), await standings({ action: 'weekly', weekStart: start }, user)]) {
+    assert.equal(data.myTotal, 0);
+    assert.equal(data.myRank, null);
+    assert.deepEqual(data.leaderboard, []);
+    assert.deepEqual(data.myScores, { daily_contest: 0, prediction: 0, invite: 0 });
+  }
+  assert.equal((await db.get("SELECT raw_score FROM score_ledger WHERE event_key = 'topic:1'")).raw_score, 20);
+});

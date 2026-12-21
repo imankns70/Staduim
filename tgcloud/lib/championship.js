@@ -27,14 +27,6 @@ export async function championship(db, userId, { period = 'weekly', start: reque
          AND c.contest_date >= :start AND c.contest_date < :end
          AND ${contestResultsVisible}
        UNION ALL
-       SELECT a.user_id, 'topic_challenge', sl.raw_score
-       FROM topic_attempts a JOIN topic_challenges c ON c.challenge_id = a.challenge_id
-       JOIN score_ledger sl ON sl.event_key = 'topic:' || a.attempt_id AND sl.user_id = a.user_id
-       LEFT JOIN topic_item_voids iv ON iv.item_id = a.item_id
-       WHERE sl.source = 'topic_challenge' AND sl.voided = 0 AND iv.item_id IS NULL
-         AND c.challenge_date >= :start AND c.challenge_date < :end
-         AND (c.status = 'closed' OR (c.status = 'published' AND c.challenge_date + :day <= :now))
-       UNION ALL
        SELECT p.user_id, 'prediction', ${predictionScore}
        FROM predictions p JOIN prediction_rounds r ON r.round_id = p.round_id
        JOIN prediction_matches m ON m.match_id = r.match_id
@@ -49,7 +41,6 @@ export async function championship(db, userId, { period = 'weekly', start: reque
      )
      SELECT a.user_id AS "userId", u.display_name AS alias,
        SUM(CASE WHEN a.source = 'daily_contest' THEN a.points ELSE 0 END) AS daily,
-       SUM(CASE WHEN a.source = 'topic_challenge' THEN a.points ELSE 0 END) AS topic,
        SUM(CASE WHEN a.source = 'prediction' THEN a.points ELSE 0 END) AS prediction,
        SUM(CASE WHEN a.source = 'invite' THEN a.points ELSE 0 END) AS invite,
        SUM(a.points) AS score
@@ -58,7 +49,7 @@ export async function championship(db, userId, { period = 'weekly', start: reque
      GROUP BY a.user_id, u.display_name HAVING SUM(a.points) > 0 ORDER BY score DESC, a.user_id`,
     { ':start': start, ':end': end, ':now': now, ':day': DAY, ':focus': lifetime ? userId : null },
   );
-  const myScores = { daily_contest: 0, topic_challenge: 0, prediction: 0, invite: 0 };
+  const myScores = { daily_contest: 0, prediction: 0, invite: 0 };
   let myRank = null;
   let myTotal = 0;
   let rank = 0;
@@ -71,11 +62,11 @@ export async function championship(db, userId, { period = 'weekly', start: reque
       myRank = lifetime ? null : rank;
       myTotal = row.score;
       myScores.daily_contest = row.daily;
-      myScores.topic_challenge = row.topic;
       myScores.prediction = row.prediction;
       myScores.invite = row.invite;
     }
     return { place: index + 1, rank, alias: row.alias || 'بازیکن', score: row.score, isMine };
   });
-  return { period, start, end, leaderboard: lifetime ? [] : leaderboard.slice(0, 50), myRank, myTotal, myScores };
+  const previousStart = lifetime ? null : period === 'weekly' ? start - WEEK : tehranSolarMonthStart(start - DAY);
+  return { period, start, end, previousStart, leaderboard: lifetime ? [] : leaderboard.slice(0, 10), myRank, myTotal, myScores };
 }

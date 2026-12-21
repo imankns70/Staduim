@@ -1,7 +1,7 @@
 import type { ServerlessAction } from './api/contracts';
 import { ERROR_MESSAGES } from './api/contracts';
 
-type Endpoint = 'readProbe' | 'writeProbe' | 'player' | 'leaderboard' | 'topicChallenges' | 'predictions' | 'invites'
+type Endpoint = 'readProbe' | 'writeProbe' | 'player' | 'leaderboard' | 'predictions' | 'invites'
   | 'adminQuestions' | 'adminContest';
 
 export type WebApp = {

@@ -1,3 +1,4 @@
+import { POSTER_CONFIG_KEY } from '../tgcloud/lib/album.js';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
@@ -20,6 +21,15 @@ if (!token) throw new Error('Telegram CLI is not linked. Enable Serverless and r
 const connection = process.env.NEON_APP_DATABASE_URL?.trim() ||
   (await readFile(new URL('.neon/app-database-url', project), 'utf8')).trim();
 const target = neonSqlUrl(connection);
+const posterUrl = process.env.POSTER_URL?.trim();
+const posterSecret = process.env.POSTER_SECRET?.trim();
+if (posterUrl || posterSecret) {
+  const url = new URL(posterUrl);
+  if (url.protocol !== 'https:' || url.pathname !== '/album' || url.username || url.password ||
+      url.search || url.hash || !/^[a-zA-Z0-9_-]{32,128}$/.test(posterSecret ?? '')) {
+    throw new Error('Set POSTER_URL to an HTTPS /album endpoint and POSTER_SECRET to the shared key.');
+  }
+}
 const footballKey = process.env.API_FOOTBALL_KEY?.trim();
 if (new URL(connection).username !== 'stadium_app') {
   throw new Error('Use the limited stadium_app connection for the Telegram runtime.');
@@ -44,6 +54,7 @@ try {
       if (!test.ok) throw new Error('Neon connection or schema check failed');
       await kv.set(${JSON.stringify(NEON_CONFIG_KEY)}, connection);
       ${footballKey ? `await kv.set(${JSON.stringify(API_FOOTBALL_KEY)}, ${JSON.stringify(footballKey)});` : ''}
+      ${posterUrl ? `await kv.set(${JSON.stringify(POSTER_CONFIG_KEY)}, ${JSON.stringify({ url: posterUrl, secret: posterSecret })});` : ''}
       return 'STADIUM_NEON_CONFIGURED';
     }
   `, { encoding: 'utf8', mode: 0o600 });
@@ -61,6 +72,7 @@ try {
     throw new Error('Telegram could not configure Neon. Verify Serverless access, CLI login and the app database role.');
   }
   console.log('Neon configured and tested from Telegram Serverless.');
+  if (posterUrl) console.log('Poster service configuration saved in Telegram Serverless KV.');
   if (footballKey) console.log('API-Football key saved in Telegram Serverless KV.');
 } finally {
   const resolved = await realpath(staging);

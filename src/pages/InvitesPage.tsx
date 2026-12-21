@@ -1,3 +1,4 @@
+import { UsersRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../api/stadium';
 import type { InviteProgress } from '../api/contracts';
@@ -38,13 +39,16 @@ export function InvitesPage({ app }: { app: WebApp }) {
   return (
     <section>
       <h2>دعوت دوستان</h2>
+      <div className="notice"><UsersRound/>با عضویت تأییدشدهٔ هر دوست ۱۰ امتیاز بگیر. اگر در سه روز متفاوت مسابقه بدهد، ۲۵ امتیاز دیگر می‌گیری.</div>
       <PageStatus pending={pending} error={error}>
         {progress && (
           <>
-            <p>عضویت‌های تأییدشده {progress.verifiedMembers} · شرکت‌کنندگان در مسابقه {progress.membersWhoPlayed}</p>
-            <p>اعضای شرکت‌کرده در سه روز {progress.membersWhoPlayedThreeDays}</p>
+            <div className="metrics">
+              {[[progress.verifiedMembers, 'عضو جدید'], [progress.membersWhoPlayed, 'بازیکن'], [progress.membersWhoPlayedThreeDays, 'سه روز بازی']].map(([value,label]) =>
+                <span key={label}>{label}<b>{value.toLocaleString('fa-IR')}</b></span>)}
+            </div>
             {!progress.configured ? <p>دعوت به کانال هنوز فعال نشده است.</p> :
-              !link && <button type="button" onClick={() => void loadLink()}>دریافت لینک اختصاصی</button>}
+              !link && <button className="primary" type="button" onClick={() => void loadLink()}>دریافت لینک اختصاصی</button>}
           </>
         )}
         {link && (

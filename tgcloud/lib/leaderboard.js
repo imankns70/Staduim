@@ -1,6 +1,6 @@
 import { RequestError } from './auth.js';
-import { dailyWeeklyScore, topicWeeklyScore } from './scoring.js';
-import { predictionWeeklyScores, reconcileClosedSubmissions, topicDailyScores } from './scoreLedger.js';
+import { dailyWeeklyScore } from './scoring.js';
+import { predictionWeeklyScores, reconcileClosedSubmissions } from './scoreLedger.js';
 import { reconcileInviteRewards } from './invites.js';
 import { contestResultsVisible } from './contests.js';
 import { DAY, WEEK, tehranWeekStart } from './tehranTime.js';
@@ -25,7 +25,6 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
      GROUP BY sl.user_id, u.display_name, c.contest_date`,
     { ':start': start, ':end': end, ':now': now, ':day': DAY },
   );
-  const topicRows = await topicDailyScores(db, start, end, now);
   const predictionRows = await predictionWeeklyScores(db, start);
   const inviteRows = await db.all(
     `SELECT sl.user_id AS "userId", u.display_name AS alias, SUM(sl.raw_score) AS points
@@ -38,27 +37,25 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
   const byPlayer = new Map();
   const player = ({ userId: id, alias }) => {
     if (!byPlayer.has(id)) byPlayer.set(id, {
-      id, alias, rounds: [], topicDays: [], predictionPoints: 0, invitePoints: 0,
+      id, alias, rounds: [], predictionPoints: 0, invitePoints: 0,
     });
     return byPlayer.get(id);
   };
   for (const row of dailyRows) player(row).rounds.push(row.score);
-  for (const row of topicRows) player(row).topicDays.push(row.dailyCounted);
   for (const row of predictionRows) player(row).predictionPoints = row.points;
   for (const row of inviteRows) player(row).invitePoints = row.points;
   const entries = [...byPlayer.values()].map(entry => {
     const daily = dailyWeeklyScore(entry.rounds);
-    const topic = topicWeeklyScore(entry.topicDays);
     const prediction = entry.predictionPoints;
     const invite = entry.invitePoints;
-    return { id: entry.id, alias: entry.alias, daily, topic, prediction, invite,
-      score: daily + topic + prediction + invite };
+    return { id: entry.id, alias: entry.alias, daily, prediction, invite,
+      score: daily + prediction + invite };
   }).sort((a, b) => b.score - a.score || a.id - b.id);
   let rank = 0;
   let previous;
   let myRank = null;
   let myTotal = 0;
-  const myScores = { daily_contest: 0, topic_challenge: 0, prediction: 0, invite: 0 };
+  const myScores = { daily_contest: 0, prediction: 0, invite: 0 };
   const leaderboard = entries.map((entry, index) => {
     if (entry.score !== previous) rank += 1;
     previous = entry.score;
@@ -70,7 +67,6 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
       myRank = rank;
       myTotal = entry.score;
       myScores.daily_contest = entry.daily;
-      myScores.topic_challenge = entry.topic;
       myScores.prediction = entry.prediction;
       myScores.invite = entry.invite;
     }

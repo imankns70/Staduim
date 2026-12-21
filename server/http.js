@@ -5,8 +5,8 @@ import { createServer } from 'node:http';
 import { verifyTelegramUser } from './telegramAuth.js';
 import { database, EndpointError } from './sdk.js';
 
-const endpointNames = ['player', 'leaderboard', 'topicChallenges', 'predictions', 'invites',
-  'adminQuestions', 'adminContest', 'adminTopicChallenges', 'readProbe', 'writeProbe'];
+const endpointNames = ['player', 'leaderboard', 'predictions', 'invites',
+  'adminQuestions', 'adminContest', 'readProbe', 'writeProbe'];
 const endpoints = new Map(await Promise.all(endpointNames.map(async name => [name,
   (await import(`../tgcloud/endpoints/${name}.js`)).default,
 ])));

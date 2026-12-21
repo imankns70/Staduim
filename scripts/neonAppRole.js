@@ -13,8 +13,8 @@ const db = connect(owner);
 const role = 'stadium_app';
 const tables = [
   'answers', 'connection_probes', 'contest_item_voids', 'contest_items', 'daily_contests',
-  'daily_quiz_attempts', 'final_submissions', 'question_versions', 'questions', 'score_ledger', 'topic_attempts',
-  'topic_challenge_items', 'topic_challenges', 'topic_item_voids', 'users',
+  'daily_channel_publications', 'daily_quiz_attempts', 'final_submissions', 'question_versions', 'questions', 'score_ledger',
+  'users',
 ];
 const current = await db.get('SELECT 1 FROM pg_roles WHERE rolname = :role', { ':role': role });
 if (current) {
@@ -37,7 +37,6 @@ if (current) {
     { sql: "CREATE ROLE stadium_app LOGIN PASSWORD '" + password + "'" },
     { sql: 'GRANT USAGE ON SCHEMA public TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE ' + tables.join(', ') + ' TO stadium_app' },
-    { sql: 'GRANT DELETE ON TABLE topic_challenge_items TO stadium_app' },
     { sql: 'GRANT SELECT ON TABLE prediction_matches, prediction_rounds TO stadium_app' },
     { sql: 'GRANT UPDATE (actual_kickoff_at, home_team, away_team, scheduled_kickoff_at, competition, provider_status, fixture_state, has_started, provider_observed_at, regulation_home_goals, regulation_away_goals) ON TABLE prediction_matches TO stadium_app' },
     { sql: 'GRANT UPDATE (status, scheduled_kickoff_at, deadline_at, week_start) ON TABLE prediction_rounds TO stadium_app' },

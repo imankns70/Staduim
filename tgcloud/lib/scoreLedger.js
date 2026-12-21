@@ -1,57 +1,7 @@
 import { RequestError } from './auth.js';
 import { contestIsClosed, contestResultsVisible, contestSummary, getContest, getItems, getScoringItems } from './contests.js';
 import { finalizeDailyQuizzes } from './dailyQuizAttempts.js';
-import { topicDailyScore } from './scoring.js';
 import { DAY } from './tehranTime.js';
-
-const topicEventKey = "'topic:' || a.attempt_id";
-
-export async function recordTopicAttempt(db, itemId, attemptId, now = Date.now()) {
-  await db.transaction([
-    { sql: 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED' },
-    { sql: 'SELECT item_id FROM topic_challenge_items WHERE item_id=:i FOR SHARE', bindings: { ':i': itemId } },
-    {
-      sql: `INSERT INTO score_ledger (user_id, source, event_type, event_key, raw_score, counted_score,
-          period_start, period_end, effective_at, law_version, created_at, voided, void_reason, voided_at)
-        SELECT a.user_id, 'topic_challenge', 'answer', ${topicEventKey}, a.raw_score, 0,
-          c.challenge_date, c.challenge_date + :day, a.created_at, 1, :now,
-          CASE WHEN v.item_id IS NULL THEN 0 ELSE 1 END, v.reason, v.voided_at
-        FROM topic_attempts a JOIN topic_challenges c ON c.challenge_id = a.challenge_id
-        LEFT JOIN topic_item_voids v ON v.item_id = a.item_id
-        WHERE a.attempt_id = :attempt
-        ON CONFLICT (event_key) DO NOTHING`,
-      bindings: { ':attempt': attemptId, ':day': DAY, ':now': now },
-    },
-  ]);
-}
-
-export function topicVoidEvents(itemId) {
-  return {
-    sql: `UPDATE score_ledger SET voided = 1, void_reason = v.reason, voided_at = v.voided_at
-      FROM topic_item_voids v
-      WHERE v.item_id = :i AND source = 'topic_challenge' AND event_key IN (
-        SELECT ${topicEventKey} FROM topic_attempts a WHERE a.item_id = v.item_id
-      )`,
-    bindings: { ':i': itemId },
-  };
-}
-
-export async function topicDailyScores(db, start, end, now, userId = null) {
-  const rows = await db.all(
-    `SELECT a.user_id AS "userId", u.display_name AS alias, c.challenge_date AS day, SUM(sl.raw_score) AS points
-     FROM topic_challenges c JOIN topic_attempts a ON a.challenge_id = c.challenge_id
-     JOIN users u ON u.user_id = a.user_id
-     JOIN score_ledger sl ON sl.event_key = ${topicEventKey} AND sl.user_id = a.user_id
-     LEFT JOIN topic_item_voids v ON v.item_id = a.item_id
-     WHERE c.challenge_date >= :start AND c.challenge_date < :end
-       AND (c.status = 'closed' OR (c.status = 'published' AND c.challenge_date + :day <= :now))
-       AND sl.source = 'topic_challenge' AND sl.voided = 0 AND v.item_id IS NULL AND sl.raw_score > 0
-       AND (CAST(:user AS BIGINT) IS NULL OR a.user_id = :user)
-     GROUP BY a.user_id, u.display_name, c.challenge_date`,
-    { ':start': start, ':end': end, ':now': now, ':day': DAY, ':user': userId },
-  );
-  return rows.map(({ points, ...row }) => ({ ...row, ...topicDailyScore(points) }));
-}
 
 export function predictionWeeklyScores(db, start) {
   return db.all(

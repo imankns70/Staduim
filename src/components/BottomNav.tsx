@@ -1,3 +1,4 @@
+import { House, Trophy, UserRound, UsersRound, Settings } from 'lucide-react';
 import type { View } from '../api/contracts';
 
 interface BottomNavProps {
@@ -16,24 +17,19 @@ export function BottomNav({
 }: BottomNavProps) {
   const active = ['daily', 'contest', 'result', 'predictions'].includes(currentView) ? 'home' : currentView;
   const items = [
-    { view: 'home', title: 'خانه', action: onHome },
-    { view: 'invites', title: 'دعوت دوستان', action: onInvites },
-    { view: 'leaderboard', title: 'جدول قهرمانی', action: onLeaderboard },
-    { view: 'profile', title: 'پروفایل', action: onProfile },
-    ...(isAdmin ? [{ view: 'admin', title: 'پنل مدیریت', action: onAdmin }] : []),
+    { view: 'home', title: 'خانه', action: onHome, icon: House },
+    { view: 'leaderboard', title: 'قهرمانی', action: onLeaderboard, icon: Trophy },
+    { view: 'invites', title: 'دعوت', action: onInvites, icon: UsersRound },
+    { view: 'profile', title: 'پروفایل', action: onProfile, icon: UserRound },
+    ...(isAdmin ? [{ view: 'admin', title: 'مدیریت', action: onAdmin, icon: Settings }] : []),
   ];
 
   return (
     <nav className="bottom-nav" aria-label="منوی اصلی">
-      {items.map(item => (
-        <button
-          key={item.view}
-          type="button"
-          aria-current={active === item.view ? 'page' : undefined}
-          onClick={item.action}
-          disabled={pending}
-        >
-          {item.title}
+      {items.map(({view, title, action, icon: Icon}) => (
+        <button key={view} aria-current={active === view ? 'page' : undefined}
+          onClick={action} disabled={pending}>
+          <Icon size={22} />{title}
         </button>
       ))}
     </nav>

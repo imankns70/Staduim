@@ -6,13 +6,13 @@
 
 | مسیر | مسئولیت جاری |
 |---|---|
-| `src/main.tsx`، `src/App.tsx` و `src/pages/` | راه‌اندازی React، ناوبری و صفحه‌های فارسی مسابقه، چالش موضوعی، پیش‌بینی، دعوت، جدول، پروفایل و مدیریت |
+| `src/main.tsx`، `src/App.tsx` و `src/pages/` | راه‌اندازی React، ناوبری و صفحه‌های فارسی مسابقه، پیش‌بینی، دعوت، جدول، پروفایل و مدیریت |
 | `src/api/` و `src/telegram.ts` | قراردادهای TypeScript و انتقال درخواست به Telegram Serverless یا API هم‌مبدأ میزبان مستقل |
 | `tgcloud/lib/dailyQuiz.js` و `dailyQuizAttempts.js` | انتشار دور از بانک، تلاش زمان‌دار، بازیابی پاسخ و نهایی‌سازی |
-| `tgcloud/lib/topicChallenges.js`، `predictions.js`، `predictionResults.js` و `invites.js` | ثبت و امتیازدهی چالش، پیش‌بینی و دعوت |
+| `tgcloud/lib/predictions.js`، `predictionResults.js` و `invites.js` | ثبت و امتیازدهی پیش‌بینی و دعوت |
 | `tgcloud/endpoints/leaderboard.js` | اکشن‌های `weekly`، `championship` و `ranking` |
-| `tgcloud/lib/rankings.js` و `championship.js` | جدول‌های مستقل هفتگی و ماهانهٔ شمسی و مجموع چهار منبع برای بازیکن |
-| `tgcloud/tasks/publishDailyChampionships.js` و `tgcloud.jsonc` | زمان‌بندی انتشار چهار جدول در کانال از Telegram Serverless |
+| `tgcloud/lib/rankings.js` و `championship.js` | قهرمانی هفتگی و ماهانهٔ شمسی با مجموع سه منبع و مسیر قدیمی رتبه‌بندی |
+| `tgcloud/tasks/publishDailyChampionships.js` و `tgcloud.jsonc` | زمان‌بندی انتشار دو جدول در کانال از Telegram Serverless |
 | `server/` و `Dockerfile` | میزبانی مستقل، API، اعتبارسنجی دادهٔ ورود تلگرام، وب‌هوک عضویت و نهایی‌سازی دقیقه‌ای مسابقه |
 | `database/neon/` و `scripts/sqliteSchema.js` | مهاجرت‌های ۰۰۱ تا ۰۰۷ PostgreSQL و شِمای SQLite آزمون و نمونه |
 
@@ -198,9 +198,8 @@ Stadium/
 
 | قابلیت | رابط | بک‌اند | جدول یا آزمون |
 |---|---|---|---|
-| چالش موضوعی | `src/pages/TopicChallengesPage.tsx` | `tgcloud/endpoints/topicChallenges.js` و `tgcloud/lib/topicChallenges.js` | `topic_challenges`، `topic_challenge_items`، `topic_attempts` و `test/topicChallenges.test.js` |
 | پیش‌بینی | `src/pages/PredictionsPage.tsx` و `src/pages/admin/PredictionEditorPage.tsx` | `tgcloud/endpoints/predictions.js`، `tgcloud/endpoints/adminPredictions.js` و `tgcloud/lib/predictions.js` | `prediction_matches`، `prediction_rounds`، `predictions`، `prediction_results` و `test/predictions.test.js` |
 | دعوت | `src/pages/InvitesPage.tsx` | `tgcloud/endpoints/invites.js` و `tgcloud/lib/invites.js` | `invite_codes`، `referrals`، `referral_milestones` و `test/invites.test.js` |
-| جدول و نشان برنده | `src/pages/ChampionshipPage.tsx` | `tgcloud/endpoints/leaderboard.js` و `tgcloud/lib/rankings.js` | دوره‌های هفتگی و ماهانهٔ شمسی و نشان برنده برای رتبه‌های ۱ تا ۳ |
+| جدول و نشان برنده | `src/pages/ChampionshipPage.tsx` | `tgcloud/endpoints/leaderboard.js` و `tgcloud/lib/championship.js` | دوره‌های هفتگی و ماهانهٔ شمسی و نشان برنده برای رتبه‌های ۱ تا ۳ |
 
 هر فاز از همان `schema.js`، دفتر امتیاز و موتور زمان تهران استفاده می‌کند. نام فایل‌های آینده برای جلوگیری از پراکندگی تعیین شده و ایجادشان تابع تأیید مرحلهٔ مربوط است.

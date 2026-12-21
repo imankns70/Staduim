@@ -9,9 +9,6 @@ import type {
   Question,
   ContestAdmin,
   ContestItemAdmin,
-  TopicToday,
-  TopicResult,
-  TopicReceipt,
   AnswerOption,
   ChampionshipData,
   ChampionshipPeriod,
@@ -76,17 +73,6 @@ export const api = {
     link: (app: WebApp) => callServerless<{ url: string }>(app, 'invites', { action: 'get_link' }),
     progress: (app: WebApp) => callServerless<InviteProgress>(app, 'invites', { action: 'get_progress' }),
     report: (app: WebApp) => callServerless<InviteReport>(app, 'invites', { action: 'report' }),
-  },
-
-  topics: {
-    getToday: (app: WebApp) =>
-      callServerless<TopicToday>(app, 'topicChallenges', { action: 'get_today' }),
-
-    submitAnswer: (app: WebApp, itemId: number, selectedOption: AnswerOption) =>
-      callServerless<TopicReceipt>(app, 'topicChallenges', { action: 'submit_answer', itemId, selectedOption }),
-
-    getResult: (app: WebApp, challengeId: number) =>
-      callServerless<TopicResult>(app, 'topicChallenges', { action: 'get_result', challengeId }),
   },
 
   adminQuestions: {

@@ -1,3 +1,4 @@
+import { CalendarDays, Shirt, Plus, Minus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { PredictionRegion, PredictionReview, ScheduledPrediction } from '../api/contracts';
 import { api } from '../api/stadium';
@@ -34,6 +35,9 @@ export function PredictionsPage({ app }: { app: WebApp }) {
   const [revision, refresh] = useState(0);
   const match = matches.find(row => row.roundId === roundId);
   const draft = roundId === null ? emptyDraft : drafts[roundId] ?? emptyDraft;
+  const changeGoals = (key: keyof typeof emptyDraft, value: string) => {
+    if (match) setDrafts({ ...drafts, [match.roundId]: { ...draft, [key]: value } });
+  };
   const dateEpoch = Date.parse(date + 'T00:00:00+03:30');
 
   useEffect(() => {
@@ -106,8 +110,8 @@ export function PredictionsPage({ app }: { app: WebApp }) {
       <h2>پیش‌بینی بازی‌ها</h2>
       {!match && (
         <div className="product-actions">
-          <label className="admin-field">روز بازی<input type="date" value={date}
-            onChange={event => { if (event.target.value) { setDate(event.target.value); setRoundId(null); } }} /></label>
+          <label className="admin-field">روز بازی<span className="calendar"><CalendarDays size={17}/>{tehranDate.format(dateEpoch)}<input aria-label="روز بازی" type="date" value={date}
+            onChange={event => { if (event.target.value) { setDate(event.target.value); setRoundId(null); } }} /></span></label>
           <label className="admin-field">منطقه<select value={region}
             onChange={event => { setRegion(event.target.value as PredictionRegion); setRoundId(null); }}>
             {Object.entries(regions).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
@@ -118,11 +122,11 @@ export function PredictionsPage({ app }: { app: WebApp }) {
         {notice && <p role="status">{notice}</p>}
         {!match ? (
           <>
-            <p className="date">{tehranDate.format(dateEpoch)} · ساعت تهران</p>
+            <p className="date">زمان بازی‌ها به وقت تهران است.</p>
             <div className="match-list">
               {matches.map(row => (
                 <button key={row.roundId} type="button" onClick={() => { setRoundId(row.roundId); setNotice(''); setError(''); }}>
-                  <strong>{row.homeTeam} – {row.awayTeam}</strong>
+                  <strong className="teams"><span><Shirt/>{row.homeTeam}</span> مقابل <span><Shirt/>{row.awayTeam}</span></strong>
                   <span>{row.competition && competitions[row.competition] && `${competitions[row.competition]} · `}
                     {time.format(row.scheduledKickoffAt)} · {statusLabels[row.status]}</span>
                 </button>
@@ -132,22 +136,30 @@ export function PredictionsPage({ app }: { app: WebApp }) {
           </>
         ) : (
           <>
-            <h3>{match.homeTeam} – {match.awayTeam}</h3>
+            {match.status !== 'open' && <h3>{match.homeTeam} – {match.awayTeam}</h3>}
             <p className="date">{match.competition && competitions[match.competition] && `${competitions[match.competition]} · `}
               {time.format(match.scheduledKickoffAt)} · {statusLabels[match.status]}</p>
             {match.prediction && <p role="status">پیش‌بینی شما {number.format(match.prediction.homeGoals)} – {number.format(match.prediction.awayGoals)}
               {' · رسید '}{number.format(match.prediction.receipt)}</p>}
             {match.status === 'open' && (
               <form className="admin-form" onSubmit={event => { event.preventDefault(); void place(); }}>
-                <div className="product-actions">
+                <div className="goals">
                   {([['home', match.homeTeam], ['away', match.awayTeam]] as const).map(([key, team]) => (
-                    <label className="admin-field" key={key}>گل {team}
-                      <input type="number" inputMode="numeric" min="0" step="1" required value={draft[key]} disabled={busy}
-                        onChange={event => setDrafts({ ...drafts, [match.roundId]: { ...draft, [key]: event.target.value } })} />
-                    </label>
+                    <div key={key}>
+                      <label htmlFor={key}><Shirt/>{team}</label>
+                      <div className="stepper" dir="ltr">
+                      <button type="button" aria-label={`کاهش گل ${team}`} disabled={busy || draft[key] === '0'}
+                        onClick={() => changeGoals(key, String(Math.max(0, Number(draft[key]) - 1)))}><Minus size={17}/></button>
+                      <input id={key} placeholder="–" type="number" inputMode="numeric" min="0" step="1" required value={draft[key]} disabled={busy}
+                        onChange={event => changeGoals(key, event.target.value)} />
+                      <button type="button" aria-label={`افزایش گل ${team}`} disabled={busy}
+                        onClick={() => changeGoals(key, String(Number(draft[key]) + 1))}><Plus size={17}/></button>
+                      </div>
+                    </div>
                   ))}
                 </div>
-                <button type="submit" disabled={busy}>ثبت پیش‌بینی</button>
+                <small>تعداد گل هر تیم را مشخص کن. پیش‌بینی بعد از ثبت قابل تغییر نیست.</small>
+                <button className="primary" type="submit" disabled={busy}>ثبت پیش‌بینی</button>
               </form>
             )}
             {match.status === 'closed' && (

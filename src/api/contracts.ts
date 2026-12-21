@@ -34,11 +34,6 @@ export type PredictionAction =
   | { action: 'submit'; roundId: number; homeGoals: number; awayGoals: number }
   | { action: 'review'; roundId: number };
 export type InviteAction = { action: 'get_link' | 'get_progress' | 'report' };
-export type TopicAction =
-  | { action: 'get_today' }
-  | { action: 'submit_answer'; itemId: number; selectedOption: AnswerOption }
-  | { action: 'get_result'; challengeId: number };
-
 export type AdminQuestionsAction =
   | { action: 'create'; category: 'iran_football' | 'europe_football'; difficulty: 'easy' | 'medium' | 'hard' }
   | { action: 'update'; questionId: number; versionId: number; status: 'approved' | 'rejected' }
@@ -55,7 +50,7 @@ export type AdminContestAction =
   | { action: 'get_with_answers'; contestId: number }
   | { action: 'void_question'; contestId: number; itemId: number; reason: string };
 
-export type ServerlessAction = PlayerAction | LeaderboardAction | TopicAction | PredictionAction | InviteAction
+export type ServerlessAction = PlayerAction | LeaderboardAction | PredictionAction | InviteAction
   | AdminQuestionsAction | AdminContestAction | Record<string, never>;
 
 export interface PredictionReceipt {
@@ -98,59 +93,6 @@ export interface InviteProgress extends InviteReport {
   configured: boolean;
   rewards: { membership: number; participation: number };
 }
-
-export interface TopicQuestion {
-  itemId: number;
-  position: number;
-  questionText: string;
-  optionA: string;
-  optionB: string;
-  optionC: string;
-  optionD: string;
-  receipt: number | null;
-  selectedOption: AnswerOption | null;
-  voided: boolean;
-}
-
-export interface TopicRound {
-  category: FootballCategory;
-  challengeId: number | null;
-  closesAt: number | null;
-  status: 'unavailable' | 'published' | 'closed';
-  remaining: number;
-  items: TopicQuestion[];
-  latestResult: { challengeId: number; day: number } | null;
-}
-
-export interface TopicToday {
-  day: number;
-  categories: TopicRound[];
-}
-
-export interface TopicResultItem extends TopicQuestion {
-  correctOption: AnswerOption;
-  isCorrect: boolean | null;
-  rawScore: number | null;
-}
-
-export interface TopicResult {
-  challengeId: number;
-  category: FootballCategory;
-  day: number;
-  closed: boolean;
-  dailyRaw: number;
-  dailyCounted: number;
-  items: TopicResultItem[];
-  attempts: Array<{
-    attemptId: number;
-    voided: boolean;
-    correctOption: AnswerOption | null;
-    isCorrect: boolean | null;
-    rawScore: number | null;
-  }>;
-}
-
-export type TopicReceipt = { receipt: number } & ({ duplicate: true } | { isCorrect: null; points: null });
 
 export interface ContestItem {
   itemId: number;
@@ -228,16 +170,17 @@ export interface LeaderboardEntry {
 
 export interface LeaderboardData {
   leaderboard: LeaderboardEntry[];
-  myScores: Record<'daily_contest' | 'topic_challenge' | 'prediction' | 'invite', number>;
+  myScores: Record<'daily_contest' | 'prediction' | 'invite', number>;
   myRank: number | null;
   myTotal: number;
 }
 
 export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
   period: ChampionshipPeriod;
+  previousStart: number | null;
   start: number;
   end: number;
-  myScores: Record<'daily_contest' | 'topic_challenge' | 'prediction' | 'invite', number>;
+  myScores: Record<'daily_contest' | 'prediction' | 'invite', number>;
 }
 
 export interface ProfileData {
@@ -283,7 +226,6 @@ export interface ContestItemAdmin {
 export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CONTEST_CLOSED: 'مسابقه بسته شده است.',
   ITEM_VOIDED: 'این سؤال باطل شده است.',
-  QUOTA_EXCEEDED: 'سهمیهٔ امروز این دسته تمام شده است.',
   CONTEST_OPEN: 'نتیجه پس از پایان مسابقه نمایش داده می‌شود.',
   NO_SUBMISSION: 'ثبت نهایی یافت نشد.',
   ADMIN_REQUIRED: 'دسترسی مدیر لازم است.',

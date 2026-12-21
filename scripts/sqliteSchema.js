@@ -276,4 +276,7 @@ export const dailyChannelPublications = table('daily_channel_publications', {
   status: text('status').notNull(),
   createdAt: integer('created_at').notNull(),
   sentAt: integer('sent_at'),
+  snapshot: text('snapshot'),
+  albumStatus: text('album_status', { enum: ['pending', 'sending', 'sent'] }).notNull().default('pending'),
+  albumSentAt: integer('album_sent_at'),
 });

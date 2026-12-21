@@ -1,3 +1,4 @@
+import { ArrowRight, ShieldHalf, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WebApp } from './telegram';
 import { hostedApi } from './telegram';
@@ -25,11 +26,11 @@ import type {
 export function App({ app }: { app?: WebApp }) {
   if (!app?.initData || (!hostedApi && !app.Serverless)) {
     const message = !app ? 'اسکریپت اتصال تلگرام بارگیری نشد. اتصال را بررسی کنید.'
-      : !app.initData ? 'برای آزمون واقعی، مینی‌اپ را از داخل تلگرام باز کنید.'
+      : !app.initData ? 'برای بازی و ثبت امتیاز، استادیوم را از داخل تلگرام باز کنید.'
       : 'ارتباط با Telegram Serverless در دسترس نیست.';
     return (
       <main>
-        <header><p className="brand">استادیوم</p><h1>مسابقه فوتبال</h1></header>
+        <header><h1><ShieldHalf /> استادیوم</h1></header>
         <section><p>{message}</p></section>
       </main>
     );
@@ -83,7 +84,8 @@ function ConnectedApp({ app }: { app: WebApp }) {
   useEffect(() => {
     const request = ++quizRequest.current;
     void api.player.getDailyQuiz(app).then(current => {
-      if (quizRequest.current !== request || !current.attempt) return;
+      if (quizRequest.current !== request) return;
+      if (!current.attempt) { setDaily(current); return; }
       applyQuiz(current);
       setView(view => view === 'home' ? 'contest' : view);
     }).catch(() => { /* The daily quiz page can retry. */ });
@@ -194,16 +196,28 @@ function ConnectedApp({ app }: { app: WebApp }) {
       .catch(() => { /* Profile page can retry independently */ });
   }, []);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view, currentQuestionIndex]);
+
   const isAdmin = profileData?.user.is_admin === 1;
 
   return (
-    <main>
-      <header>
-        <p className="brand">استادیوم</p>
-        <h1>استادیوم فوتبال</h1>
-      </header>
+    <main className={view}>
+      {view !== 'contest' && <header>
+        {view !== 'home' && <button className="icon" aria-label="بازگشت" disabled={pending}
+          onClick={() => {
+            if (view === 'result') return void loadTodaysContest();
+            setError('');
+            setView(view === 'scores' ? scoreReturn : 'home');
+          }}><ArrowRight /></button>}
+        <h1><ShieldHalf /> استادیوم</h1>
+        {view === 'home' && <button className="account" disabled={pending} onClick={loadProfile}>
+          <UserRound size={18}/><span>{profileData?.user.display_name || profileData?.user.first_name || 'بازیکن'}</span>
+        </button>}
+      </header>}
 
-      {view === 'home' && <ActivityHome onDaily={() => { setView('daily'); void loadTodaysContest(); }}
+      {view === 'home' && <ActivityHome app={app} daily={daily} deadline={localDeadline} onLeaderboard={() => setView('leaderboard')} onDaily={() => { setView('daily'); void loadTodaysContest(); }}
         onPredictions={() => setView('predictions')} />}
 
       {view === 'daily' && <DailyQuizPage
@@ -225,6 +239,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
         saving={saving}
         remaining={remaining}
         onRefresh={loadTodaysContest}
+        onLeave={() => setView('home')}
         onAnswerSelect={handleAnswerSelect}
         onSubmit={handleSubmit}
         onNavigate={setCurrentQuestionIndex}
@@ -262,8 +277,8 @@ function ConnectedApp({ app }: { app: WebApp }) {
 
       {view === 'admin' && isAdmin && <AdminPanel app={app} />}
 
-      <BottomNav
-        currentView={view}
+      {view !== 'contest' && <BottomNav
+        currentView={view === 'scores' ? scoreReturn : view}
         onHome={() => { setError(''); setView('home'); }}
         onInvites={() => setView('invites')}
         onLeaderboard={() => setView('leaderboard')}
@@ -271,7 +286,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
         onAdmin={() => { setError(''); setView('admin'); }}
         pending={pending || saving || submitting}
         isAdmin={isAdmin}
-      />
+      />}
     </main>
   );
 }
