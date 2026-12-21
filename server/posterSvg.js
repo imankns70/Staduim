@@ -12,10 +12,15 @@ function label(name, limit) {
 export function posterSvg({ date: published, tables }, index) {
   const { title, accent } = boards[index];
   const { start, end, rows } = tables[index];
-  // Short tables have room to show the podium names again at a larger width.
-  const list = rows.length <= 7 ? rows : rows.slice(3);
+  const list = rows;
   const spacing = Math.min(115, Math.floor(504 / Math.max(1, list.length)));
-  const date = '\u200f' + formatDate(start) + ' تا ' + formatDate(end - 1);
+  const movement = value => {
+    if (!value) return txt(122, 46, value == null ? 'تازه' : '—', 24);
+    const color = value > 0 ? accent : '#ffabab';
+    return txt(135, 46, fa(Math.abs(value)), 24, color) +
+      `<path transform="translate(95 38) scale(1 ${value > 0 ? 1 : -1})" d="M-8 3L0 -6L8 3Z" fill="${color}"/>`;
+  };
+  const date = '\u200fتغییرات هفته از ' + formatDate(start) + ' تا ' + formatDate(end - 1);
 
   const fa = (n) => String(n).replace(/\d/g, (c) => '۰۱۲۳۴۵۶۷۸۹'[c]);
   const txt = (x, y, t, size, color = '#fff', weight = 700, anchor = 'middle') =>
@@ -58,7 +63,7 @@ ${txt(155, 76, 'رتبه‌بندی', 27, accent)}
 ${txt(952, 83, 'استادیوم', 42, '#fff', 900, 'end')}
 ${txt(540, 198, title, 68, '#fff', 900)}
 ${txt(540, 260, date, 28, accent, 700)}
-<path d="M215 248H275M805 248H865" stroke="${accent}" stroke-width="3"/>
+<path d="M155 248H210M870 248H925" stroke="${accent}" stroke-width="3"/>
 
 ${
   rows.length
@@ -66,14 +71,14 @@ ${
 ${medal(1, rows.length === 2 ? 708 : 870, rows[1]?.rank === 1 ? 374 : 414)}
 ${medal(2, 210, rows[2]?.rank === 1 ? 374 : 414)}
 ${medal(0, rows.length === 2 ? 372 : 540, 374)}
-${txt(942, 710, 'رتبه', 29, accent)}${txt(824, 710, 'بازیکن', 29, accent, 700, 'end')}${txt(148, 710, 'امتیاز', 29, accent)}
+${txt(942, 710, 'رتبه', 29, accent)}${txt(824, 710, 'بازیکن', 29, accent, 700, 'end')}${txt(459, 710, 'امتیاز کل', 26, accent)}${txt(277, 710, 'این هفته', 26, accent)}${txt(122, 710, 'تغییر', 26, accent)}
 ${rep(
   list.length,
   (
     j,
-  ) => `<g transform="translate(0 ${736 + spacing * j})"><rect x="52" width="976" height="${spacing - 9}" rx="15" fill="${j % 2 ? '#111e2e' : '#192738'}"/>
-<g transform="translate(0 ${(spacing - 72) / 2})">${txt(942, 46, fa(list[j].rank), 34, list[j].rank <= 3 ? '#ffd76c' : '#c7d6e8', 700)}<path d="M871 15V50" stroke="#354254" stroke-width="2"/>
-${txt(824, 46, label(list[j].alias, 25), list[j].alias.length > 18 ? 25 : 34, '#f3f6ff', 650, 'end')}${txt(148, 46, fa(list[j].score), list[j].score > 999999 ? 24 : 35, 'white', 850)}</g></g>`,
+  ) => `<g transform="translate(0 ${736 + spacing * j})"><rect x="52" width="976" height="${spacing - 5}" rx="15" fill="${j % 2 ? '#111e2e' : '#192738'}"/>
+<g transform="translate(0 ${(spacing - 72) / 2})">${txt(942, 46, fa(list[j].rank), 26, list[j].rank <= 3 ? '#ffd76c' : '#c7d6e8', 700)}<path d="M871 15V50" stroke="#354254" stroke-width="2"/>
+${txt(824, 46, label(list[j].alias, 16), list[j].alias.length > 12 ? 22 : 27, '#f3f6ff', 650, 'end')}${txt(459, 46, fa(list[j].score), 26, 'white', 850)}${txt(277, 46, fa(list[j].weekPoints ?? 0), 25, accent)}${movement(list[j].change)}</g></g>`,
 )}
 `
     : `
@@ -83,7 +88,7 @@ ${txt(824, 46, label(list[j].alias, 25), list[j].alias.length > 18 ? 25 : 34, '#
  <path d="M540 498V798M295 564H380V732H295M785 564H700V732H785"/>
 </g>
 ${txt(540, 924, 'هنوز امتیازی ثبت نشده است', 46)}
-${txt(540, 998, 'اولین امتیاز این دوره را بگیر!', 36, accent)}
+${txt(540, 998, 'اولین امتیاز را بگیر!', 36, accent)}
 `
 }
 <path d="M53 1256H1027" stroke="${accent}" opacity=".36" stroke-width="2"/>

@@ -1,82 +1,65 @@
-import { contestSummary, getDaySubmission, getItems } from './contests.js';
+import { contestSummary } from './contests.js';
 import { DAY, tehranDayStart } from './tehranTime.js';
-import { finalizeDailyQuizzes, readDailyQuizAttempt } from './dailyQuizAttempts.js';
+import { RequestError, requireId } from './auth.js';
+import { bank, finalizeDailyQuizzes, getCards } from './dailyQuizAttempts.js';
 
 const categories = ['iran_football', 'europe_football'];
-const bank = `FROM questions q JOIN question_versions v ON v.version_id = q.approved_version_id
-  AND v.question_id = q.question_id WHERE q.status = 'approved' AND q.category = :category`;
-const draft = "SELECT contest_id FROM daily_contests WHERE contest_date = :day AND category = :category AND status = 'draft'";
 
-async function publishFromBank(db, day, category, now) {
-  const scope = { ':day': day, ':category': category };
-  await db.transaction([
-    { sql: 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED' },
-    {
-      sql: `INSERT INTO daily_contests (contest_date, category, status, created_by, created_at, updated_at)
-        SELECT :day, :category, 'draft', 0, :now, :now WHERE EXISTS (SELECT 1 ${bank})
-        ON CONFLICT (contest_date, category) DO NOTHING`,
-      bindings: { ...scope, ':now': now },
-    },
-    { sql: draft + ' FOR UPDATE', bindings: scope },
-    {
-      sql: `WITH ranked AS (
-        SELECT q.question_id, v.version_id, q.difficulty,
-          CASE q.difficulty WHEN 'easy' THEN 10 WHEN 'medium' THEN 15 ELSE 20 END AS points,
-          ROW_NUMBER() OVER (PARTITION BY q.difficulty ORDER BY RANDOM()) AS difficulty_position
-        ${bank}
-      ), selected AS (
-        SELECT * FROM ranked ORDER BY
-          CASE WHEN difficulty_position <= CASE difficulty WHEN 'hard' THEN 1 ELSE 2 END THEN 0 ELSE 1 END,
-          RANDOM() LIMIT 5
-      )
-      INSERT INTO contest_items (contest_id, question_id, version_id, position, score_value, category)
-      SELECT c.contest_id, q.question_id, q.version_id, ROW_NUMBER() OVER (ORDER BY RANDOM()), q.points, :category
-      FROM (${draft}) c CROSS JOIN selected q
-      WHERE NOT EXISTS (SELECT 1 FROM contest_items i WHERE i.contest_id = c.contest_id)`,
-      bindings: scope,
-    },
-    {
-      sql: `UPDATE daily_contests SET status = 'published',
-        published_at = CAST(FLOOR(EXTRACT(EPOCH FROM clock_timestamp()) * 1000) AS BIGINT), updated_at = :now
-        WHERE contest_id IN (${draft})
-          AND EXISTS (SELECT 1 FROM contest_items i WHERE i.contest_id = daily_contests.contest_id)`,
-      bindings: { ...scope, ':now': now },
-    },
+async function bestScore(db, userId, day, through = null) {
+  const row = await db.get(`SELECT COALESCE(MAX(score), 0) AS best FROM quiz_runs
+    WHERE user_id = :user AND contest_date = :day AND finished_at IS NOT NULL
+      AND (CAST(:through AS BIGINT) IS NULL OR run_id <= :through)`,
+    { ':user': userId, ':day': day, ':through': through });
+  return row.best;
+}
+
+export async function quizResult(db, userId, runId) {
+  const run = await db.get('SELECT * FROM quiz_runs WHERE user_id = :user AND run_id = :run AND finished_at IS NOT NULL',
+    { ':user': userId, ':run': requireId(runId) });
+  if (!run) throw new RequestError('NO_SUBMISSION', 'Round not finished');
+  const [items, previous] = await Promise.all([
+    getCards(db, runId, true), bestScore(db, userId, run.contest_date, runId - 1),
   ]);
+  const dailyScore = Math.max(previous, run.score);
+  return {
+    contest: { contestDate: run.contest_date, contestId: run.contest_id, closesAt: run.deadline_at },
+    items, totalScore: run.score, maxScore: items.length * 20,
+    dailyScore, added: dailyScore - previous,
+    elapsed: Math.ceil((run.finished_at - run.started_at) / 1000),
+  };
 }
 
 export async function dailyQuizToday(db, userId, now = Date.now()) {
   const day = tehranDayStart(now);
   await finalizeDailyQuizzes(db, userId);
-  const readRounds = () => db.all(`SELECT c.*, (SELECT COUNT(*) FROM contest_items i WHERE i.contest_id = c.contest_id)
-    AS question_count FROM daily_contests c WHERE contest_date = :day
-    AND category <> 'legacy' AND status IN ('published', 'closed')`, { ':day': day });
-  let rounds = await readRounds();
-  const missing = categories.filter(category => !rounds.some(round => round.category === category));
-  if (missing.length) {
-    for (const category of missing) await publishFromBank(db, day, category, now);
-    rounds = await readRounds();
-  }
-  let attempt = await readDailyQuizAttempt(db, userId, day);
-  if (attempt && attempt.serverNow >= attempt.deadlineAt) {
-    await finalizeDailyQuizzes(db, userId);
-    attempt = null;
-  }
-  const submission = attempt ? null : await getDaySubmission(db, userId, day);
-  const finished = await db.get(`SELECT c.contest_id FROM final_submissions s
-    JOIN daily_contests c ON c.contest_id = s.contest_id WHERE s.user_id = :user AND s.is_void = 0
-      AND c.status IN ('closed', 'published') AND c.contest_date + :day <= :now
-    ORDER BY c.contest_date DESC LIMIT 1`, { ':user': userId, ':day': DAY, ':now': now });
+  const scope = { ':user': userId, ':day': day };
+  const [rounds, current, latest, dailyScore] = await Promise.all([
+    db.all(`SELECT c.*, (SELECT COUNT(*) FROM ${bank} WHERE q.category = c.category) AS question_count
+      FROM daily_contests c WHERE c.contest_date = :day AND c.category <> 'legacy'`, { ':day': day }),
+    db.get(`SELECT run_id AS "runId", contest_id AS "contestId", started_at AS "startedAt", deadline_at AS "deadlineAt",
+      CAST(FLOOR(EXTRACT(EPOCH FROM clock_timestamp()) * 1000) AS BIGINT) AS "serverNow"
+      FROM quiz_runs WHERE user_id = :user AND contest_date = :day AND finished_at IS NULL`, scope),
+    db.get(`SELECT run_id AS "submissionId", finished_at AS "submittedAt", contest_date
+      FROM quiz_runs WHERE user_id = :user AND finished_at IS NOT NULL ORDER BY run_id DESC LIMIT 1`, { ':user': userId }),
+    bestScore(db, userId, day),
+  ]);
+  const attempt = current ?? null;
+  const items = attempt ? await getCards(db, attempt.runId) : [];
+  if (attempt) attempt.answers = Object.fromEntries(items.filter(i => i.userAnswer).map(i => [i.itemId, i.userAnswer]));
   return {
-    day, attempt, latestResultContestId: finished?.contest_id ?? null,
-    submission: submission ? { submissionId: submission.submission_id, submittedAt: submission.submitted_at } : null,
+    day, attempt, dailyScore, latestRunId: latest?.submissionId ?? null,
+    submission: latest?.contest_date === day ? latest : null,
     categories: await Promise.all(categories.map(async category => {
-      const round = rounds.find(row => row.category === category);
-      return {
-        category, contest: round ? contestSummary(round) : null,
-        questionCount: round?.question_count ?? 0,
-        items: attempt && round?.contest_id === attempt.contestId ? await getItems(db, round.contest_id) : [],
-      };
+      let round = rounds.find(row => row.category === category);
+      if (!round) {
+        const bindings = { ':category': category, ':day': day, ':now': now };
+        await db.run(`INSERT INTO daily_contests (contest_date, category, status, created_by, created_at, updated_at, published_at)
+          VALUES (:day, :category, 'published', 0, :now, :now, :now) ON CONFLICT (contest_date, category) DO NOTHING`, bindings);
+        round = await db.get(`SELECT c.*, (SELECT COUNT(*) FROM ${bank} WHERE q.category = :category) AS question_count
+          FROM daily_contests c WHERE c.contest_date = :day AND c.category = :category`, { ':category': category, ':day': day });
+      }
+      return { category, contest: contestSummary(round), questionCount: Math.min(5, round.question_count),
+        items: attempt?.contestId === round.contest_id ? items : [] };
     })),
   };
 }

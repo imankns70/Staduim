@@ -1,8 +1,8 @@
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openPhaseOneSqlite } from './localSqlite.js';
-import { createQuestion, createQuestionVersion, reviewQuestion } from '../tgcloud/lib/questions.js';
+import { publishCards } from '../tgcloud/lib/questionBank.js';
 import { createContest, addContestItems, publishContest } from '../tgcloud/lib/contests.js';
 import { publishPredictionRound } from '../tgcloud/lib/predictions.js';
 import { DAY, tehranDayStart } from '../tgcloud/lib/tehranTime.js';
@@ -16,19 +16,16 @@ try {
     'INSERT INTO users (user_id, is_admin, created_at, updated_at) VALUES (:id, 1, :now, :now)',
     { ':id': adminId, ':now': Date.now() },
   );
-  const difficulties = ['easy', 'easy', 'medium', 'medium', 'hard'];
+  const file = await readFile(new URL('../data/questions/bank.jsonl', import.meta.url), 'utf8');
+  const count = await publishCards(db, file.trim().split('\n').map(line => JSON.parse(line)));
   const ids = [];
   for (const category of ['iran_football', 'europe_football']) {
-    for (const difficulty of difficulties) {
-      const questionId = await createQuestion(db, { category, difficulty, createdBy: adminId });
-      const { versionId } = await createQuestionVersion(db, {
-        questionId, questionText: `[نمونهٔ محلی ${questionId}] در این سؤال آزمایشی کدام گزینه درست است؟`,
-        optionA: 'گزینهٔ یک', optionB: 'گزینهٔ دو', optionC: 'گزینهٔ سه', optionD: 'گزینهٔ چهار',
-        correctOption: 'A', explanation: 'گزینهٔ اول برای آزمون محلی تعیین شده است.',
-        source: 'https://example.test/stadium-demo',
+    for (const difficulty of ['easy', 'medium', 'hard']) {
+      const rows = await db.all(`SELECT question_id FROM questions WHERE category = :category AND difficulty = :difficulty
+        AND status = 'approved' ORDER BY question_id LIMIT :limit`, {
+        ':category': category, ':difficulty': difficulty, ':limit': difficulty === 'hard' ? 1 : 2,
       });
-      await reviewQuestion(db, questionId, versionId, 'approved');
-      ids.push(questionId);
+      ids.push(...rows.map(q => q.question_id));
     }
   }
   const { contestId } = await createContest(db, tehranDayStart(), adminId);
@@ -48,7 +45,7 @@ try {
     );
     await publishPredictionRound(db, match_id, kickoff, now);
   }
-  console.log(`Local demo: 10 sample questions, contest ${contestId}, and ${fixtures.length} open prediction rounds`);
+  console.log(`Local demo: ${count} questions, contest ${contestId}, and ${fixtures.length} open prediction rounds`);
   console.log(path);
 } finally {
   sqlite.close();

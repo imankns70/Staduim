@@ -7,6 +7,9 @@ import { neonConfig } from '@neondatabase/serverless';
 import { createDatabase } from '../worker/database.js';
 import { competitionPolicy, normalizeFixtures, persistFixtures, trackMissingFixtures } from '../worker/fixtures.js';
 import { createWorker } from '../worker/index.js';
+import { refreshQuestions, scheduledCards } from '../worker/questionBank.js';
+import { publishCards, validateBatch } from '../tgcloud/lib/questionBank.js';
+import { bankStats, reviewQuestion, listQuestions } from '../tgcloud/lib/questions.js';
 import { runScheduled } from '../worker/jobs.js';
 import { withLease } from '../worker/lease.js';
 import { publishChampionships } from '../worker/publication.js';
@@ -208,12 +211,10 @@ test('Cron leases fence expired owners, and channel publication sends once in Te
     },
   }));
   assert.equal(messages.length, 3);
-  assert.match(JSON.parse(messages[1]).text, /قهرمانی هفتگی/);
-  assert.match(JSON.parse(messages[1]).text, /قهرمانی ماهانه/);
+  assert.match(JSON.parse(messages[1]).text, /جدول کل استادیوم/);
+  assert.match(JSON.parse(messages[1]).text, /امتیاز این هفته/);
   assert.ok(messages[2] instanceof FormData);
-  assert.equal(JSON.parse(messages[2].get('media')).length, 2);
-  assert.equal(messages[2].get('board0').type, 'image/png');
-  assert.equal(messages[2].get('board1').type, 'image/png');
+  assert.equal(messages[2].get('photo').type, 'image/png');
 
   const kickoff = Date.now() + 1800000;
   let requests = 0;
@@ -224,4 +225,55 @@ test('Cron leases fence expired owners, and channel publication sends once in Te
   assert.equal(requests, 1);
   assert.equal((await db.get('SELECT provider_fixture_id FROM prediction_matches')).provider_fixture_id, 101);
   assert.equal((await db.get('SELECT COUNT(*) AS n FROM score_ledger')).n, 0);
+});
+
+test('bank has 100 populated templates and 600 days of unused match facts', async () => {
+  const file = await readFile(new URL('../data/questions/bank.jsonl', import.meta.url), 'utf8');
+  const bank = file.trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(bank.length, 10000);
+  assert.equal(new Set(bank.map(q => q.template)).size, 100);
+  for (const category of ['iran_football', 'europe_football']) {
+    const rows = bank.filter(q => q.category === category);
+    assert.deepEqual(['easy','medium','hard'].map(level => rows.filter(q => q.difficulty === level).length), [2000,2000,1000]);
+  }
+  const extra = Array.from({length:600}, (_,i) => scheduledCards(Date.UTC(2026,0,1+i))).flat();
+  assert.equal(extra.length, 2400);
+  validateBatch([...bank,...extra]);
+  assert.throws(() => validateBatch([bank[0],bank[0]]));
+  assert.throws(() => validateBatch([{ ...bank[0], options:Array(4).fill('تکراری') }]));
+  assert.throws(() => validateBatch([{ ...bank[0], key:undefined }]));
+});
+
+test('automatic publication is repeatable and respects disabled questions and corrections', async t => {
+  const db = await databaseFor(t);
+  const now = Date.parse('2026-12-19T03:10:00+03:30');
+  for (const scheduledTime of [now, now+1800000]) {
+    await runScheduled(db, {}, env, { cron:'* * * * *', scheduledTime });
+    assert.equal((await bankStats(db)).generated, 4);
+  }
+  const copy = { ...scheduledCards(now)[0], key:'other:provider' };
+  assert.equal(await publishCards(db,[copy]),0);
+  assert.equal((await bankStats(db)).total,4);
+  const [first] = await listQuestions(db);
+  await reviewQuestion(db,first.question_id,first.version_id,'rejected');
+  assert.equal(await publishCards(db,scheduledCards(now)),0);
+  assert.equal((await bankStats(db)).generated,3);
+  const observe = (time,host) => withLease(db,'feed',lease => persistFixtures(db,
+    normalizeFixtures([{ sport:1,id:6,title:'لیگ برتر ایران',dates:[{matches:[
+      fixture(320,now-21600000,7,{host,guest:1}),
+    ]}] }],policy), time,lease));
+  const refresh = time => withLease(db,'question_bank',lease => refreshQuestions(db,policy,time,lease));
+  await observe(now-1200000,2);
+  await refresh(now);
+  assert.equal((await bankStats(db)).generated,3);
+  await observe(now,2);
+  await refresh(now);
+  assert.equal((await bankStats(db)).generated,4);
+  await observe(now+60000,3);
+  await refresh(now+60000);
+  assert.equal((await bankStats(db)).generated,3);
+  await observe(now+1260000,3);
+  await refresh(now+1260000);
+  assert.equal((await bankStats(db)).generated,4);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM question_versions')).n,6);
 });

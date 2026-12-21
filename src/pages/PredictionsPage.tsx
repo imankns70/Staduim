@@ -21,11 +21,11 @@ const reasons = { exact: 'پیش‌بینی دقیق', outcome: 'پیش‌بین
   incorrect: 'پیش‌بینی اشتباه', late: 'ثبت پس از شروع واقعی', voided: 'دور باطل شده است' };
 const emptyDraft = { home: '', away: '' };
 
-export function PredictionsPage({ app }: { app: WebApp }) {
-  const [date, setDate] = useState(tehranDay.format(Date.now()));
+export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: number; roundId: number } }) {
+  const [date, setDate] = useState(() => tehranDay.format(target?.day ?? Date.now()));
   const [region, setRegion] = useState<PredictionRegion>('all');
   const [matches, setMatches] = useState<ScheduledPrediction[]>([]);
-  const [roundId, setRoundId] = useState<number | null>(null);
+  const [roundId, setRoundId] = useState<number | null>(target?.roundId ?? null);
   const [drafts, setDrafts] = useState<Record<number, typeof emptyDraft>>({});
   const [review, setReview] = useState<PredictionReview | null>(null);
   const [pending, setPending] = useState(true);
@@ -43,6 +43,7 @@ export function PredictionsPage({ app }: { app: WebApp }) {
   useEffect(() => {
     let active = true;
     setPending(true);
+    setNotice('');
     setError('');
     void api.predictions.schedule(app, dateEpoch, region).then(data => {
       if (active) setMatches(data.matches);
@@ -95,7 +96,7 @@ export function PredictionsPage({ app }: { app: WebApp }) {
     setNotice('');
     try {
       const candidate = (await api.predictions.open(app)).matches.find(row => !row.prediction);
-      if (!candidate) { setNotice('بازی باز و ثبت‌نشده‌ای در دسترس نیست.'); return; }
+      if (!candidate) { setNotice('فعلاً بازی دیگری برای پیش‌بینی نیست.'); return; }
       setDate(tehranDay.format(candidate.scheduledKickoffAt));
       setRegion('all');
       setRoundId(candidate.roundId);
@@ -108,11 +109,12 @@ export function PredictionsPage({ app }: { app: WebApp }) {
   return (
     <section>
       <h2>پیش‌بینی بازی‌ها</h2>
+      {(!match || match.status === 'open') && <p className="notice">گل‌های دو تیم را در وقت قانونی حدس بزن. نتیجهٔ دقیق ۳۰ امتیاز دارد. اگر فقط برنده یا مساوی را درست بگویی، ۱۰ امتیاز می‌گیری.</p>}
       {!match && (
         <div className="product-actions">
-          <label className="admin-field">روز بازی<span className="calendar"><CalendarDays size={17}/>{tehranDate.format(dateEpoch)}<input aria-label="روز بازی" type="date" value={date}
+          <label className="admin-field">روز بازی<span className="calendar"><CalendarDays size={17}/>{tehranDate.format(dateEpoch)}<input aria-label="روز بازی" type="date" disabled={busy} value={date}
             onChange={event => { if (event.target.value) { setDate(event.target.value); setRoundId(null); } }} /></span></label>
-          <label className="admin-field">منطقه<select value={region}
+          <label className="admin-field">منطقه<select disabled={busy} value={region}
             onChange={event => { setRegion(event.target.value as PredictionRegion); setRoundId(null); }}>
             {Object.entries(regions).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
           </select></label>
@@ -132,7 +134,10 @@ export function PredictionsPage({ app }: { app: WebApp }) {
                 </button>
               ))}
             </div>
-            {!matches.length && !error && <p>برای این روز و منطقه بازی‌ای در دسترس نیست.</p>}
+            {!matches.length && !error && !notice && <>
+              <p>برای این روز و منطقه بازی‌ای در دسترس نیست.</p>
+              <button type="button" disabled={busy} onClick={() => void next()}>یافتن بازی بعدی در همهٔ مناطق</button>
+            </>}
           </>
         ) : (
           <>

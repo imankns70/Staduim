@@ -57,10 +57,12 @@ export async function recordChannelMembership(db, channelId, update) {
   return statement ? Boolean((await db.run(statement.sql, statement.bindings)).rowsAffected) : false;
 }
 
-const referredDays = `SELECT a.member_id, a.inviter_id, c.contest_date, MIN(s.submitted_at) AS earned_at
-  FROM channel_acquisitions a JOIN final_submissions s ON s.user_id = a.member_id AND s.submitted_at >= a.joined_at
-  JOIN daily_contests c ON c.contest_id = s.contest_id WHERE a.inviter_id IS NOT NULL AND s.is_void = 0
-  GROUP BY a.member_id, a.inviter_id, c.contest_date`;
+const referredDays = `SELECT a.member_id, a.inviter_id, s.contest_date, MIN(s.submitted_at) AS earned_at
+  FROM channel_acquisitions a JOIN (
+    SELECT user_id, contest_date, submitted_at FROM final_submissions WHERE is_void = 0
+    UNION ALL SELECT user_id, contest_date, finished_at FROM quiz_runs WHERE finished_at IS NOT NULL
+  ) s ON s.user_id = a.member_id AND s.submitted_at >= a.joined_at
+  WHERE a.inviter_id IS NOT NULL GROUP BY a.member_id, a.inviter_id, s.contest_date`;
 
 export async function reconcileInviteRewards(db, start, end, now) {
   await db.run(

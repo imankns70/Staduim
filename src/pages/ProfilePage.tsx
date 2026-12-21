@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { ChampionshipData, ProfileData, LeaderboardData } from '../api/contracts';
+import type { ChampionshipData, ProfileData } from '../api/contracts';
 import { api } from '../api/stadium';
 import type { WebApp } from '../telegram';
 import { PageStatus } from '../components/PageStatus';
 
 interface ProfilePageProps {
   profileData: ProfileData | null;
-  leaderboardData?: LeaderboardData | null;
   lifetimeData?: ChampionshipData | null;
   onScores?: () => void;
   pending: boolean;
@@ -20,7 +19,6 @@ interface ProfilePageProps {
 
 export function ProfilePage({
   profileData,
-  leaderboardData,
   lifetimeData,
   onScores,
   pending,
@@ -62,14 +60,6 @@ export function ProfilePage({
                 <p>نام کاربری <bdi dir="ltr">{profileData.user.username ? '@' + profileData.user.username : '—'}</bdi></p>
                 <p>شناسه <bdi>{profileData.user.user_id}</bdi></p>
               </details>
-              {leaderboardData && (
-                <>
-                  <p>امتیاز مسابقهٔ روزانه در این هفته {leaderboardData.myScores.daily_contest}</p>
-                  <p>سهم پیش‌بینی فوتبال در این هفته {leaderboardData.myScores.prediction}</p>
-                  <p>سهم دعوت دوستان در این هفته {leaderboardData.myScores.invite}</p>
-                  <p>مجموع امتیاز هفته {leaderboardData.myTotal} · رتبه {leaderboardData.myRank ?? '—'}</p>
-                </>
-              )}
               {lifetimeData && (
                 <>
                   <p className="notice"><strong>مجموع امتیاز از زمان عضویت</strong> {lifetimeData.myTotal.toLocaleString('fa-IR')}</p>

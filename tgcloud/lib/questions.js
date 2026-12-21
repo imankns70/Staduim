@@ -1,4 +1,5 @@
 import { RequestError, requireId } from './auth.js';
+import { promptKey } from './questionBank.js';
 import { SCORE_VALUES } from './scoring.js';
 
 const categories = ['iran_football', 'europe_football'];
@@ -43,7 +44,7 @@ export async function createQuestionVersion(db, input) {
   const values = fields.map(field => typeof input[field] === 'string' ? input[field].trim() : '');
   const [questionText, optionA, optionB, optionC, optionD, explanation, source] = values;
   if (values.some(value => !value || value.length > 2000) || !options.includes(correctOption) ||
-      new Set([optionA, optionB, optionC, optionD]).size !== 4 || !/^https?:\/\/[^\s]+$/i.test(source)) {
+      new Set([optionA, optionB, optionC, optionD].map(promptKey)).size !== 4 || !/^https?:\/\/[^\s]+$/i.test(source)) {
     throw new RequestError('INVALID_INPUT', 'Provide a complete question, distinct options and a source link');
   }
   const row = await db.get(
@@ -51,19 +52,22 @@ export async function createQuestionVersion(db, input) {
        (question_id, question_text, option_a, option_b, option_c, option_d, correct_option, explanation, source, version_number, created_at)
      SELECT q.question_id, :text, :a, :b, :c, :d, :correct, :explanation, :source,
        COALESCE((SELECT MAX(version_number) FROM question_versions WHERE question_id = q.question_id), 0) + 1, :now
-     FROM questions q WHERE q.question_id = :questionId RETURNING version_id`,
+     FROM questions q WHERE q.question_id = :questionId AND q.bank_key IS NULL RETURNING version_id`,
     {
       ':questionId': questionId, ':text': questionText, ':a': optionA, ':b': optionB, ':c': optionC, ':d': optionD,
       ':correct': correctOption, ':explanation': explanation, ':source': source, ':now': Date.now(),
     },
   );
   if (!row) throw new RequestError('NOT_FOUND', 'Question not found');
+  await reviewQuestion(db, questionId, row.version_id, 'approved');
   return { versionId: row.version_id };
 }
 
-export async function listQuestions(db) {
+export async function listQuestions(db, { search = '', offset = 0 } = {}) {
+  if(typeof search !== 'string' || search.length > 100 || !Number.isSafeInteger(offset) || offset < 0)
+    throw new RequestError('INVALID_INPUT','Invalid search');
   return db.all(`
-    SELECT q.question_id, q.category, q.difficulty,
+    SELECT q.question_id, q.category, q.difficulty, q.bank_template,
       CASE WHEN qv.version_id IS DISTINCT FROM q.approved_version_id AND q.status = 'approved'
         THEN 'draft' ELSE q.status END AS status,
       qv.version_id, qv.question_text, qv.option_a, qv.option_b, qv.option_c, qv.option_d,
@@ -72,7 +76,16 @@ export async function listQuestions(db) {
     LEFT JOIN question_versions qv ON qv.version_id = (
       SELECT version_id FROM question_versions WHERE question_id = q.question_id ORDER BY version_number DESC LIMIT 1
     )
-    ORDER BY q.question_id DESC`);
+    WHERE COALESCE(qv.question_text,'') LIKE :term OR CAST(q.question_id AS TEXT) = :id
+    ORDER BY q.question_id DESC LIMIT 51 OFFSET :offset`, { ':term': '%'+search.trim()+'%', ':id':search.trim(), ':offset':offset });
+}
+
+export async function bankStats(db) {
+  return db.get(`SELECT COUNT(*) AS total,
+    COUNT(CASE WHEN status = 'approved' AND category = 'iran_football' THEN 1 END) AS iran,
+    COUNT(CASE WHEN status = 'approved' AND category = 'europe_football' THEN 1 END) AS europe,
+    COUNT(CASE WHEN status = 'approved' AND bank_key IS NOT NULL THEN 1 END) AS generated,
+    MAX(CASE WHEN bank_key IS NOT NULL THEN updated_at END) AS latest FROM questions`);
 }
 
 export async function getApprovedQuestions(db) {

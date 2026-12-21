@@ -17,7 +17,9 @@ function validSnapshot({ date, tables } = {}) {
         Array.isArray(rows) &&
         rows.length <= 10 &&
         rows.every(
-          ({ alias, rank, score }, i) =>
+          ({ alias, rank, score, weekPoints, change }, i) =>
+            Number.isSafeInteger(weekPoints) &&
+            (change === null || Number.isSafeInteger(change)) &&
             typeof alias === 'string' &&
             alias.length <= 100 &&
             Number.isSafeInteger(score) &&

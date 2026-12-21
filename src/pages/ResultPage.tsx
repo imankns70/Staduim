@@ -1,11 +1,13 @@
+import { DailyRecords } from '../components/DailyRecords';
 import { tehranDate } from '../telegram';
-import type { ResultData } from '../api/contracts';
+import type { QuizResult } from '../api/contracts';
 import { PageStatus } from '../components/PageStatus';
 
 interface ResultPageProps {
-  resultData: ResultData | null;
+  resultData: QuizResult | null;
   pending: boolean;
   error: string;
+  onLeaderboard: () => void;
   onBack: () => void;
 }
 
@@ -13,17 +15,34 @@ export function ResultPage({
   resultData,
   pending,
   error,
-  onBack,
+  onBack, onLeaderboard,
 }: ResultPageProps) {
+  const fa = new Intl.NumberFormat('fa-IR');
+  const items = resultData?.items ?? [];
+  const correct = items.filter(item => item.isCorrect).length;
+  const empty = items.filter(item => !item.userAnswer).length;
   return (
     <PageStatus pending={pending} error={error}>
       <section>
         {resultData && (
           <>
             <h2>نتیجه مسابقه</h2>
-            <p className="date">{tehranDate.format(resultData.contest.contestDate)}</p>
-            <div className="total-score">امتیاز کل: {resultData.totalScore.toLocaleString('fa-IR')} / {resultData.maxScore.toLocaleString('fa-IR')}</div>
-            <div className="results-list">
+            <p className="date">{tehranDate.format(resultData.contest.contestDate)} · {fa.format(resultData.elapsed)} ثانیه</p>
+            <div className="total-score">
+              <strong>این دور {fa.format(resultData.totalScore)} از {fa.format(resultData.maxScore)} امتیاز</strong>
+              <div>{resultData.added ? `${fa.format(resultData.added)} امتیاز به جدول کل اضافه شد` : 'امتیاز جدول کل تغییری نکرد'}</div>
+            </div>
+            <div className="stats-grid">
+              <strong className="check">{fa.format(correct)} درست</strong>
+              <strong className="wrong">{fa.format(items.length - correct - empty)} اشتباه</strong>
+              <strong>{fa.format(empty)} بی‌پاسخ</strong>
+            </div>
+            <DailyRecords {...resultData}/>
+            <div className="product-actions">
+              <button className="primary" onClick={onBack}>دوباره بازی کن</button>
+              <button onClick={onLeaderboard}>جدول کل</button>
+            </div>
+            <details className="results-list"><summary>مرور پاسخ‌ها</summary>
               {resultData.items.map((item) => (
                 <div key={item.itemId} className={`result-item ${item.isCorrect ? 'correct' : 'incorrect'}`}>
                   <h4>سؤال {item.position.toLocaleString('fa-IR')}: {item.questionText}</h4>
@@ -41,15 +60,14 @@ export function ResultPage({
                           </div>
                         ))}
                       </div>
-                      <p className="explanation"><strong>توضیح:</strong> {item.explanation}</p>
-                      <p className="source"><strong>منبع:</strong> {item.source}</p>
+                      {item.explanation && <p className="explanation">{item.explanation}</p>}
+                      {item.source && <p className="source">{/^https?:\/\//i.test(item.source) ? <a href={item.source} target="_blank" rel="noopener noreferrer">مشاهدهٔ منبع پاسخ</a> : item.source}</p>}
                       <p className="score">امتیاز: {item.scoreAwarded.toLocaleString('fa-IR')} / {item.scoreValue.toLocaleString('fa-IR')}</p>
                     </>
                   )}
                 </div>
               ))}
-            </div>
-            <button onClick={onBack}>بازگشت به مسابقه امروز</button>
+            </details>
           </>
         )}
       </section>

@@ -64,15 +64,12 @@ export function telegramBot(token, fetchImpl = fetch) {
     createChatInviteLink: input => call('createChatInviteLink', input),
     revokeChatInviteLink: input => call('revokeChatInviteLink', input),
     sendMessage: input => call('sendMessage', input),
-    sendAlbum(chatId, photos, caption) {
+    sendPhoto(chatId, photo, caption) {
       const data = new FormData();
       data.set('chat_id', String(chatId));
-      data.set('media', JSON.stringify(photos.map((png, index) => {
-        const name = 'board' + index;
-        data.set(name, png, name + '.png');
-        return { type: 'photo', media: 'attach://' + name, caption: index === 0 ? caption : undefined };
-      })));
-      return call('sendMediaGroup', data);
+      data.set('photo', photo, 'stadium.png');
+      data.set('caption', caption);
+      return call('sendPhoto', data);
     },
     setWebhook: input => call('setWebhook', input),
     getWebhookInfo: () => call('getWebhookInfo'),

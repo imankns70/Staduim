@@ -86,7 +86,7 @@ export default async function publishDailyChampionships(input = {}, ctx = {}) {
     } catch {
       /* The public standings are still useful without a link. */
     }
-    snapshot = JSON.stringify({ scoringVersion: 2, date: now, tables, botName });
+    snapshot = JSON.stringify({ scoringVersion: 3, date: now, tables, botName });
     const saved = await db.run(
       `UPDATE daily_channel_publications SET snapshot = :snapshot
        WHERE tehran_day = :day AND snapshot IS NULL`,
@@ -97,7 +97,7 @@ export default async function publishDailyChampionships(input = {}, ctx = {}) {
 
   const data = JSON.parse(snapshot);
   // Do not publish saved totals calculated under the previous scoring rules.
-  if (data.scoringVersion !== 2 || data.tables.length !== boards.length) return { status: 'legacy_snapshot', targetMinute };
+  if (data.scoringVersion !== 3 || data.tables.length !== boards.length) return { status: 'legacy_snapshot', targetMinute };
   let messageId;
   if (status === 'pending') {
     const text = renderPublication(data);
@@ -116,7 +116,7 @@ export default async function publishDailyChampionships(input = {}, ctx = {}) {
       console.warn('Poster generation failed before delivery');
       return { status, messageId, targetMinute, albumStatus: 'render_failed' };
     }
-    albumStatus = await deliver(db, day, true, () => api.sendMediaGroup({ chat_id: channelId, media }));
+    albumStatus = await deliver(db, day, true, () => api.sendPhoto({ chat_id: channelId, photo: media[0].media, caption: media[0].caption }));
   }
   return { status, messageId, targetMinute, albumStatus };
 }

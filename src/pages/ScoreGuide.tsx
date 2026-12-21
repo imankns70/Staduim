@@ -1,26 +1,46 @@
-const rules = [
-  ['پاسخ درست به سؤال آسان، متوسط یا سخت', '۱۰، ۱۵، ۲۰'],
-  ['پاسخ غلط یا بی‌پاسخ', '۰'],
-  ['پیش‌بینی دقیق تعداد گل هر دو تیم', '۳۰'],
-  ['پیش‌بینی درست برد، باخت یا مساوی با تعداد گل متفاوت', '۱۰'],
-  ['پیش‌بینی اشتباه نتیجه', '۰'],
-  ['عضویت جدید و تأییدشدهٔ کانال از لینک دعوت', '۱۰'],
-  ['شرکت همان عضو در مسابقهٔ روزانه در سه روز متفاوت', '۲۵ اضافه'],
-];
+import { ArrowLeft } from 'lucide-react';
 
-export function ScoreGuide({ onBack }: { onBack: () => void }) {
+export function ScoreGuide({ onDaily, onPredictions, onInvites }: {
+  onDaily: () => void;
+  onPredictions: () => void;
+  onInvites: () => void;
+}) {
   return (
-    <section>
+    <div className="dashboard guide">
       <h2>راهنمای امتیازها</h2>
-      <table className="score-guide">
-        <thead><tr><th scope="col">فعالیت</th><th scope="col">امتیاز</th></tr></thead>
-        <tbody>{rules.map(([activity, points]) => (
-          <tr key={activity}><th scope="row">{activity}</th><td>{points}</td></tr>
-        ))}</tbody>
-      </table>
-      <p>مجموع امتیازهای معتبر مسابقهٔ روزانه، پیش‌بینی و دعوت بدون سقف با هم جمع می‌شود.</p>
-      <p>برای نمونه، ۶۰ امتیاز مسابقه، ۳۰ امتیاز یک پیش‌بینی دقیق و ۱۰ امتیاز یک عضویت تأییدشده، ۱۰۰ امتیاز می‌شود.</p>
-      <button type="button" onClick={onBack}>بازگشت</button>
-    </section>
+      <section>
+        <h3>مسابقهٔ روزانه</h3>
+        <p>هر چند بار که خواستی فوتبال ایران یا اروپا بازی کن. فقط بهترین دور امروزت بین هر دو دسته در جدول حساب می‌شود.</p>
+        <div className="breakdown">
+          <p>هر پاسخ درست<b>۲۰ امتیاز</b></p>
+          <p>پاسخ اشتباه یا خالی<b>۰ امتیاز</b></p>
+          <p>۵ پاسخ درست<b>۱۰۰ امتیاز</b></p>
+        </div>
+        <p>مثلاً اگر اول ۶۰ بگیری و بعد ۸۰، فقط ۲۰ امتیاز دیگر به جدول اضافه می‌شود. امتیاز کمتر رکوردت را پایین نمی‌آورد.</p>
+        <p>نیمه‌شب تهران یک روز تازه شروع می‌شود و امتیازهای قبلی در جدول کل می‌مانند.</p>
+        <button onClick={onDaily}>رفتن به مسابقه <ArrowLeft size={18}/></button>
+      </section>
+      <section>
+        <h3>پیش‌بینی بازی‌ها</h3>
+        <p>پیش از بسته شدن پیش‌بینی، تعداد گل‌های دو تیم را ثبت کن. ملاک، پایان وقت قانونی با وقت تلف‌شده است.</p>
+        <div className="breakdown">
+          <p>نتیجهٔ دقیق<b>۳۰ امتیاز</b></p>
+          <p>فقط برنده یا مساوی درست<b>۱۰ امتیاز</b></p>
+        </div>
+        <p>مثلاً اگر برد ۲ بر ۱ را حدس بزنی و همان تیم ۳ بر ۱ ببرد، ۱۰ امتیاز می‌گیری. پیش‌بینی اشتباه صفر است.</p>
+        <button onClick={onPredictions}>انتخاب بازی <ArrowLeft size={18}/></button>
+      </section>
+      <section>
+        <h3>دعوت دوستان</h3>
+        <p>لینک اختصاصی‌ات را برای دوستت بفرست. وقتی عضویت جدید او در کانال تأیید شود، ۱۰ امتیاز می‌گیری. اگر در سه روز متفاوت مسابقهٔ روزانه بدهد، ۲۵ امتیاز دیگر می‌گیری.</p>
+        <button onClick={onInvites}>گرفتن لینک دعوت <ArrowLeft size={18}/></button>
+      </section>
+      <p>امتیازهای هر سه فعالیت در جدول کل با هم جمع می‌شوند.</p>
+      <details>
+        <summary>منابع سؤال‌های فوتبال</summary>
+        <p>نتایج و آمار از <a href="https://github.com/Abbasmo72/PersianGulfLeagueIran-Stats">آرشیو لیگ ایران</a> و <a href="https://github.com/openfootball/football.json">OpenFootball</a> است.</p>
+        <p>فهرست بازیکنان و مربیان از <a href="https://www.github.com/jfjelstul/worldcup">Fjelstul World Cup Database</a>، <bdi>© 2023 Joshua C. Fjelstul, Ph.D.</bdi> گزیده، ترجمه و به سؤال تبدیل شده است. این اقتباس با مجوز <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode">CC BY-SA 4.0</a> منتشر می‌شود.</p>
+      </details>
+    </div>
   );
 }

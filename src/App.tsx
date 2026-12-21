@@ -1,6 +1,7 @@
-import { ArrowRight, ShieldHalf, UserRound } from 'lucide-react';
+import { ArrowRight, Moon, Sun, ShieldHalf, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WebApp } from './telegram';
+import { applyTheme } from './theme';
 import { hostedApi } from './telegram';
 import { AdminPanel } from './pages/admin/AdminPanel';
 import { ActivityHome, DailyQuizPage } from './pages/DailyQuizPage';
@@ -17,11 +18,23 @@ import type {
   View,
   DailyQuiz,
   FootballCategory,
-  ResultData,
+  QuizResult,
   ChampionshipData,
   ProfileData,
   AnswerOption,
 } from './api/contracts';
+
+function ThemeToggle() {
+  const [light, setLight] = useState(() => document.documentElement.dataset.theme === 'light');
+  const label = light ? 'تغییر به تم تیره' : 'تغییر به تم روشن';
+  return <button className="icon theme" type="button" aria-label={label} title={label}
+    onClick={() => {
+      applyTheme(light ? 'dark' : 'light');
+      setLight(!light);
+    }}>
+    {light ? <Moon size={21}/> : <Sun size={21}/>}
+  </button>;
+}
 
 export function App({ app }: { app?: WebApp }) {
   if (!app?.initData || (!hostedApi && !app.Serverless)) {
@@ -30,7 +43,7 @@ export function App({ app }: { app?: WebApp }) {
       : 'ارتباط با Telegram Serverless در دسترس نیست.';
     return (
       <main>
-        <header><h1><ShieldHalf /> استادیوم</h1></header>
+        <header><h1><ShieldHalf /> استادیوم</h1><ThemeToggle/></header>
         <section><p>{message}</p></section>
       </main>
     );
@@ -44,30 +57,37 @@ function ConnectedApp({ app }: { app: WebApp }) {
   const [view, setView] = useState<View>('home');
   const [daily, setDaily] = useState<DailyQuiz | null>(null);
   const [category, setCategory] = useState<FootballCategory | null>(null);
-  const [resultData, setResultData] = useState<ResultData | null>(null);
+  const [resultData, setResultData] = useState<QuizResult | null>(null);
   const [lifetime, setLifetime] = useState<ChampionshipData | null>(null);
-  const [scoreReturn, setScoreReturn] = useState<'profile' | 'leaderboard'>('leaderboard');
+  const [scoreReturn, setScoreReturn] = useState<'home' | 'profile' | 'leaderboard'>('leaderboard');
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localDeadline, setLocalDeadline] = useState<number | null>(null);
   const [remaining, setRemaining] = useState(0);
-  const quizRequest = useRef(0);
+  const initialVisit = useRef(true);
+  const [target, setTarget] = useState<{ day: number; roundId: number }>();
+  const [homeRevision, setHomeRevision] = useState(0);
+  const [dailyFailed, setDailyFailed] = useState(false);
+  const refreshHome = useCallback(() => setHomeRevision(value => value + 1), []);
   const attempt = daily?.attempt;
   const round = daily?.categories.find(item => item.contest?.contestId === attempt?.contestId);
   const contestData = round && daily ? {
-    contest: round.contest, items: round.items, submission: daily.submission, latestResultContestId: daily.latestResultContestId,
+    contest: round.contest, items: round.items, submission: daily.submission, latestResultContestId: null,
   } : null;
   const applyQuiz = useCallback((current: DailyQuiz) => {
     setDaily(current);
+    const available = current.categories.filter(row => row.questionCount && row.contest?.status === 'published');
+    setCategory(previous => available.find(row => row.contest?.contestId === current.attempt?.contestId)?.category
+      ?? available.find(row => row.category === previous)?.category
+      ?? (available.length === 1 ? available[0].category : null));
     const remainingMs = current.attempt ? Math.max(0, current.attempt.deadlineAt - current.attempt.serverNow) : 0;
     setRemaining(Math.ceil(remainingMs / 1000));
     setLocalDeadline(current.attempt ? performance.now() + remainingMs : null);
   }, []);
 
   const loadTodaysContest = useCallback(async () => {
-    ++quizRequest.current;
     setPending(true);
     setError('');
     try {
@@ -82,34 +102,66 @@ function ConnectedApp({ app }: { app: WebApp }) {
   }, [app, applyQuiz]);
 
   useEffect(() => {
-    const request = ++quizRequest.current;
+    if (view !== 'home') {
+      initialVisit.current = false;
+      return;
+    }
+    let active = true;
+    setDailyFailed(false);
     void api.player.getDailyQuiz(app).then(current => {
-      if (quizRequest.current !== request) return;
-      if (!current.attempt) { setDaily(current); return; }
+      if (!active) return;
       applyQuiz(current);
-      setView(view => view === 'home' ? 'contest' : view);
-    }).catch(() => { /* The daily quiz page can retry. */ });
-    return () => { ++quizRequest.current; };
-  }, [app, applyQuiz]);
+      if (initialVisit.current && current.attempt) setView('contest');
+      initialVisit.current = false;
+    }).catch(() => {
+      if (active) setDailyFailed(true);
+    });
+    const resume = () => { if (!document.hidden) refreshHome(); };
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [app, applyQuiz, view, homeRevision, refreshHome]);
+
+  const expiredRun = useRef<number | null>(null);
+  const finishRun = useCallback(async (runId: number) => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const result = await api.player.finishQuiz(app, runId);
+      setResultData(result);
+      setDaily(null);
+      setLocalDeadline(null);
+      setView('result');
+    } catch {
+      setError('ثبت نهایی ناموفق بود. دوباره تلاش کن.');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [app]);
 
   useEffect(() => {
-    if (view !== 'contest' || localDeadline === null) return;
+    if (view !== 'contest' || localDeadline === null || !attempt || submitting) return;
     const timer = window.setInterval(() => {
       const seconds = Math.max(0, Math.ceil((localDeadline - performance.now()) / 1000));
       setRemaining(seconds);
-      if (seconds === 0) {
+      if (!seconds) {
         window.clearInterval(timer);
-        void loadTodaysContest();
+        if (!saving && expiredRun.current !== attempt.runId) {
+          expiredRun.current = attempt.runId;
+          void finishRun(attempt.runId);
+        }
       }
     }, 200);
     return () => window.clearInterval(timer);
-  }, [localDeadline, loadTodaysContest, view]);
+  }, [localDeadline, attempt, view, saving, submitting, finishRun]);
 
-  const loadResult = async (contestId: number) => {
+  const loadResult = async (runId: number) => {
     setPending(true);
     setError('');
     try {
-      const data = await api.player.getResult(app, contestId);
+      const data = await api.player.quizResult(app, runId);
       setResultData(data);
       setView('result');
     } catch (e) {
@@ -142,9 +194,13 @@ function ConnectedApp({ app }: { app: WebApp }) {
     setSaving(true);
     setError('');
     try {
-      await api.player.saveQuizAnswer(app, attempt.contestId, itemId, option);
-      setDaily(current => current?.attempt?.contestId === attempt.contestId ? {
-        ...current, attempt: { ...current.attempt, answers: { ...current.attempt.answers, [itemId]: option } },
+      const feedback = await api.player.saveQuizAnswer(app, attempt.runId, itemId, option);
+      setDaily(current => current?.attempt?.runId === attempt.runId ? {
+        ...current,
+        categories: current.categories.map(category => ({
+          ...category, items: category.items.map(item => item.itemId === itemId ? feedback : item),
+        })),
+        attempt: { ...current.attempt, answers: { ...current.attempt.answers, [itemId]: option } },
       } : current);
     } catch {
       setError('ذخیرهٔ پاسخ ناموفق بود. دوباره پاسخ را انتخاب کنید یا مسابقه را بازخوانی کنید.');
@@ -153,25 +209,13 @@ function ConnectedApp({ app }: { app: WebApp }) {
     }
   };
 
-  const handleSubmit = async () => {
-    if (!attempt || saving || submitting || remaining === 0) return;
-    setSubmitting(true);
-    setError('');
-    try {
-      const current = await api.player.finishQuiz(app, attempt.contestId);
-      applyQuiz(current);
-      setView(current.attempt ? 'contest' : 'daily');
-    } catch {
-      setError('ثبت نهایی ناموفق بود. مسابقه را بازخوانی کنید.');
-    } finally {
-      setSubmitting(false);
-    }
+  const handleSubmit = () => {
+    if (attempt && !saving && !submitting) void finishRun(attempt.runId);
   };
 
   const startQuiz = async () => {
     const selected = daily?.categories.find(item => item.category === category)?.contest;
     if (!selected || pending) return;
-    ++quizRequest.current;
     setPending(true);
     setError('');
     try {
@@ -186,9 +230,6 @@ function ConnectedApp({ app }: { app: WebApp }) {
     }
   };
 
-  const navigateToResult = (contestId: number) => {
-    loadResult(contestId);
-  };
 
   useEffect(() => {
     void api.player.getProfile(app)
@@ -200,6 +241,11 @@ function ConnectedApp({ app }: { app: WebApp }) {
     window.scrollTo(0, 0);
   }, [view, currentQuestionIndex]);
 
+  const activities = {
+    onDaily: () => { setView('daily'); void loadTodaysContest(); },
+    onPredictions: () => { setTarget(undefined); setView('predictions'); },
+    onInvites: () => setView('invites'),
+  };
   const isAdmin = profileData?.user.is_admin === 1;
 
   return (
@@ -207,7 +253,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
       {view !== 'contest' && <header>
         {view !== 'home' && <button className="icon" aria-label="بازگشت" disabled={pending}
           onClick={() => {
-            if (view === 'result') return void loadTodaysContest();
+            if (view === 'result') return setView('home');
             setError('');
             setView(view === 'scores' ? scoreReturn : 'home');
           }}><ArrowRight /></button>}
@@ -215,10 +261,14 @@ function ConnectedApp({ app }: { app: WebApp }) {
         {view === 'home' && <button className="account" disabled={pending} onClick={loadProfile}>
           <UserRound size={18}/><span>{profileData?.user.display_name || profileData?.user.first_name || 'بازیکن'}</span>
         </button>}
+        <ThemeToggle/>
       </header>}
 
-      {view === 'home' && <ActivityHome app={app} daily={daily} deadline={localDeadline} onLeaderboard={() => setView('leaderboard')} onDaily={() => { setView('daily'); void loadTodaysContest(); }}
-        onPredictions={() => setView('predictions')} />}
+      {view === 'home' && <ActivityHome app={app} daily={daily} deadline={localDeadline} {...activities}
+        revision={homeRevision} dailyFailed={dailyFailed} onRefresh={refreshHome}
+        onMatch={(day, roundId) => { setTarget({ day, roundId }); setView('predictions'); }}
+        onLeaderboard={() => setView('leaderboard')}
+        onScores={() => { setScoreReturn('home'); setView('scores'); }} />}
 
       {view === 'daily' && <DailyQuizPage
         data={daily}
@@ -228,7 +278,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
         onRetry={loadTodaysContest}
         onSelect={setCategory}
         onStart={startQuiz}
-        onResult={navigateToResult}
+        onResult={loadResult}
       />}
 
       {view === 'contest' && <ContestPage
@@ -238,7 +288,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
         submitting={submitting}
         saving={saving}
         remaining={remaining}
-        onRefresh={loadTodaysContest}
+        onRefresh={remaining === 0 ? handleSubmit : loadTodaysContest}
         onLeave={() => setView('home')}
         onAnswerSelect={handleAnswerSelect}
         onSubmit={handleSubmit}
@@ -251,17 +301,18 @@ function ConnectedApp({ app }: { app: WebApp }) {
         resultData={resultData}
         pending={pending}
         error={error}
-        onBack={loadTodaysContest}
+        onBack={activities.onDaily}
+        onLeaderboard={() => setView('leaderboard')}
       />}
 
-      {view === 'predictions' && <PredictionsPage app={app} />}
+      {view === 'predictions' && <PredictionsPage app={app} target={target} />}
 
       {view === 'invites' && <InvitesPage app={app} />}
 
       {view === 'leaderboard' && <ChampionshipPage app={app}
         onScores={() => { setScoreReturn('leaderboard'); setView('scores'); }} />}
 
-      {view === 'scores' && <ScoreGuide onBack={() => setView(scoreReturn)} />}
+      {view === 'scores' && <ScoreGuide {...activities} />}
 
       {view === 'profile' && <ProfilePage
         profileData={profileData}

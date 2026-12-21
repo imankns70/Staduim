@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { opportunities } from '../src/pages/opportunities.ts';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { setDatabase } from '../scripts/localEndpointSdk.js';
@@ -107,83 +108,143 @@ async function seedQuestion(db, category, difficulty) {
   await db.run('UPDATE questions SET approved_version_id = :version WHERE question_id = :id', { ':id': id, ':version': version });
 }
 
-const startQuiz = (round, actor = user) => player({ action: 'quiz_start', contestId: round.contest.contestId }, actor);
-const finish = (contestId, actor = user) => player({ action: 'quiz_finish', contestId }, actor);
-const save = (contestId, itemId, option, actor = user) => player({ action: 'quiz_save', contestId, itemId, option }, actor);
-async function answer(round, actor) {
+const startQuiz = (round, actor = user, requestKey = crypto.randomUUID()) =>
+  player({ action: 'quiz_start', contestId: round.contest.contestId, requestKey }, actor);
+const finish = (runId, actor = user) => player({ action: 'quiz_finish', runId }, actor);
+const save = (runId, itemId, option, actor = user) => player({ action: 'quiz_save', runId, itemId, option }, actor);
+const correct = item => ['A', 'B', 'C', 'D'].find(k => item['option' + k] === 'One');
+async function answer(round, actor, target = 100) {
   const state = await startQuiz(round, actor);
-  const contestId = state.attempt.contestId;
-  for (const { itemId } of state.categories.find(item => item.contest?.contestId === contestId).items) {
-    await save(contestId, itemId, 'A', actor);
+  const { runId, contestId } = state.attempt;
+  const items = state.categories.find(item => item.contest?.contestId === contestId).items;
+  for (const item of items.slice(0, target / 20)) {
+    const feedback = await save(runId, item.itemId, correct(item), actor);
+    assert.equal(feedback.scoreAwarded, 20);
   }
-  return finish(contestId, actor);
+  return finish(runId, actor);
 }
 
-test('daily quiz locks a shared draw and deadline across sessions and restores edited answers on reload', async t => {
+test('private draws, locked answers, stable reloads, replay and one daily best across categories', async t => {
   const db = await open(t);
-  for (const difficulty of ['easy', 'easy', 'easy', 'medium', 'medium', 'hard', 'hard']) {
-    await seedQuestion(db, 'iran_football', difficulty);
+  for (const category of ['iran_football','europe_football']) {
+    for (const level of ['easy','easy','medium','medium','hard']) await seedQuestion(db, category, level);
   }
-  await seedQuestion(db, 'europe_football', 'medium');
-  const [first, second] = await Promise.all([daily(user), daily(referee)]);
-  assert.deepEqual(first, second);
-  const [iran, europe] = first.categories;
-  assert.equal(iran.questionCount, 5);
-  assert.equal(europe.questionCount, 1);
-  assert.deepEqual([iran.items, europe.items], [[], []]);
-  assert.equal(await db.get('SELECT COUNT(*) AS count FROM daily_contests').then(row => row.count), 2);
+  const [iran, europe] = (await daily(user)).categories;
   const [left, right] = await Promise.all([startQuiz(iran), startQuiz(europe)]);
   assert.deepEqual(left.attempt, right.attempt);
-  const { contestId, startedAt, deadlineAt } = left.attempt;
-  assert.equal(contestId, iran.contest.contestId);
-  assert.equal(deadlineAt - startedAt, 150_000);
+  const { runId, startedAt, deadlineAt } = left.attempt;
+  assert.equal(deadlineAt - startedAt, 90_000);
   assert.deepEqual(queued, [['finalizeDailyQuiz', { userId: 21 }, { at: Math.ceil(deadlineAt / 1000) }]]);
-  assert.deepEqual(left.categories[0].items.map(item => item.scoreValue).sort((a, b) => a - b), [10, 10, 15, 15, 20]);
-  assert.deepEqual(left.categories[1].items, []);
-  const itemId = left.categories[0].items[2].itemId;
-  await save(contestId, itemId, 'B');
-  await save(contestId, itemId, 'A');
-  t.mock.timers.setTime(startedAt + 5_000);
-  const reload = await startQuiz(europe);
-  assert.equal(reload.attempt.deadlineAt, deadlineAt);
-  assert.deepEqual(reload.attempt.answers, { [itemId]: 'A' });
-  const created = (await finish(contestId)).submission;
-  await expireQuiz();
-  assert.equal((await board(user)).myScores.daily_contest, 0);
-  assert.equal((await db.get("SELECT COUNT(*) AS count FROM score_ledger WHERE source = 'daily_contest'")).count, 1);
-  await assert.rejects(player({ action: 'get_result', contestId }, user), errorCode('CONTEST_OPEN'));
-  await assert.rejects(save(contestId, itemId, 'B'), errorCode('CONTEST_CLOSED'));
-  assert.deepEqual((await finish(contestId)).submission, created);
-  t.mock.timers.setTime(start + DAY);
-  assert.equal((await daily(user)).latestResultContestId, contestId);
-  const result = await player({ action: 'get_result', contestId }, user);
-  assert.equal(result.items[0].explanation, 'Reason');
-  assert.equal(result.items[0].source, 'https://example.test');
-  assert.equal(result.items.filter(item => item.userAnswer !== null).length, 1);
+  const [item] = left.categories[0].items;
+  assert.equal(item.correctOption, undefined);
+  assert.deepEqual(left.categories[0].items.map(q => q.difficulty).sort(), ['easy','easy','hard','medium','medium']);
+  assert.ok(left.categories[0].items.every(q => q.scoreValue === 20));
+  const other = await startQuiz(iran, referee);
+  assert.notEqual(other.categories[0].items[0].itemId, item.itemId);
+  await assert.rejects(save(runId, item.itemId, 'A', referee));
+  const wrong = correct(item) === 'A' ? 'B' : 'A';
+  const feedback = await save(runId, item.itemId, wrong);
+  assert.equal(feedback.isCorrect, false);
+  assert.equal(feedback.correctOption, correct(item));
+  assert.deepEqual(await save(runId, item.itemId, wrong), feedback);
+  await assert.rejects(save(runId, item.itemId, correct(item)), errorCode('CONTEST_CLOSED'));
+  const reload = await daily(user);
+  assert.deepEqual(reload.categories[0].items[0], feedback);
+  const result = await finish(runId);
+  assert.equal(result.totalScore, 0);
+  assert.deepEqual(await finish(runId), result);
+  const scores = [40, 60, 20, 60, 80, 100, 40, 100, 100];
+  for (const [i, target] of scores.entries()) {
+    const next = await answer(i % 2 ? europe : iran, user, target);
+    assert.equal(next.totalScore, target);
+    assert.equal(next.maxScore, 100);
+    assert.equal(next.dailyScore, [40,60,60,60,80,100,100,100,100][i]);
+    assert.equal(next.added, [40,20,0,0,20,20,0,0,0][i]);
+    assert.equal((await daily(user)).dailyScore, next.dailyScore);
+    assert.equal((await board(user,'lifetime')).myTotal, next.dailyScore);
+  }
+  assert.deepEqual(await finish(runId), result);
+  t.mock.timers.setTime(start + DAY + 120_000);
+  const tomorrow = await daily(user);
+  assert.equal(tomorrow.dailyScore, 0);
+  const replay = await answer(tomorrow.categories[0], user, 40);
+  assert.equal(replay.added, 40);
+  assert.equal((await board(user, 'lifetime')).myTotal, 140);
 });
 
-test('the quiz sweep finalizes abandoned and empty attempts at the deadline and a racing finish stays idempotent', async t => {
+test('unseen questions precede repeats and delayed requests cannot close a new round', async t => {
+  const db = await open(t);
+  for (let i = 0; i < 10; i++) await seedQuestion(db, 'iran_football', 'hard');
+  const [round] = (await daily(user)).categories;
+  const first = await startQuiz(round, user, 'attempt-1');
+  const { runId } = first.attempt;
+  for (const item of first.categories[0].items) await save(runId, item.itemId, correct(item));
+  assert.equal((await finish(runId)).totalScore, 100);
+  assert.equal((await startQuiz(round, user, 'attempt-1')).attempt, null);
+  const second = await startQuiz(round, user, 'attempt-2');
+  await finish(runId);
+  assert.equal((await daily(user)).attempt.runId, second.attempt.runId);
+  assert.equal((await db.get('SELECT COUNT(DISTINCT question_id) AS n FROM quiz_cards')).n, 10);
+  await assert.rejects(player({ action: 'quiz_result', runId }, referee), errorCode('NO_SUBMISSION'));
+  t.mock.timers.setTime(second.attempt.deadlineAt);
+  await assert.rejects(save(second.attempt.runId, second.categories[0].items[0].itemId, 'A'), errorCode('CONTEST_CLOSED'));
+});
+
+test('the quiz sweep finalizes answered and empty rounds once at Tehran midnight', async t => {
   const db = await open(t);
   await seedQuestion(db, 'iran_football', 'medium');
-  const round = (await daily(user)).categories[0];
-  t.mock.timers.setTime(start + DAY - 25_000);
+  t.mock.timers.setTime(start + DAY - 5000);
+  const [round] = (await daily(user)).categories;
   const { attempt, categories } = await startQuiz(round);
-  await startQuiz(round, referee);
-  const itemId = categories[0].items[0].itemId;
+  const peer = await startQuiz(round, referee);
+  const item = categories[0].items[0];
   assert.equal(attempt.deadlineAt, start + DAY);
   t.mock.timers.setTime(attempt.deadlineAt - 1);
-  await save(attempt.contestId, itemId, 'A');
+  await save(attempt.runId, item.itemId, correct(item));
   t.mock.timers.setTime(attempt.deadlineAt);
-  await assert.rejects(save(attempt.contestId, itemId, 'B'), errorCode('CONTEST_CLOSED'));
-  await Promise.all([expireQuiz(), finish(attempt.contestId)]);
+  await Promise.all([expireQuiz(), finish(attempt.runId)]);
   await expireQuiz();
-  const submissions = await db.all('SELECT user_id, submitted_at, answers_json FROM final_submissions ORDER BY user_id');
-  assert.deepEqual(submissions.map(row => ({ ...row })), [
-    { user_id: 21, submitted_at: attempt.deadlineAt, answers_json: JSON.stringify({ [itemId]: 'A' }) },
-    { user_id: 22, submitted_at: attempt.deadlineAt, answers_json: '{}' },
-  ]);
-  assert.deepEqual((await db.all('SELECT raw_score FROM score_ledger ORDER BY user_id')).map(row => row.raw_score), [15, 0]);
-  assert.equal((await player({ action: 'get_result', contestId: attempt.contestId }, referee)).totalScore, 0);
+  assert.equal((await finish(attempt.runId)).totalScore, 20);
+  assert.equal((await finish(peer.attempt.runId, referee)).totalScore, 0);
+  assert.equal((await daily(user)).dailyScore, 0);
+  assert.equal((await board(user,'lifetime')).myTotal, 20);
+});
+
+test('today counts the two quiz categories once and only offers open, unplayed predictions', async t => {
+  const db = await open(t);
+  const today = async actor => {
+    const quiz = await daily(actor);
+    const { matches } = await predictions({ action: 'schedule', day: quiz.day, region: 'all' }, actor);
+    return opportunities(quiz, matches);
+  };
+  assert.equal((await today(user)).total, 0);
+  await seedQuestion(db, 'iran_football', 'easy');
+  await seedQuestion(db, 'europe_football', 'medium');
+  for (const [index, delay] of [120_000, 180_000, 240_000, DAY + 120_000].entries()) {
+    await manageMatch({ action: 'publish', fixtureKey: 'today-' + index, homeTeam: 'Team ' + index, awayTeam: 'Away',
+      region: index ? 'europe_football' : 'iran_football', scheduledKickoffAt: start + delay, source: 'https://example.test/game' });
+  }
+  const initial = await today(user);
+  assert.equal(initial.total, 4);
+  assert.equal(initial.done, 0);
+  assert.equal(initial.playable, true);
+  const [first, , last] = initial.open;
+  await answer((await daily(user)).categories[0], user);
+  await vote(first.roundId, 1, 0);
+  assert.equal((await today(user)).done, 2);
+  assert.equal((await today(referee)).done, 0);
+  t.mock.timers.setTime(start + 190_000);
+  const later = await today(user);
+  assert.equal(later.total, 3);
+  assert.equal(later.done, 2);
+  assert.equal(later.playable, false);
+  assert.equal(later.open[0].roundId, last.roundId);
+  await vote(last.roundId, 0, 0);
+  assert.equal((await today(user)).done, 3);
+  t.mock.timers.setTime(start + DAY);
+  const tomorrow = await today(user);
+  assert.equal(tomorrow.done, 0);
+  assert.equal(tomorrow.total, 2);
 });
 
 test('prediction schedule filters Tehran day and region and a late kickoff report corrects the review and ranking', async t => {
@@ -374,7 +435,7 @@ test('weekly and Solar Hijri championships combine all three sources only when v
     homeTeam: 'Home', awayTeam: 'Away', region: 'iran_football',
     scheduledKickoffAt: start + 120_000, source: 'https://example.test/match' });
   await vote(roundId, 2, 1);
-  assert.equal((await board(user)).myTotal, 10);
+  assert.equal((await board(user)).myTotal, 30);
   t.mock.timers.setTime(start + DAY);
   await settle({ action: 'confirm_result', roundId, revision: 1,
     homeGoals: 2, awayGoals: 1, source: 'https://example.test/result' });
@@ -408,6 +469,29 @@ test('the ten displayed players share tied ranks and a player below ten still se
     assert.equal(data.myTotal, 10);
     assert.equal(data.leaderboard.some(row => row.isMine), false);
   }
+});
+
+test('lifetime standings compare dense ranks since Saturday and allow paging', async t => {
+  const db = await open(t);
+  for (let id = 21; id < 33; id++) {
+    await getOrCreateUser(db, id);
+    for (const [at, points] of [[start - DAY, id * 10], [start, id === 21 ? 150 : 5]]) {
+      await db.run(`INSERT INTO score_ledger (user_id, source, event_type, raw_score, counted_score,
+        period_start, period_end, effective_at, created_at) VALUES (:id,'invite','joined',:points,0,:day,:end,:day,:day)`,
+      { ':id': id, ':points': points, ':day': at, ':end': at + 1 });
+    }
+  }
+  const first = await board(user, 'lifetime');
+  assert.equal(first.myRank, 1);
+  assert.equal(first.myTotal, 360);
+  assert.equal(first.myChange, 11);
+  assert.equal(first.myWeek, 150);
+  assert.equal(first.hasMore, true);
+  assert.equal(first.leaderboard[1].change, -1);
+  assert.equal((await board(referee, 'lifetime')).gap, 10);
+  const last = await standings({ action: 'championship', period: 'lifetime', offset: 10 }, user);
+  assert.deepEqual(last.leaderboard.map(row => row.rank), [11,12]);
+  assert.equal(last.hasMore, false);
 });
 
 test('archived topic points cannot affect any current or historical leaderboard or lifetime total', async t => {

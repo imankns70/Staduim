@@ -44,7 +44,7 @@ async function setup(t) {
     texts.push(data);
     return { message_id: 7 };
   };
-  api.sendMediaGroup = async (data) => {
+  api.sendPhoto = async (data) => {
     albums.push(data);
   };
   kv.get = async (key) => (key === POSTER_CONFIG_KEY ? {} : -10012345);
@@ -79,22 +79,20 @@ test('one snapshot drives the real renderer and Telegram payloads, even on overl
   assert.equal(result.status, 'sent');
   assert.equal(result.albumStatus, 'sent');
   assert.equal(texts.length, 1);
-  assert.equal(texts[0].text.match(/🥇/g).length, 4);
+  assert.equal(texts[0].text.match(/🥇/g).length, 2);
   assert.equal(albums.length, 1);
-  assert.equal(albums[0].media.length, 2);
-  assert.ok(albums[0].media[0].caption.endsWith('https://t.me/test_example_bot?startapp'));
+  assert.ok(albums[0].photo);
+  assert.ok(albums[0].caption.endsWith('https://t.me/test_example_bot?startapp'));
   assert.ok(texts[0].text.endsWith('https://t.me/test_example_bot?startapp'));
   const record = sqlite.prepare('SELECT * FROM daily_channel_publications').get();
   const data = JSON.parse(record.snapshot);
-  assert.equal(data.tables.length, 2);
-  assert.match(texts[0].text, /قهرمانی هفتگی/);
-  assert.match(texts[0].text, /قهرمانی ماهانه/);
+  assert.equal(data.tables.length, 1);
+  assert.match(texts[0].text, /جدول کل استادیوم/);
+  assert.match(texts[0].text, /امتیاز این هفته/);
   assert.equal(renderPublication(data), texts[0].text);
-  for (const [i, photo] of albums[0].media.entries()) {
-    const png = Buffer.from(photo.media.bytes);
-    assert.deepEqual(png, renderPoster(data, i));
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350]);
-  }
+  const png = Buffer.from(albums[0].photo.bytes);
+  assert.deepEqual(png, renderPoster(data, 0));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1350]);
 });
 
 test('failed rendering retries only the album using the saved public standings', async (t) => {
@@ -133,7 +131,7 @@ test('aliases are plain text, XML-safe, and the snapshot excludes IDs', () => {
     end: now + 1000,
     leaderboard: [{ rank: 1, alias: '<a>&\nسارا', score: 40, userId: 123 }],
   });
-  assert.deepEqual(table.rows, [{ rank: 1, alias: '<a>& سارا', score: 40 }]);
+  assert.deepEqual(table.rows, [{ rank: 1, alias: '<a>& سارا', score: 40, weekPoints: 0, change: null }]);
   assert.match(posterSvg({ date: now, tables: [table] }, 0), /&lt;a&gt;&amp; سارا/);
 });
 
@@ -143,7 +141,7 @@ test('a rejected album can retry, but a lost acknowledgement cannot send it twic
     'base64',
   );
   api.render = async () => ({ ok: true, json: async () => boards.map(() => bytes) });
-  api.sendMediaGroup = async (data) => {
+  api.sendPhoto = async (data) => {
     albums.push(data);
     if (albums.length === 1) throw Object.assign(new Error('rate limited'), { code: 429 });
     throw new Error('lost acknowledgement');

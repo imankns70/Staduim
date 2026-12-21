@@ -2,7 +2,7 @@ import { boards, formatDate, entryLink } from './publication.js';
 
 export const POSTER_CONFIG_KEY = 'stadium:poster-service';
 
-// Serverless fetch exposes text/JSON. Decode the renderer's two base64 PNGs
+// Serverless fetch exposes text/JSON. Decode the renderer's base64 PNG
 // without depending on Node Buffer or browser globals.
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const digits = new Uint8Array(128);

@@ -1,3 +1,4 @@
+import { refreshQuestions } from './questionBank.js';
 import finalizeDailyQuiz from '../tgcloud/lib/application/finalizeDailyQuiz.js';
 import { clockParts } from '../tgcloud/lib/application/championshipPublication.js';
 import { referralChannel } from '../tgcloud/lib/invites.js';
@@ -28,6 +29,10 @@ export async function runScheduled(db, bot, env, event, fetchImpl = fetch) {
   const tasks = [];
   if (event.cron === '* * * * *') {
     tasks.push(['quiz', () => finalizeDailyQuiz(db)]);
+    const local = clockParts(event.scheduledTime);
+    if (local.hour === 3 && [10,40].includes(local.minute)) {
+      tasks.push(['question_bank', lease => refreshQuestions(db, competitionPolicy(env.VARZESH3_COMPETITIONS), event.scheduledTime, lease)]);
+    }
     if (clockParts(event.scheduledTime).hour === 9) {
       const image = env.LEADERBOARD_IMAGE === 'true' && env.BROWSER
         ? async html => {

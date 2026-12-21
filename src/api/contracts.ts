@@ -1,8 +1,9 @@
 export type PlayerAction =
   | { action: 'get_today' }
   | { action: 'daily_quiz' }
-  | { action: 'quiz_start' | 'quiz_finish'; contestId: number }
-  | { action: 'quiz_save'; contestId: number; itemId: number; option: AnswerOption }
+  | { action: 'quiz_start'; contestId: number; requestKey: string }
+  | { action: 'quiz_finish' | 'quiz_result'; runId: number }
+  | { action: 'quiz_save'; runId: number; itemId: number; option: AnswerOption }
   | { action: 'submit'; contestId: number; answers: Record<number, 'A' | 'B' | 'C' | 'D'> }
   | { action: 'get_result'; contestId: number }
   | { action: 'set_alias'; alias: string }
@@ -22,7 +23,7 @@ export interface RankingData {
   myTotal: number;
 }
 export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
-  | { action: 'championship'; period: ChampionshipPeriod; start?: number }
+  | { action: 'championship'; period: ChampionshipPeriod; start?: number; offset?: number }
   | { action: 'ranking'; source: LeaderboardSource; period: 'weekly' | 'monthly'; start?: number };
 
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
@@ -39,7 +40,7 @@ export type AdminQuestionsAction =
   | { action: 'update'; questionId: number; versionId: number; status: 'approved' | 'rejected' }
   | { action: 'add_version'; questionId: number; questionText: string; optionA: string; optionB: string; optionC: string; optionD: string; correctOption: 'A' | 'B' | 'C' | 'D'; explanation: string; source: string }
   | { action: 'list_approved' }
-  | { action: 'list' };
+  | { action: 'list'; search?: string; offset?: number };
 
 export type AdminContestAction =
   | { action: 'create'; contestDate: number }
@@ -107,6 +108,11 @@ export interface InviteProgress extends InviteReport {
 }
 
 export interface ContestItem {
+  correctOption?: AnswerOption;
+  userAnswer?: AnswerOption;
+  explanation?: string | null;
+  isCorrect?: boolean;
+  scoreAwarded?: number;
   itemId: number;
   position: number;
   questionText: string;
@@ -138,13 +144,14 @@ export interface ContestData {
 }
 
 export interface DailyQuiz {
+  dailyScore: number;
+  latestRunId: number | null;
   day: number;
   categories: Array<{ category: FootballCategory; contest: (Contest & { status: 'published' | 'closed' }) | null;
     questionCount: number; items: ContestItem[] }>;
-  attempt: { contestId: number; startedAt: number; deadlineAt: number; serverNow: number;
+  attempt: { runId: number; contestId: number; startedAt: number; deadlineAt: number; serverNow: number;
     answers: Record<number, AnswerOption> } | null;
   submission: Submission | null;
-  latestResultContestId: number | null;
 }
 
 export interface ResultItem {
@@ -172,7 +179,15 @@ export interface ResultData {
   maxScore: number;
 }
 
+export interface QuizResult extends ResultData {
+  dailyScore: number;
+  added: number;
+  elapsed: number;
+}
+
 export interface LeaderboardEntry {
+  weekPoints: number;
+  change: number | null;
   place: number;
   alias: string;
   score: number;
@@ -188,6 +203,10 @@ export interface LeaderboardData {
 }
 
 export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
+  myWeek: number;
+  myChange: number | null;
+  gap: number | null;
+  hasMore: boolean;
   period: ChampionshipPeriod;
   previousStart: number | null;
   start: number;
@@ -206,7 +225,16 @@ export interface ProfileData {
   };
 }
 
+export interface BankStats {
+  total: number;
+  iran: number;
+  europe: number;
+  generated: number;
+  latest: number | null;
+}
+
 export interface Question {
+  bank_template: string | null;
   question_id: number;
   version_id: number | null;
   status: string;

@@ -26,12 +26,12 @@ export async function publishChampionships(db, bot, channel, scheduledAt, lease,
   let data;
   if (record.snapshot) {
     data = JSON.parse(record.snapshot);
-    if (data.scoringVersion !== 2 || data.tables.length !== boards.length) return 'legacy_snapshot';
+    if (data.scoringVersion !== 3 || data.tables.length !== boards.length) return 'legacy_snapshot';
   } else {
     const date = now();
     const tables = [];
     for (const board of boards) tables.push(publicTable(await championship(db, null, board, date)));
-    data = { scoringVersion: 2, date, tables, botName };
+    data = { scoringVersion: 3, date, tables, botName };
     const saved = await db.run(`UPDATE daily_channel_publications SET snapshot = :snapshot
       WHERE tehran_day = :day AND snapshot IS NULL AND ` + ownsLease,
     { ...lease, ':day': day, ':snapshot': JSON.stringify(data) });
@@ -68,12 +68,8 @@ export async function publishChampionships(db, bot, channel, scheduledAt, lease,
     if (status !== 'sent') return status;
   }
   if (!needAlbum) return 'sent';
-  const photos = [];
-  for (let i = 0; i < boards.length; i++) {
-    const svg = posterSvg(data, i);
-    photos.push(await image('<!doctype html><meta charset="utf-8"><body dir="rtl" style="margin:0">' +
-      '<div dir="ltr" style="line-height:0">' + svg + '</div></body>'));
-  }
+  const photo = await image('<!doctype html><meta charset="utf-8"><body dir="rtl" style="margin:0">' +
+    '<div dir="ltr" style="line-height:0">' + posterSvg(data, 0) + '</div></body>');
   const caption = '🏆 قهرمانان استادیوم · ' + formatDate(data.date) + entryLink(data);
-  return deliver(true, () => bot.sendAlbum(channel, photos, caption));
+  return deliver(true, () => bot.sendPhoto(channel, photo, caption));
 }

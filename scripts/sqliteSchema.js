@@ -23,10 +23,18 @@ export const questions = table('questions', {
   difficulty: text('difficulty', { enum: ['easy', 'medium', 'hard'] }).notNull(),
   status: text('status', { enum: ['draft', 'approved', 'rejected'] }).notNull().default('draft'),
   approvedVersionId: integer('approved_version_id'),
+  bankKey: text('bank_key'),
+  bankTemplate: text('bank_template'),
+  bankPrompt: text('bank_prompt'),
   createdBy: integer('created_by').notNull(),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
-});
+}, t => ({
+  bankKey: unique('uq_bank_key').on(t.bankKey),
+  bankPrompt: unique('uq_bank_prompt').on(t.bankPrompt),
+  active: index('idx_questions_active').on(t.category, t.status, t.difficulty),
+  version: index('idx_bank_version').on(t.approvedVersionId),
+}));
 
 export const questionVersions = table('question_versions', {
   versionId: integer('version_id').primaryKey(),

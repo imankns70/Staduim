@@ -79,9 +79,9 @@ export function ContestPage({
                   {(['A', 'B', 'C', 'D'] as const).map((opt, index) => (
                     <button
                       key={opt}
-                      className={`option ${selectedAnswers[currentQuestion.itemId] === opt ? 'selected' : ''}`}
+                      className={`option ${currentQuestion.correctOption === opt ? 'correct-answer' : selectedAnswers[currentQuestion.itemId] === opt ? 'wrong-answer' : ''}`}
                       aria-pressed={selectedAnswers[currentQuestion.itemId] === opt}
-                      disabled={!canEdit}
+                      disabled={!canEdit || !!currentQuestion.correctOption}
                       onClick={() => onAnswerSelect(currentQuestion.itemId, opt)}
                     >
                       <span className="option-letter">{fa.format(index + 1)}</span>
@@ -89,18 +89,23 @@ export function ContestPage({
                     </button>
                   ))}
                 </div>
+                {currentQuestion.correctOption && <div className={currentQuestion.isCorrect ? 'notice feedback' : 'error feedback'} role="status">
+                  <strong>{currentQuestion.isCorrect ? `درست بود! ${fa.format(currentQuestion.scoreValue)} امتیاز` :
+                    `اشتباه بود. پاسخ درست گزینهٔ ${fa.format('ABCD'.indexOf(currentQuestion.correctOption) + 1)} بود`}</strong>
+                  {currentQuestion.explanation && <div>{currentQuestion.explanation}</div>}
+                </div>}
                 <div className="navigation">
                   <button onClick={() => onNavigate(localIndex - 1)} disabled={localIndex === 0}>قبلی</button>
                   {localIndex < contestData.items.length - 1 &&
                     <button className="primary" onClick={() => onNavigate(localIndex + 1)}>بعدی <ArrowLeft size={18}/></button>}
                   <button className={localIndex === contestData.items.length - 1 ? 'primary' : 'finish'}
-                    onClick={() => confirm.current?.showModal()} disabled={!canEdit}>
+                    onClick={() => contestData.items.every(item => selectedAnswers[item.itemId]) ? onSubmit() : confirm.current?.showModal()} disabled={!canEdit}>
                     {submitting ? 'در حال ثبت…' : saving ? 'ذخیره…' : 'ثبت نهایی'}
                   </button>
                 </div>
                 <dialog ref={confirm} aria-labelledby="final-title">
                   <h3 id="final-title">ثبت نهایی پاسخ‌ها؟</h3>
-                  <p>{fa.format(contestData.items.filter(item => selectedAnswers[item.itemId]).length)} از {fa.format(contestData.items.length)} سؤال را پاسخ دادی. بعد از ثبت، امکان تغییر پاسخ‌ها وجود ندارد.</p>
+                  <p>{fa.format(contestData.items.filter(item => selectedAnswers[item.itemId]).length)} از {fa.format(contestData.items.length)} سؤال را پاسخ دادی. سؤال‌های بی‌پاسخ امتیازی ندارند.</p>
                   <form method="dialog" className="product-actions">
                     <button>بازگشت</button>
                     <button className="primary" onClick={onSubmit} disabled={!canEdit}>ثبت پاسخ‌ها</button>
@@ -108,7 +113,7 @@ export function ContestPage({
                 </dialog>
               </div>
             )}
-            {error && <button type="button" disabled={pending || saving || submitting} onClick={onRefresh}>بازخوانی مسابقه</button>}
+            {error && <button type="button" disabled={pending || saving || submitting} onClick={onRefresh}>{remaining ? 'بازخوانی مسابقه' : 'دریافت نتیجه'}</button>}
           </>
         )}
       </section>

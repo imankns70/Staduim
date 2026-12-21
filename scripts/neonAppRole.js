@@ -13,7 +13,7 @@ const db = connect(owner);
 const role = 'stadium_app';
 const tables = [
   'answers', 'connection_probes', 'contest_item_voids', 'contest_items', 'daily_contests',
-  'daily_channel_publications', 'daily_quiz_attempts', 'final_submissions', 'question_versions', 'questions', 'score_ledger',
+  'daily_channel_publications', 'daily_quiz_attempts', 'quiz_runs', 'quiz_cards', 'final_submissions', 'question_versions', 'questions', 'score_ledger',
   'users',
 ];
 const current = await db.get('SELECT 1 FROM pg_roles WHERE rolname = :role', { ':role': role });

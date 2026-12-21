@@ -1,7 +1,7 @@
 import { callServerless } from '../telegram';
 import type { WebApp } from '../telegram';
 import type {
-  AdminFixture,
+  BankStats, AdminFixture,
   ManualPredictionResult,
   ShadowReview,
   ContestData,
@@ -17,7 +17,7 @@ import type {
   ChampionshipPeriod,
   LeaderboardSource,
   RankingData,
-  DailyQuiz,
+  DailyQuiz, QuizResult, ContestItem,
   InviteProgress,
   InviteReport,
   PredictionMatch,
@@ -32,11 +32,13 @@ export const api = {
     getDailyQuiz: (app: WebApp) =>
       callServerless<DailyQuiz>(app, 'player', { action: 'daily_quiz' }),
     startQuiz: (app: WebApp, contestId: number) =>
-      callServerless<DailyQuiz>(app, 'player', { action: 'quiz_start', contestId }),
-    saveQuizAnswer: (app: WebApp, contestId: number, itemId: number, option: AnswerOption) =>
-      callServerless<{ itemId: number; option: AnswerOption }>(app, 'player', { action: 'quiz_save', contestId, itemId, option }),
-    finishQuiz: (app: WebApp, contestId: number) =>
-      callServerless<DailyQuiz>(app, 'player', { action: 'quiz_finish', contestId }),
+      callServerless<DailyQuiz>(app, 'player', { action: 'quiz_start', contestId, requestKey: crypto.randomUUID() }),
+    saveQuizAnswer: (app: WebApp, runId: number, itemId: number, option: AnswerOption) =>
+      callServerless<ContestItem>(app, 'player', { action: 'quiz_save', runId, itemId, option }),
+    finishQuiz: (app: WebApp, runId: number) =>
+      callServerless<QuizResult>(app, 'player', { action: 'quiz_finish', runId }),
+    quizResult: (app: WebApp, runId: number) =>
+      callServerless<QuizResult>(app, 'player', { action: 'quiz_result', runId }),
     getToday: (app: WebApp) =>
       callServerless<ContestData>(app, 'player', { action: 'get_today' }),
 
@@ -54,8 +56,8 @@ export const api = {
   },
 
   leaderboard: {
-    getChampionship: (app: WebApp, period: ChampionshipPeriod, start?: number) =>
-      callServerless<ChampionshipData>(app, 'leaderboard', { action: 'championship', period, start }),
+    getChampionship: (app: WebApp, period: ChampionshipPeriod, offset = 0) =>
+      callServerless<ChampionshipData>(app, 'leaderboard', { action: 'championship', period, offset }),
     getWeekly: (app: WebApp) =>
       callServerless<LeaderboardData>(app, 'leaderboard', { action: 'weekly' }),
     getRanking: (app: WebApp, source: LeaderboardSource, period: 'weekly' | 'monthly', start?: number) =>
@@ -79,8 +81,8 @@ export const api = {
   },
 
   adminQuestions: {
-    list: (app: WebApp) =>
-      callServerless<{ questions: Question[] }>(app, 'adminQuestions', { action: 'list' }),
+    list: (app: WebApp, search = '', offset = 0) =>
+      callServerless<{ questions: Question[]; stats: BankStats; hasMore: boolean }>(app, 'adminQuestions', { action: 'list', search, offset }),
 
     listApproved: (app: WebApp) =>
       callServerless<{ questions: Question[] }>(app, 'adminQuestions', { action: 'list_approved' }),
