@@ -6,22 +6,7 @@ import { INVITE_CHANNEL_KEY, referralChannel } from '../lib/invites.js';
 import { championship } from '../lib/championship.js';
 import { tehranDayStart } from '../lib/tehranTime.js';
 
-const tehranClock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Tehran',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-function clockParts(now) {
-  const parts = Object.fromEntries(
-    tehranClock
-      .formatToParts(now)
-      .filter((part) => part.type !== 'literal')
-      .map((part) => [part.type, Number(part.value)]),
-  );
-  return parts;
-}
+import { clockParts } from '../lib/application/championshipPublication.js';
 
 // Never retry a send with an ambiguous outcome. A later cron tick may retry
 // an explicit rate-limit rejection or a render failure before the send.

@@ -32,7 +32,7 @@ function isMember(member) {
     (member?.status === 'restricted' && member.is_member === true);
 }
 
-export async function recordChannelMembership(db, channelId, update) {
+export function channelMembershipStatement(channelId, update, fromAcceptedUpdate = false) {
   const oldMember = update.old_chat_member;
   const newMember = update.new_chat_member;
   const user = newMember?.user;
@@ -42,15 +42,19 @@ export async function recordChannelMembership(db, channelId, update) {
       (!isMember(newMember) && !isMember(oldMember))) return false;
   const acquired = !isMember(oldMember) && isMember(newMember);
   const link = acquired && typeof update.invite_link?.invite_link === 'string' ? update.invite_link.invite_link : null;
-  const result = await db.run(
-    `INSERT INTO channel_acquisitions (member_id, channel_id, inviter_id, joined_at)
+  return {
+    sql: `INSERT INTO channel_acquisitions (member_id, channel_id, inviter_id, joined_at)
      SELECT CAST(:member AS BIGINT), CAST(:channel AS BIGINT), l.user_id, CAST(:joined AS BIGINT)
-     FROM (SELECT 1) observation LEFT JOIN channel_invite_links l
+     FROM ${fromAcceptedUpdate ? 'accepted' : '(SELECT 1) observation'} LEFT JOIN channel_invite_links l
        ON l.url = :url AND l.channel_id = :channel AND l.user_id <> :member
      ON CONFLICT (member_id) DO NOTHING`,
-    { ':member': user.id, ':channel': channelId, ':joined': update.date * 1000, ':url': link },
-  );
-  return !!result.rowsAffected;
+    bindings: { ':member': user.id, ':channel': channelId, ':joined': update.date * 1000, ':url': link },
+  };
+}
+
+export async function recordChannelMembership(db, channelId, update) {
+  const statement = channelMembershipStatement(channelId, update);
+  return statement ? Boolean((await db.run(statement.sql, statement.bindings)).rowsAffected) : false;
 }
 
 const referredDays = `SELECT a.member_id, a.inviter_id, c.contest_date, MIN(s.submitted_at) AS earned_at

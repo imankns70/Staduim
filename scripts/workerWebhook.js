@@ -1,0 +1,42 @@
+import { telegramBot } from '../worker/telegram.js';
+
+const [action, origin] = process.argv.slice(2);
+const { TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET } = process.env;
+
+try {
+  if (!['status', 'register'].includes(action) || !TELEGRAM_BOT_TOKEN || !TELEGRAM_BOT_USERNAME) {
+    throw new Error('Provide status or register and configure the intended bot credentials');
+  }
+  const bot = telegramBot(TELEGRAM_BOT_TOKEN);
+  const identity = await bot.getMe();
+  if (identity.username?.toLowerCase() !== TELEGRAM_BOT_USERNAME.replace(/^@/, '').toLowerCase()) {
+    throw new Error('Bot identity does not match configuration');
+  }
+
+  let expected;
+  if (origin != null) {
+    const url = URL.parse(origin);
+    if (!url || url.protocol !== 'https:' || url.username || url.password ||
+        url.pathname !== '/' || url.search || url.hash) throw new Error('Provide a public HTTPS origin');
+    expected = new URL('/telegram/webhook', url).href;
+  }
+
+  if (action === 'register') {
+    if (!expected || !/^[A-Za-z0-9_-]{1,256}$/.test(TELEGRAM_WEBHOOK_SECRET ?? '')) {
+      throw new Error('Provide the Worker origin and webhook secret');
+    }
+    await bot.setWebhook({
+      url: expected, secret_token: TELEGRAM_WEBHOOK_SECRET,
+      allowed_updates: ['chat_member'], drop_pending_updates: false,
+    });
+  }
+
+  const info = await bot.getWebhookInfo();
+  console.log(JSON.stringify({ bot: identity.username, configured: Boolean(info.url),
+    matchesExpected: expected === undefined ? undefined : info.url === expected,
+    pendingUpdates: info.pending_update_count, lastErrorAt: info.last_error_date,
+    allowedUpdates: info.allowed_updates }, null, 2));
+} catch {
+  console.error('Webhook operation failed. Verify the bot identity, credentials and HTTPS origin.');
+  process.exitCode = 1;
+}

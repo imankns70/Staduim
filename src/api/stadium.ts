@@ -1,6 +1,9 @@
 import { callServerless } from '../telegram';
 import type { WebApp } from '../telegram';
 import type {
+  AdminFixture,
+  ManualPredictionResult,
+  ShadowReview,
   ContestData,
   ResultData,
   LeaderboardData,
@@ -93,6 +96,13 @@ export const api = {
 
     update: (app: WebApp, questionId: number, versionId: number, status: 'approved' | 'rejected') =>
       callServerless(app, 'adminQuestions', { action: 'update', questionId, versionId, status }),
+  },
+
+  adminPredictions: {
+    fixtures: (app: WebApp) => callServerless<AdminFixture[]>(app, 'adminPredictions', { action: 'publishable' }),
+    shadow: (app: WebApp) => callServerless<ShadowReview[]>(app, 'adminPredictions', { action: 'recent_shadow' }),
+    publish: (app: WebApp, matchId: number) => callServerless<{ roundId: number }>(app, 'adminPredictions', { action: 'publish_fixture', matchId }),
+    settle: async (app: WebApp, result: ManualPredictionResult) => { await callServerless(app, 'adminPredictions', { action: 'settle', result }); },
   },
 
   adminContest: {

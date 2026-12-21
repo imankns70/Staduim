@@ -1,0 +1,23 @@
+import { requireAdmin, requireUser, RequestError } from '../auth.js';
+import { getOrCreateUser } from '../db.js';
+import { getChannelInvite, INVITE_REWARDS, reconcileInviteRewards,
+  referralReport } from '../invites.js';
+
+export default async function invites(db, input, ctx, { bot, channelId }) {
+  const userId = requireUser(ctx);
+  switch (input.action) {
+    case 'get_link':
+      await getOrCreateUser(db, userId, ctx.initData.user);
+      return { url: await getChannelInvite(db, bot, userId, channelId) };
+    case 'get_progress': {
+      const now = Date.now();
+      await reconcileInviteRewards(db, 0, now + 1, now);
+      return { configured: channelId !== null, rewards: INVITE_REWARDS, ...await referralReport(db, userId, channelId) };
+    }
+    case 'report':
+      await requireAdmin(db, ctx);
+      return referralReport(db, null, channelId);
+    default:
+      throw new RequestError('INVALID_INPUT', 'Unknown action');
+  }
+}
