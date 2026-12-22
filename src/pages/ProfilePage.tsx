@@ -1,3 +1,4 @@
+import { PayoutAccounts } from './PayoutAccounts';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ChampionshipData, ProfileData } from '../api/contracts';
@@ -62,7 +63,8 @@ export function ProfilePage({
               </details>
               {lifetimeData && (
                 <>
-                  <p className="notice"><strong>مجموع امتیاز از زمان عضویت</strong> {lifetimeData.myTotal.toLocaleString('fa-IR')}</p>
+                  <p className="notice"><strong>امتیاز کل از زمان عضویت</strong> {lifetimeData.myTotal.toLocaleString('fa-IR')}</p>
+                  <p>با شروع ماه جدید، امتیاز کل حفظ می‌شود.</p>
                   <div className="breakdown">
                     <p>مسابقهٔ روزانه <b>{lifetimeData.myScores.daily_contest.toLocaleString('fa-IR')}</b></p>
                     <p>پیش‌بینی <b>{lifetimeData.myScores.prediction.toLocaleString('fa-IR')}</b></p>
@@ -71,6 +73,22 @@ export function ProfilePage({
                 </>
               )}
             </div>
+            <h3>جوایز نقدی من</h3>
+            {!profileData.prizes?.length && <p>هنوز جایزه‌ای برایت نهایی نشده است.</p>}
+            {profileData.prizes?.map(prize => <div className="prize-card" key={prize.start}>
+              <b>{new Date(prize.start).toLocaleDateString('fa-IR-u-ca-persian', {
+                timeZone: 'Asia/Tehran', year: 'numeric', month: 'long',
+              })} · رتبه {prize.rank.toLocaleString('fa-IR')}</b>
+              <strong>{prize.amount.toLocaleString('fa-IR')} تومان</strong>
+              {prize.recordedAt ? <>
+                <b>واریز شد</b>
+                {prize.destinationKind && <p>واریز به {prize.destinationKind === 'sheba' ? 'شبا' : 'کارت'} با چهار رقم آخر <bdi>{prize.destinationLastFour}</bdi></p>}
+                <p>کد پیگیری <bdi dir="ltr">{prize.trackingCode}</bdi></p>
+                <p>زمان ثبت واریز {new Date(prize.recordedAt).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran' })}</p>
+              </> : <b>در انتظار واریز</b>}
+            </div>)}
+            <PayoutAccounts app={app} accounts={profileData.accounts ?? []}
+              onChange={accounts => onProfileChange({ ...profileData, accounts })} />
             {onScores && <button type="button" onClick={onScores}>راهنمای امتیازها</button>}
             <form className="admin-form" onSubmit={handleAliasSubmit}>
               <label className="admin-field">لقب نمایشی جدول

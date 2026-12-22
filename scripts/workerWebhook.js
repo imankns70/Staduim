@@ -1,4 +1,5 @@
 import { telegramBot } from '../worker/telegram.js';
+import { commands } from '../worker/bot.js';
 
 const [action, origin] = process.argv.slice(2);
 const { TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET } = process.env;
@@ -25,9 +26,10 @@ try {
     if (!expected || !/^[A-Za-z0-9_-]{1,256}$/.test(TELEGRAM_WEBHOOK_SECRET ?? '')) {
       throw new Error('Provide the Worker origin and webhook secret');
     }
+    await bot.setMyCommands({ commands, scope: { type: 'all_private_chats' } });
     await bot.setWebhook({
       url: expected, secret_token: TELEGRAM_WEBHOOK_SECRET,
-      allowed_updates: ['chat_member'], drop_pending_updates: false,
+      allowed_updates: ['message', 'callback_query', 'chat_member'], drop_pending_updates: false,
     });
   }
 

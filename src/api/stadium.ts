@@ -1,7 +1,7 @@
 import { callServerless } from '../telegram';
 import type { WebApp } from '../telegram';
 import type {
-  BankStats, AdminFixture,
+  BankStats, AdminFixture, AccountKind, MaskedAccount, WinnerAccount,
   ManualPredictionResult,
   ShadowReview,
   ContestData,
@@ -13,7 +13,7 @@ import type {
   ContestAdmin,
   ContestItemAdmin,
   AnswerOption,
-  ChampionshipData,
+  ChampionshipData, PrizeSettings, PrizeReport,
   ChampionshipPeriod,
   LeaderboardSource,
   RankingData,
@@ -51,11 +51,27 @@ export const api = {
     getProfile: (app: WebApp) =>
       callServerless<ProfileData>(app, 'player', { action: 'profile' }),
 
+    saveAccount: (app: WebApp, kind: AccountKind, value: string) =>
+      callServerless<MaskedAccount[]>(app, 'player', { action: 'save_account', kind, value }),
+    removeAccount: (app: WebApp, kind: AccountKind) =>
+      callServerless<MaskedAccount[]>(app, 'player', { action: 'remove_account', kind }),
     setAlias: (app: WebApp, alias: string) =>
       callServerless<ProfileData>(app, 'player', { action: 'set_alias', alias }),
   },
 
   leaderboard: {
+    prizeSettings: (app: WebApp, start?: number) =>
+      callServerless<PrizeSettings>(app, 'leaderboard', { action: 'prize_settings', start }),
+    savePrize: (app: WebApp, month: PrizeSettings, amount: number, winners: number) =>
+      callServerless<PrizeSettings>(app, 'leaderboard', { action: 'save_prize', start: month.start, revision: month.revision, amount, winners }),
+    finalizePrize: (app: WebApp, start: number, preview: string) =>
+      callServerless<PrizeReport>(app, 'leaderboard', { action: 'finalize_prize', start, preview }),
+    winnerAccounts: (app: WebApp, start: number, userId: number) =>
+      callServerless<WinnerAccount[]>(app, 'leaderboard', { action: 'winner_accounts', start, userId }),
+    recordPayment: (app: WebApp, start: number, userId: number, trackingCode: string, version?: string) =>
+      callServerless<PrizeReport>(app, 'leaderboard', { action: 'record_payment', start, userId, trackingCode, version }),
+    prizeReport: (app: WebApp, start: number) =>
+      callServerless<PrizeReport>(app, 'leaderboard', { action: 'prize_report', start }),
     getChampionship: (app: WebApp, period: ChampionshipPeriod, offset = 0) =>
       callServerless<ChampionshipData>(app, 'leaderboard', { action: 'championship', period, offset }),
     getWeekly: (app: WebApp) =>
@@ -65,9 +81,13 @@ export const api = {
   },
 
   predictions: {
+    favorite: (app: WebApp, roundId: number, key: string, enabled: boolean) =>
+      callServerless<{ key: string; enabled: boolean }>(app, 'predictions', { action: 'favorite', roundId, key, enabled }),
+    calendar: (app: WebApp) =>
+      callServerless<{ day: number; favorites: string[]; matches: ScheduledPrediction[] }>(app, 'predictions', { action: 'calendar' }),
     open: (app: WebApp) => callServerless<{ matches: PredictionMatch[] }>(app, 'predictions', { action: 'list' }),
     schedule: (app: WebApp, day: number, region: PredictionRegion) =>
-      callServerless<{ matches: ScheduledPrediction[] }>(app, 'predictions', { action: 'schedule', day, region }),
+      callServerless<{ day: number; favorites: string[]; matches: ScheduledPrediction[] }>(app, 'predictions', { action: 'schedule', day, region }),
     submit: (app: WebApp, roundId: number, homeGoals: number, awayGoals: number) =>
       callServerless<PredictionReceipt>(app, 'predictions', { action: 'submit', roundId, homeGoals, awayGoals }),
     review: (app: WebApp, roundId: number) =>

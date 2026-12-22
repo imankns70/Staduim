@@ -1,6 +1,8 @@
+import { tehranSolarMonthStart, tehranSolarMonthEnd } from './tehranTime.js';
 import { RequestError } from './auth.js';
 
 export const INVITE_CHANNEL_KEY = 'stadium:referral-channel';
+export const MONTHLY_INVITE_LIMIT = 5;
 export const INVITE_REWARDS = { membership: 10, participation: 25 };
 
 export function referralChannel(value) {
@@ -64,18 +66,62 @@ const referredDays = `SELECT a.member_id, a.inviter_id, s.contest_date, MIN(s.su
   ) s ON s.user_id = a.member_id AND s.submitted_at >= a.joined_at
   WHERE a.inviter_id IS NOT NULL GROUP BY a.member_id, a.inviter_id, s.contest_date`;
 
+export async function inviteQuota(db, userId, now) {
+  const { used } = await db.get(
+    `SELECT COUNT(*) AS used FROM score_ledger WHERE user_id = :user AND source = 'invite'
+       AND event_type = 'joined' AND effective_at >= :month AND effective_at <= :now`,
+    { ':user': userId, ':month': tehranSolarMonthStart(now), ':now': now });
+  return { limit: MONTHLY_INVITE_LIMIT, used: Math.min(Number(used), MONTHLY_INVITE_LIMIT) };
+}
+
+// Allocate slots before participation rewards, even when a friend joined in an earlier period.
+// A late Telegram update cannot displace an awarded member. The unique slot guards parallel readers.
+async function awardMemberships(db, now) {
+  const pending = await db.all(
+    `SELECT DISTINCT a.joined_at FROM channel_acquisitions a
+     WHERE a.inviter_id IS NOT NULL AND a.joined_at <= :now
+       AND NOT EXISTS (SELECT 1 FROM score_ledger l WHERE l.event_key = 'invite:joined:' || a.member_id)
+       AND NOT EXISTS (SELECT 1 FROM score_ledger l WHERE l.user_id = a.inviter_id
+         AND l.invite_slot = :cap AND a.joined_at >= l.period_start AND a.joined_at < l.period_end)
+     ORDER BY a.joined_at`, { ':now': now, ':cap': MONTHLY_INVITE_LIMIT });
+  let end = 0;
+  for (const row of pending) {
+    if (Number(row.joined_at) < end) continue;
+    const month = tehranSolarMonthStart(Number(row.joined_at));
+    end = tehranSolarMonthEnd(month);
+    await db.run(
+      `WITH used AS (
+         SELECT user_id, COUNT(*) AS total FROM score_ledger
+         WHERE source = 'invite' AND event_type = 'joined' AND effective_at >= :month AND effective_at < :end
+         GROUP BY user_id
+       ), candidates AS (
+         SELECT a.*, COALESCE(u.total, 0) + ROW_NUMBER() OVER (
+           PARTITION BY a.inviter_id ORDER BY a.joined_at, a.member_id) AS slot
+         FROM channel_acquisitions a LEFT JOIN used u ON u.user_id = a.inviter_id
+         WHERE a.inviter_id IS NOT NULL AND a.joined_at >= :month AND a.joined_at < :end AND a.joined_at <= :now
+           AND NOT EXISTS (SELECT 1 FROM score_ledger l WHERE l.event_key = 'invite:joined:' || a.member_id)
+       )
+       INSERT INTO score_ledger (user_id, source, event_type, event_key, raw_score, counted_score,
+         period_start, period_end, effective_at, law_version, created_at, invite_slot)
+       SELECT inviter_id, 'invite', 'joined', 'invite:joined:' || member_id, :points, 0,
+         :month, :end, joined_at, 2, :now, slot FROM candidates WHERE slot <= :cap
+       ON CONFLICT DO NOTHING`,
+      { ':now': now, ':month': month, ':end': end, ':points': INVITE_REWARDS.membership, ':cap': MONTHLY_INVITE_LIMIT });
+  }
+}
+
 export async function reconcileInviteRewards(db, start, end, now) {
+  await awardMemberships(db, now);
   await db.run(
     `WITH recorded_days AS (${referredDays}), milestones AS (
-       SELECT member_id, inviter_id, joined_at AS earned_at, 'joined' AS kind,
-         CAST(:membership AS BIGINT) AS points FROM channel_acquisitions WHERE inviter_id IS NOT NULL
-       UNION ALL
-       SELECT member_id, inviter_id, earned_at, 'played_three_days', CAST(:participation AS BIGINT)
+       SELECT member_id, inviter_id, earned_at, 'played_three_days' AS kind, CAST(:participation AS BIGINT) AS points
        FROM (
          SELECT member_id, inviter_id, earned_at,
            ROW_NUMBER() OVER (PARTITION BY member_id ORDER BY contest_date) AS day_number
          FROM recorded_days
        ) completed WHERE day_number = 3
+         AND EXISTS (SELECT 1 FROM score_ledger l WHERE l.event_key = 'invite:joined:' || completed.member_id
+           AND l.user_id = completed.inviter_id AND l.voided = 0)
      )
      INSERT INTO score_ledger (user_id, source, event_type, event_key, raw_score, counted_score,
        period_start, period_end, effective_at, law_version, created_at)
@@ -84,7 +130,7 @@ export async function reconcileInviteRewards(db, start, end, now) {
      WHERE earned_at >= :start AND earned_at < :end AND earned_at <= :now
      ON CONFLICT (event_key) DO NOTHING`,
     { ':start': start, ':end': end, ':now': now,
-      ':membership': INVITE_REWARDS.membership, ':participation': INVITE_REWARDS.participation },
+      ':participation': INVITE_REWARDS.participation },
   );
 }
 

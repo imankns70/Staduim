@@ -1,6 +1,6 @@
 import { requireAdmin, requireUser, RequestError } from '../auth.js';
 import { getOrCreateUser } from '../db.js';
-import { getChannelInvite, INVITE_REWARDS, reconcileInviteRewards,
+import { getChannelInvite, inviteQuota, INVITE_REWARDS, reconcileInviteRewards,
   referralReport } from '../invites.js';
 
 export default async function invites(db, input, ctx, { bot, channelId }) {
@@ -12,7 +12,7 @@ export default async function invites(db, input, ctx, { bot, channelId }) {
     case 'get_progress': {
       const now = Date.now();
       await reconcileInviteRewards(db, 0, now + 1, now);
-      return { configured: channelId !== null, rewards: INVITE_REWARDS, ...await referralReport(db, userId, channelId) };
+      return { quota: await inviteQuota(db, userId, now), configured: channelId !== null, rewards: INVITE_REWARDS, ...await referralReport(db, userId, channelId) };
     }
     case 'report':
       await requireAdmin(db, ctx);

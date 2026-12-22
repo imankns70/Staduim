@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronLeft, CheckCircle2, Timer, Trophy, Crosshair, Globe2, Flag, Zap, UsersRound, CircleHelp } from 'lucide-react';
 import { DailyRecords } from '../components/DailyRecords';
+import { MatchTeams } from '../components/MatchTeams';
+import { LeagueLogo, leagueName } from '../components/LeagueGroups';
 import { opportunities } from './opportunities';
 import type { ChampionshipData, ScheduledPrediction } from '../api/contracts';
 import type { WebApp } from '../telegram';
 import { api } from '../api/stadium';
 import { PageStatus } from '../components/PageStatus';
 import type { DailyQuiz, FootballCategory } from '../api/contracts';
-import { tehranDate } from '../telegram';
+import { tehranDate, tehranTime } from '../telegram';
 
 const fa = new Intl.NumberFormat('fa-IR');
 
@@ -31,7 +33,7 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
   const [ranking, setRanking] = useState<ChampionshipData>();
   useEffect(() => {
     let active = true;
-    void api.leaderboard.getChampionship(app, 'lifetime').then(data => {
+    void api.leaderboard.getChampionship(app, 'monthly').then(data => {
       if (active) setRanking(data);
     }).catch(() => { /* The full ranking screen offers retry. */ });
     return () => { active = false; };
@@ -70,16 +72,31 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
   }, [deadline, onRefresh]);
 
   const stats = daily && !dailyFailed ? opportunities(daily, matches ?? []) : null;
-  const next = stats?.open[0];
+  const [upcoming, setUpcoming] = useState<ScheduledPrediction>();
+  const todayOpen = stats?.open[0];
+  useEffect(() => {
+    let active = true;
+    setUpcoming(undefined);
+    if (matches && !todayOpen && day != null) {
+      void api.predictions.calendar(app).then(data => {
+        if (active) setUpcoming(data.matches.find(row => row.status === 'open' && row.scheduledKickoffAt >= day));
+      }).catch(() => { /* Keep today's opportunities available offline. */ });
+    }
+    return () => { active = false; };
+  }, [app, matches, todayOpen, day]);
+  const next = todayOpen ?? upcoming;
   const complete = !!stats?.submitted && !next;
-  const showMatch = daily && stats && !stats.playable && next;
+  const showMatch = daily && next;
   return (
     <div className="dashboard">
       <button className="weekly" onClick={onLeaderboard}>
-        <Trophy size={21}/>جدول کل
+        <Trophy size={21}/>جدول ماهانه
         <span><b>{ranking ? fa.format(ranking.myTotal) : '—'}</b> امتیاز</span>
         <span>رتبهٔ <b>{ranking?.myRank != null ? fa.format(ranking.myRank) : '—'}</b></span>
         <ChevronLeft size={18}/>
+        {!!ranking?.prize?.amount && <small className="prize-line">
+          {fa.format(ranking.prize.amount)} تومان جایزه نقدی برای {fa.format(ranking.prize.winners)} جایگاه اول
+        </small>}
         {ranking && <small className="week-growth">این هفته {fa.format(ranking.myWeek)} امتیاز
           {ranking.gap != null && ` · ${fa.format(ranking.gap)} امتیاز تا رتبهٔ بالاتر`}</small>}
       </button>
@@ -95,8 +112,8 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
               <progress aria-label="پیشرفت امروز" value={stats.done} max={stats.total}/>
               <div className="row">
                 <strong>{fa.format(stats.done)} از {fa.format(stats.total)} انجام شد</strong>
-                {showMatch ? <button className="link schedule-link" onClick={onPredictions}>
-                  {fa.format(stats.open.length)} پیش‌بینی باز <ChevronLeft size={15}/>
+                {todayOpen ? <button className="link schedule-link" onClick={onPredictions}>
+                  {fa.format(stats.open.length)} پیش‌بینی · تا {fa.format(stats.open.length * 30)} امتیاز <ChevronLeft size={15}/>
                 </button> : <small>{stats.done === stats.total ? 'بازی مجدد آزاد است' :
                   stats.open.length ? `${fa.format(stats.open.length)} پیش‌بینی باز` : 'یک مسابقهٔ روزانه'}</small>}
               </div>
@@ -112,10 +129,10 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
         </button>
       </section>}
       {showMatch && <section className="hero upcoming">
-        <span className="tag"><Crosshair size={16}/>پیش‌بینی بعدی</span>
-        <h2>{next.homeTeam} و {next.awayTeam}</h2>
-        <p>نتیجهٔ دقیق ۳۰ امتیاز</p>
-        <button className="primary" onClick={() => onMatch(daily.day, next.roundId)}>
+        <span className="tag"><LeagueLogo match={next}/>پیش‌بینی بعدی · {leagueName(next)}</span>
+        <MatchTeams match={next}/>
+        <p>{tehranTime.format(next.scheduledKickoffAt)} · ۳۰ امتیاز</p>
+        <button className="primary" onClick={() => onMatch(next.scheduledKickoffAt, next.roundId)}>
           پیش‌بینی کن <ArrowLeft size={19}/>
         </button>
       </section>}
@@ -125,15 +142,14 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
           {stats?.completedQuiz ? `رکورد امروزت ${fa.format(daily?.dailyScore ?? 0)} از ۱۰۰` : stats ? 'هنوز سؤالی منتشر نشده' : 'بررسی وضعیت مسابقه'}</span>
         <ChevronLeft size={18}/>
       </button>}
-      {!showMatch && <button className={complete ? 'fixture done' : 'fixture'} onClick={onPredictions}>
+      <button className={complete ? 'fixture done' : 'fixture'} onClick={onPredictions}>
         {complete ? <CheckCircle2/> : <Crosshair/>}
-        <span><strong>{complete ? `${fa.format(stats.submitted)} پیش‌بینی ثبت شد` : next ?
-          `${fa.format(stats.open.length)} بازی برای پیش‌بینی` : 'پیش‌بینی بازی‌ها'}</strong>
-          {complete ? 'مشاهدهٔ بازی‌ها و نتایج' : matches && !next ? 'مشاهدهٔ تقویم بازی‌ها' : 'نتیجهٔ دقیق ۳۰ · برد یا مساوی ۱۰ امتیاز'}</span>
+        <span><strong>مشاهدهٔ همهٔ مسابقات</strong>
+          {complete ? `${fa.format(stats.submitted)} پیش‌بینی ثبت شد` : 'تقویم هفت‌روزهٔ پیش‌بینی و نتایج'}</span>
         <ChevronLeft size={18}/>
-      </button>}
+      </button>
       <button className="fixture invite" onClick={onInvites}>
-        <UsersRound/><span><strong>دعوت دوستان</strong>هر عضو تأییدشده ۱۰ امتیاز</span><ChevronLeft size={18}/>
+        <UsersRound/><span><strong>دعوت دوستان</strong>تا ۵ دعوت امتیازدار در ماه</span><ChevronLeft size={18}/>
       </button>
     </div>
   );

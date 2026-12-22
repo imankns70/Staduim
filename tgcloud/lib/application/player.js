@@ -1,14 +1,16 @@
+import { changeAccount, maskedAccounts } from '../payoutAccounts.js';
 import { requireId, requireUser, RequestError } from '../auth.js';
 import { getOrCreateUser, getUserProfile } from '../db.js';
+import { userPrizes } from '../prizeSettlements.js';
 import { todayForPlayer, submitAnswers } from '../contests.js';
 import { contestResult } from '../scoreLedger.js';
 import { dailyQuizToday, quizResult } from '../dailyQuiz.js';
 import { finalizeDailyQuizzes, saveDailyQuizAnswer, startDailyQuiz } from '../dailyQuizAttempts.js';
 
-export default async function player(db, input, ctx, { scheduleQuiz } = {}) {
+export default async function player(db, input, ctx, { scheduleQuiz, getPayoutKey } = {}) {
   const userId = requireUser(ctx);
   const { action, contestId, answers } = input;
-  if (['get_today', 'daily_quiz', 'quiz_start', 'submit', 'profile'].includes(action)) {
+  if (['get_today', 'daily_quiz', 'quiz_start', 'submit', 'profile', 'save_account'].includes(action)) {
     await getOrCreateUser(db, userId, ctx.initData.user);
   }
   switch (action) {
@@ -34,13 +36,15 @@ export default async function player(db, input, ctx, { scheduleQuiz } = {}) {
     case 'quiz_result': return quizResult(db, userId, input.runId);
     case 'submit': return submitAnswers(db, userId, contestId, answers);
     case 'get_result': return contestResult(db, userId, contestId);
-    case 'profile': return { user: await getUserProfile(db, userId) };
+    case 'save_account':
+    case 'remove_account': return changeAccount(db, userId, input, getPayoutKey);
+    case 'profile': return { user: await getUserProfile(db, userId), prizes: await userPrizes(db, userId), accounts: await maskedAccounts(db, userId) };
     case 'set_alias': {
       const alias = typeof input.alias === 'string' ? input.alias.trim() : '';
       if (!alias || alias.length > 40) throw new RequestError('INVALID_INPUT', 'Choose a name up to 40 characters');
       await getOrCreateUser(db, userId, ctx.initData.user);
       await db.run('UPDATE users SET display_name = :alias WHERE user_id = :id', { ':alias': alias, ':id': userId });
-      return { user: await getUserProfile(db, userId) };
+      return { user: await getUserProfile(db, userId), prizes: await userPrizes(db, userId), accounts: await maskedAccounts(db, userId) };
     }
     default: throw new RequestError('INVALID_INPUT', 'Unknown action');
   }

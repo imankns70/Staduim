@@ -12,6 +12,7 @@ const connect = url => createNeonDatabase((target, init) => fetch(target, {
 const db = connect(owner);
 const role = 'stadium_app';
 const tables = [
+  'monthly_prizes',
   'answers', 'connection_probes', 'contest_item_voids', 'contest_items', 'daily_contests',
   'daily_channel_publications', 'daily_quiz_attempts', 'quiz_runs', 'quiz_cards', 'final_submissions', 'question_versions', 'questions', 'score_ledger',
   'users',
@@ -38,14 +39,20 @@ if (current) {
     { sql: 'GRANT USAGE ON SCHEMA public TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE ' + tables.join(', ') + ' TO stadium_app' },
     { sql: 'GRANT SELECT ON TABLE prediction_matches, prediction_rounds TO stadium_app' },
+    { sql: 'GRANT UPDATE (live_home_goals, live_away_goals, home_logo, away_logo) ON TABLE prediction_matches TO stadium_app' },
     { sql: 'GRANT UPDATE (actual_kickoff_at, home_team, away_team, scheduled_kickoff_at, competition, region, provider_status, fixture_state, has_started, provider_observed_at, regulation_home_goals, regulation_away_goals) ON TABLE prediction_matches TO stadium_app' },
     { sql: 'GRANT UPDATE (status, scheduled_kickoff_at, deadline_at, week_start) ON TABLE prediction_rounds TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT ON TABLE predictions TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE prediction_leagues TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT, DELETE ON TABLE prediction_favorites TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT ON TABLE channel_invite_links, channel_acquisitions TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT ON TABLE prize_finals, prize_awards, prize_payments TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE payout_accounts TO stadium_app' },
     { sql: 'GRANT INSERT ON TABLE prediction_matches, prediction_rounds TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT ON TABLE prediction_results TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE worker_job_leases, worker_fixture_observations, worker_shadow_reviews, worker_shadow_scores TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, DELETE ON TABLE worker_telegram_updates TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE worker_bot_chats, worker_bot_deliveries TO stadium_app' },
     { sql: 'GRANT DELETE ON TABLE worker_shadow_scores TO stadium_app' },
     { sql: 'GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO stadium_app' },
   ]);

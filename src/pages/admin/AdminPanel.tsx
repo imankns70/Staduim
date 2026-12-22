@@ -1,3 +1,4 @@
+import { MonthlyPrizes } from './MonthlyPrizes';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PredictionOperations } from './PredictionOperations';
@@ -108,6 +109,7 @@ export function AdminPanel({ app }: { app: WebApp }) {
   return (
     <section>
       <h2>مدیریت استادیوم</h2>
+      <MonthlyPrizes app={app} />
       {message && <p role="status">{message}</p>}
       {busy && <p role="status">در حال انجام…</p>}
       <h3>بانک سؤال</h3>

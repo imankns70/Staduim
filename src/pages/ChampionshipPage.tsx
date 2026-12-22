@@ -18,24 +18,53 @@ export function ChampionshipPage({ app, onScores }: { app: WebApp; onScores: () 
     let active = true;
     setPending(true);
     setError('');
-    void api.leaderboard.getChampionship(app, 'lifetime', offset).then(result => {
-      if (active) setData(result);
-    }).catch(cause => {
-      if (active) setError(cause.message);
-    }).finally(() => {
-      if (active) setPending(false);
-    });
-    return () => { active = false; };
+    let loading = false;
+    const refresh = async (initial = false) => {
+      if (loading || (!initial && document.hidden)) return;
+      loading = true;
+      try {
+        const result = await api.leaderboard.getChampionship(app, 'monthly', offset);
+        if (active) {
+          if (offset && !result.leaderboard.length) setOffset(0);
+          setData(result);
+          setError('');
+        }
+      } catch (cause) {
+        if (active && initial) setError((cause as Error).message);
+      } finally {
+        loading = false;
+        if (active) setPending(false);
+      }
+    };
+    void refresh(true);
+    const resume = () => void refresh();
+    const timer = window.setInterval(resume, 30_000);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [app, offset, retry]);
 
   return (
     <section>
-      <div className="row"><h2>جدول کل</h2><button className="link" onClick={onScores}>راهنمای امتیازها</button></div>
-      <p>مجموع امتیاز مسابقه، پیش‌بینی و دعوت دوستان</p>
+      <div className="row"><h2>جدول ماهانه</h2><button className="link" onClick={onScores}>راهنمای امتیازها</button></div>
+      <p>اول هر ماه شمسی به وقت تهران، رقابت از صفر شروع می‌شود. امتیاز کل در پروفایل می‌ماند.</p>
       <PageStatus pending={pending} error={error}>
         {error && <button type="button" onClick={() => setRetry(value => value + 1)}>تلاش دوباره</button>}
         {!error && data && (
           <>
+            {data.prize && (data.prize.amount ? (
+              <div className="prize-card">
+                <strong>{number.format(data.prize.amount)} تومان جایزه نقدی</strong>
+                <p>{number.format(data.prize.winners)} جایگاه اول · هر جایگاه {number.format(data.prize.share)} تومان</p>
+                {data.prize.mine > 0 ? <b>سهم فعلی تو {number.format(data.prize.mine)} تومان</b> :
+                  data.prize.cutoff != null && data.prize.cutoff > data.myTotal &&
+                  <b>تا امتیاز آخرین جایگاه جایزه {number.format(data.prize.cutoff - data.myTotal)} امتیاز مانده.</b>}
+                <p>تا پایان ماه رتبه‌ها ممکن است تغییر کنند. در تساوی، سهم جایگاه‌های باقی‌مانده بین هم‌امتیازها تقسیم می‌شود. مبالغ به تومان رو به پایین گرد می‌شوند.</p>
+              </div>
+            ) : <p>این ماه جایزهٔ نقدی ندارد.</p>)}
             <p className="notice"><Trophy/> امتیاز شما {number.format(data.myTotal)} · رتبه {data.myRank === null ? '—' : number.format(data.myRank)}</p>
             <p>از شنبه {number.format(data.myWeek)} امتیاز گرفته‌ای.{data.gap != null && ` تا رتبهٔ بالاتر ${number.format(data.gap)} امتیاز مانده.`}</p>
             {data.myChange != null && data.myChange !== 0 &&
@@ -50,10 +79,10 @@ export function ChampionshipPage({ app, onScores }: { app: WebApp; onScores: () 
                   </div>)}
               </div>}
               <table className="score-guide">
-                <thead><tr><th>رتبه</th><th>لقب</th><th>کل</th><th>این هفته</th><th>تغییر رتبه</th></tr></thead>
+                <thead><tr><th>رتبه</th><th>لقب</th><th>این ماه</th><th>این هفته</th><th>تغییر رتبه</th></tr></thead>
                 <tbody>{data.leaderboard.map(row => (
                   <tr className={row.isMine ? "mine" : ""} key={row.place}><td>{number.format(row.rank)}</td>
-                    <td>{row.alias}{row.isMine && ' (شما)'}</td>
+                    <td>{row.alias}{row.isMine && ' (شما)'}{!!row.prize && <small className="prize-line">{number.format(row.prize)} تومان</small>}</td>
                     <td>{number.format(row.score)}</td>
                     <td>{number.format(row.weekPoints)}</td>
                     <td>{row.change == null ? 'تازه' : row.change === 0 ? '—' :

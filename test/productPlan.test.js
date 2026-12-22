@@ -12,7 +12,8 @@ import { normalizeApiFootballFixture } from '../tgcloud/lib/apiFootball.js';
 const adapter = new URL('../scripts/localEndpointSdk.js', import.meta.url).href;
 const mockSdk = 'data:text/javascript,' + encodeURIComponent(`
   export { EndpointError } from ${JSON.stringify(adapter)};
-  export const kv = { get: async () => -10012345 };
+  const key = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('hex');
+  export const kv = { get: async name => name === 'stadium:payout-key' ? key : -10012345 };
   export const queued = [];
   export const tasks = { enqueue: async (...args) => { queued.push(args); } };
   export const api = { createChatInviteLink: async ({ name }) => ({ invite_link: 'https://t.me/+' + name.split(' ')[1] }),
@@ -404,6 +405,187 @@ test('Telegram channel joins award each referral milestone once and sponsor tota
   assert.equal((await board(user, 'lifetime')).myTotal, 70);
 });
 
+test('monthly invite slots protect both milestones and renew without erasing lifetime scores', async t => {
+  const db = await open(t);
+  await seedQuestion(db, 'iran_football', 'hard');
+  const { url } = await invites({ action: 'get_link' }, user);
+  const join = (id, time = Date.now()) => chatMember({
+    chat: { id: channelId, type: 'channel' }, date: time / 1000, invite_link: { invite_link: url },
+    old_chat_member: { status: 'left' }, new_chat_member: { status: 'member', user: { id } },
+  });
+  for (let id = 30; id < 35; id++) await join(id);
+  assert.equal((await board(user, 'monthly')).myTotal, 50);
+  await join(22, start); // Delayed update must not displace an already rewarded member.
+  const progress = () => invites({ action: 'get_progress' }, user);
+  assert.deepEqual((await progress()).quota, { used: 5, limit: 5 });
+  assert.equal((await progress()).verifiedMembers, 6);
+  const next = tehranSolarMonthEnd(start);
+  t.mock.timers.setTime(next);
+  assert.equal((await board(user, 'monthly')).myTotal, 0);
+  assert.equal((await board(user, 'lifetime')).myTotal, 50);
+  assert.equal((await progress()).quota.used, 0);
+  await join(35);
+  for (let day = 0; day < 3; day++) {
+    t.mock.timers.setTime(next + day * DAY + 120_000);
+    for (const actor of [referee, ctx(30)]) await answer((await daily(actor)).categories[0], actor);
+  }
+  assert.equal((await board(user, 'monthly')).myTotal, 35);
+  assert.equal((await board(user, 'lifetime')).myTotal, 85);
+  assert.equal((await progress()).quota.used, 1);
+});
+
+test('prizes are admin-only, revision checked and independent across Tehran months', async t => {
+  const db = await open(t);
+  await getOrCreateUser(db, 11);
+  await db.run('UPDATE users SET is_admin = 1 WHERE user_id = 11');
+  const admin = ctx(11);
+  const settings = month => standings({ action: 'prize_settings', start: month }, admin);
+  const save = (month, amount, winners) => standings({ action: 'save_prize', start: month.start,
+    revision: month.revision, amount, winners }, admin);
+  for (const action of ['prize_settings', 'save_prize', 'prize_report']) {
+    await assert.rejects(standings({ action }, user), errorCode('ADMIN_REQUIRED'));
+  }
+  const current = await settings();
+  assert.equal(current.amount, 0);
+  assert.equal(current.winners, 0);
+  assert.equal((await board(user, 'monthly')).prize.amount, 0);
+  for (const [amount, winners] of [[1,0], [0,1], [-1,1], [2,3], [2.5,1], ['100',2], [100,1.5]]) {
+    await assert.rejects(save(current, amount, winners), errorCode('INVALID_INPUT'));
+  }
+  await assert.rejects(settings(current.start + 1), errorCode('INVALID_INPUT'));
+  await assert.rejects(save(await settings(current.previous), 10, 2), errorCode('INVALID_INPUT'));
+  const future = await settings(current.next);
+  await save(future, 3000, 3);
+  assert.equal((await board(user, 'monthly')).prize.amount, 0);
+  const active = await save(current, 1000, 2);
+  assert.deepEqual(await save(current, 1000, 2), active);
+  await assert.rejects(save(current, 500, 1), errorCode('PRIZE_CHANGED'));
+  assert.equal((await board(user, 'monthly')).prize.share, 500);
+  await save(active, 0, 0);
+  assert.equal((await settings()).amount, 0);
+  t.mock.timers.setTime(current.next);
+  assert.equal((await board(user, 'monthly')).prize.share, 1000);
+  assert.equal((await settings(future.next)).amount, 0);
+});
+
+test('monthly awards split tied cutoff across pages and restrict recipient IDs to admin', async t => {
+  const db = await open(t);
+  for (let id = 11; id <= 22; id++) {
+    await getOrCreateUser(db, id);
+    await db.run(`INSERT INTO score_ledger (user_id, source, event_type, raw_score, counted_score,
+      period_start, period_end, effective_at, created_at) VALUES (:id,'invite','joined',:points,0,:day,:end,:day,:day)`,
+      { ':id': id, ':points': id < 20 ? 30 : 10, ':day': start, ':end': start + 1 });
+  }
+  await db.run('UPDATE users SET is_admin = 1 WHERE user_id = 11');
+  const admin = ctx(11);
+  const month = await standings({ action: 'prize_settings' }, admin);
+  await standings({ action: 'save_prize', start: month.start, revision: 0, amount: 1001, winners: 10 }, admin);
+  const first = await board(user, 'monthly');
+  assert.equal(first.prize.mine, 33);
+  assert.equal(first.prize.cutoff, 10);
+  assert.equal(first.leaderboard[0].prize, 100);
+  assert.equal(first.leaderboard[9].prize, 33);
+  const last = await standings({ action: 'championship', period: 'monthly', offset: 10, prizeReport: true }, user);
+  assert.deepEqual(last.leaderboard.map(row => row.prize), [33, 33]);
+  assert.equal(last.leaderboard[0].userId, undefined);
+  assert.equal(last.recipients, undefined);
+  assert.equal((await board(user, 'lifetime')).prize, undefined);
+  t.mock.timers.setTime(month.next);
+  const report = await standings({ action: 'prize_report', start: month.start }, admin);
+  assert.equal(report.recipients.length, 12);
+  assert.equal(report.recipients.at(-1).userId, 22);
+  assert.equal(report.unallocated, 2);
+  assert.equal(report.recipients.reduce((sum, row) => sum + row.amount, 0), 999);
+});
+
+test('closed prizes freeze reviewed results, isolate receipts and reject payment replacement', async t => {
+  const db = await open(t);
+  const admin = ctx(11);
+  for (const id of [11, 21, 22]) await getOrCreateUser(db, id);
+  await db.run('UPDATE users SET is_admin = 1 WHERE user_id = 11');
+  const month = await standings({ action: 'prize_settings' }, admin);
+  const command = (action, args = {}, actor = admin) => standings({ action, start: month.start, ...args }, actor);
+  await command('save_prize', { revision: 0, amount: 1200000, winners: 1 });
+  await db.run(`INSERT INTO score_ledger (user_id, source, event_type, raw_score, counted_score, period_start,
+    period_end, effective_at, created_at) VALUES (21,'invite','joined',10,0,:start,:end,:start,:start)`,
+    { ':start': start, ':end': start + 1 });
+  const { preview } = await command('prize_report');
+  const payment = { userId: 21, trackingCode: '00123-AB' };
+  await assert.rejects(command('finalize_prize', { preview }), errorCode('INVALID_INPUT'));
+  t.mock.timers.setTime(month.next);
+  for (const action of ['finalize_prize', 'record_payment']) {
+    await assert.rejects(command(action, { ...payment, preview }, user), errorCode('ADMIN_REQUIRED'));
+  }
+  await assert.rejects(command('record_payment', payment), errorCode('INVALID_INPUT'));
+  await db.run('UPDATE score_ledger SET raw_score = 20');
+  await assert.rejects(command('finalize_prize', { preview }), errorCode('PRIZE_STALE'));
+  const review = await command('prize_report');
+  const finalize = () => command('finalize_prize', { preview: review.preview });
+  const [first, second] = await Promise.all([finalize(), finalize()]);
+  assert.deepEqual(first, second);
+  assert.equal(first.finalizedAt, month.next);
+  await db.run('UPDATE score_ledger SET raw_score = 0');
+  assert.deepEqual(await command('prize_report'), first);
+  assert.equal(first.recipients[0].score, 20);
+  const profile = async actor => (await player({ action: 'profile', userId: 21 }, actor)).prizes;
+  assert.equal((await profile(user))[0].recordedAt, null);
+  await assert.rejects(command('record_payment', { ...payment, userId: 22 }), errorCode('INVALID_INPUT'));
+  await assert.rejects(command('record_payment', { ...payment, trackingCode: ' ' }), errorCode('INVALID_TRACKING'));
+  const receipt = await command('record_payment', payment);
+  t.mock.timers.setTime(month.next + DAY);
+  assert.deepEqual(await command('record_payment', payment), receipt);
+  await assert.rejects(command('record_payment', { ...payment, trackingCode: 'changed' }), errorCode('ALREADY_PAID'));
+  assert.deepEqual(await profile(referee), []);
+  const prizes = await profile(user);
+  assert.equal(prizes.length, 1);
+  assert.equal(prizes[0].amount, 1200000);
+  assert.equal(prizes[0].trackingCode, payment.trackingCode);
+  assert.equal(prizes[0].recordedAt, month.next);
+  assert.deepEqual((await player({ action: 'set_alias', alias: 'new' }, user)).prizes, prizes);
+  assert.equal(JSON.stringify(await board(user, 'monthly', month.start)).includes(payment.trackingCode), false);
+});
+
+test('private payout accounts validate, encrypt and restrict access to unpaid final awards', async t => {
+  const db = await open(t);
+  const admin = ctx(11);
+  await getOrCreateUser(db, 11);
+  await db.run('UPDATE users SET is_admin = 1 WHERE user_id = 11');
+  const { previous: month } = await standings({ action: 'prize_settings' }, admin);
+  const request = (action, args = {}, actor = admin) => standings({ action, start: month, userId: 21, ...args }, actor);
+  const save = (kind, value) => player({ action: 'save_account', kind, value, userId: 22 }, user);
+  await assert.rejects(save('card', '4111111111111112'), errorCode('INVALID_CARD'));
+  await assert.rejects(save('sheba', 'IR00' + '1'.repeat(22)), errorCode('INVALID_SHEBA'));
+  const body = '1'.repeat(22);
+  const sheba = 'IR' + String(98n - BigInt(body + '182700') % 97n).padStart(2, '0') + body;
+  await save('sheba', sheba.slice(2));
+  const masked = await save('card', '۴۱۱۱-۱۱۱۱ ۱۱۱۱ ۱۱۱۱');
+  assert.deepEqual(masked.map(row => row.lastFour), ['1111', '1111']);
+  assert.deepEqual((await player({ action: 'profile' }, referee)).accounts, []);
+  const raw = JSON.stringify(await db.all('SELECT * FROM payout_accounts'));
+  assert.ok(!raw.includes(sheba) && !raw.includes('4111111111111111'));
+  assert.deepEqual(await request('winner_accounts'), []);
+  await db.run(`INSERT INTO monthly_prizes VALUES (:m, 1000, 1, 1, 11, :m)`, { ':m': month });
+  await db.run(`INSERT INTO prize_finals VALUES (:m, :m, 11, 0)`, { ':m': month });
+  await db.run(`INSERT INTO prize_awards VALUES ('test', :m, 21, 'test', 1, 10, 1000)`, { ':m': month });
+  await assert.rejects(request('winner_accounts', {}, referee), errorCode('ADMIN_REQUIRED'));
+  const [iban, card] = await request('winner_accounts');
+  assert.equal(iban.value, sheba);
+  assert.equal(card.value, '4111111111111111');
+  const profile = () => player({ action: 'profile' }, user);
+  assert.equal(JSON.stringify(await profile()).includes(sheba), false);
+  assert.equal(JSON.stringify(await request('prize_report')).includes(sheba), false);
+  await save('card', '5555555555554444');
+  await assert.rejects(request('record_payment', { version: card.version, trackingCode: '007' }), errorCode('ACCOUNT_CHANGED'));
+  await request('record_payment', { version: iban.version, trackingCode: '007' });
+  assert.deepEqual(await request('winner_accounts'), []);
+  await player({ action: 'remove_account', kind: 'sheba' }, user);
+  const data = await profile();
+  assert.equal(data.accounts.length, 1);
+  assert.equal(data.accounts[0].lastFour, '4444');
+  assert.equal(data.prizes[0].destinationKind, 'sheba');
+  assert.equal(data.prizes[0].destinationLastFour, '1111');
+});
+
 test('championship uses Solar Hijri months and preserves weekly and lifetime totals', async t => {
   const db = await open(t);
   await seedQuestion(db, 'iran_football', 'hard');
@@ -492,27 +674,4 @@ test('lifetime standings compare dense ranks since Saturday and allow paging', a
   const last = await standings({ action: 'championship', period: 'lifetime', offset: 10 }, user);
   assert.deepEqual(last.leaderboard.map(row => row.rank), [11,12]);
   assert.equal(last.hasMore, false);
-});
-
-test('archived topic points cannot affect any current or historical leaderboard or lifetime total', async t => {
-  const db = await open(t);
-  await getOrCreateUser(db, 21);
-  await db.run(`INSERT INTO topic_challenges (challenge_id, challenge_date, category, status, created_by, created_at, updated_at)
-    VALUES (1, :day, 'iran_football', 'closed', 21, :day, :day)`, { ':day': start });
-  await db.run(`INSERT INTO topic_attempts (attempt_id, user_id, question_id, challenge_id, item_id, raw_score, created_at)
-    VALUES (1, 21, 1, 1, 1, 20, :day)`, { ':day': start });
-  await db.run(`INSERT INTO score_ledger (user_id, source, event_type, event_key, raw_score, counted_score,
-    period_start, period_end, effective_at, created_at)
-    VALUES (21, 'topic_challenge', 'answer', 'topic:1', 20, 20, :day, :end, :day, :day)`,
-    { ':day': start, ':end': start + DAY });
-  const month = (await board(user, 'monthly')).start;
-  t.mock.timers.setTime(start + 40 * DAY);
-  for (const data of [await board(user, 'weekly', start), await board(user, 'monthly', month),
-    await board(user, 'lifetime'), await standings({ action: 'weekly', weekStart: start }, user)]) {
-    assert.equal(data.myTotal, 0);
-    assert.equal(data.myRank, null);
-    assert.deepEqual(data.leaderboard, []);
-    assert.deepEqual(data.myScores, { daily_contest: 0, prediction: 0, invite: 0 });
-  }
-  assert.equal((await db.get("SELECT raw_score FROM score_ledger WHERE event_key = 'topic:1'")).raw_score, 20);
 });

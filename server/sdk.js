@@ -14,6 +14,7 @@ export const fetch = (url, options) => globalThis.fetch(url, {
 
 export const kv = {
   async get(key) {
+    if (key === 'stadium:payout-key') return process.env.PAYOUT_KEY;
     if (key === NEON_CONFIG_KEY) return process.env.NEON_APP_DATABASE_URL;
     if (key === INVITE_CHANNEL_KEY) return Number(process.env.TELEGRAM_REFERRAL_CHANNEL_ID) || null;
     return null;

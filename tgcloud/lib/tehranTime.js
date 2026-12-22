@@ -1,5 +1,6 @@
 export const DAY = 24 * 60 * 60 * 1000;
 export const WEEK = 7 * DAY;
+export const TEHRAN_OFFSET_MS = 210 * 60000;
 
 const tehranDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -7,7 +8,7 @@ const tehranDate = new Intl.DateTimeFormat('en-CA', {
 
 export function tehranDayStart(value = Date.now()) {
   const date = tehranDate.format(value);
-  return Date.parse(date + 'T00:00:00+03:30');
+  return Date.parse(date + 'T00:00:00Z') - TEHRAN_OFFSET_MS;
 }
 
 export function tehranWeekStart(value = Date.now()) {

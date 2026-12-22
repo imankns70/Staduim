@@ -39,10 +39,15 @@ export function InvitesPage({ app }: { app: WebApp }) {
   return (
     <section>
       <h2>دعوت دوستان</h2>
-      <div className="notice"><UsersRound/>با عضویت تأییدشدهٔ هر دوست ۱۰ امتیاز بگیر. اگر در سه روز متفاوت مسابقه بدهد، ۲۵ امتیاز دیگر می‌گیری.</div>
       <PageStatus pending={pending} error={error}>
         {progress && (
           <>
+            <div className="notice"><UsersRound/>دعوت‌های امتیازدار این ماه
+              {' '}{progress.quota.used.toLocaleString('fa-IR')} از {progress.quota.limit.toLocaleString('fa-IR')}
+            </div>
+            <p>هر عضویت تأییدشده در سهمیه {progress.rewards.membership.toLocaleString('fa-IR')} امتیاز دارد. اگر همان دوست در سه روز متفاوت بازی کند، {progress.rewards.participation.toLocaleString('fa-IR')} امتیاز دیگر می‌گیری، حتی اگر ماه عوض شده باشد.</p>
+            <p>{progress.quota.used >= progress.quota.limit ? 'سهمیه‌ات کامل شده. ' : ''}دعوت‌های بیشتر فقط در آمار ثبت می‌شوند. سهمیه اول هر ماه شمسی به وقت تهران تازه می‌شود.</p>
+            <h3>آمار کل دعوت‌ها</h3>
             <div className="metrics">
               {[[progress.verifiedMembers, 'عضو جدید'], [progress.membersWhoPlayed, 'بازیکن'], [progress.membersWhoPlayedThreeDays, 'سه روز بازی']].map(([value,label]) =>
                 <span key={label}>{label}<b>{value.toLocaleString('fa-IR')}</b></span>)}

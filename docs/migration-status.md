@@ -1,5 +1,7 @@
 # وضعیت مهاجرت Cloudflare
 
+این صفحه گزارش مرحلهٔ اولیهٔ مهاجرت است. رفتار جاری Worker، از جمله تسویهٔ خودکار واقعی، در راهنمای معماری و پیش‌نیازهای انتشار نسخهٔ جاری در راهنمای استقرار آمده‌اند. [معماری جاری](architecture.md) · [راهنمای استقرار](cloudflare-deployment.md)
+
 ## پیاده‌سازی
 
 - Worker بومی، حالت build مستقل Cloudflare، Static Assets، API هم‌مبدأ، Web Crypto برای Telegram Mini App و webhook عضویت اتمیک.

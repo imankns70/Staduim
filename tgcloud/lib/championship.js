@@ -1,11 +1,12 @@
 import { RequestError } from './auth.js';
+import { monthlyPrize, allocatePrize } from './monthlyPrizes.js';
 import { reconcileInviteRewards } from './invites.js';
 import { predictionOnTime, predictionScore } from './predictionResults.js';
 import { reconcileClosedSubmissions } from './scoreLedger.js';
 import { contestResultsVisible } from './contests.js';
 import { DAY, WEEK, tehranWeekStart, tehranSolarMonthStart, tehranSolarMonthEnd } from './tehranTime.js';
 
-export async function championship(db, userId, { period = 'lifetime', start: requested, offset = 0 } = {}, now = Date.now()) {
+export async function championship(db, userId, { period = 'lifetime', start: requested, offset = 0 } = {}, now = Date.now(), prizeReport = false) {
   const week = tehranWeekStart(now);
   const currentStart = period === 'monthly' ? tehranSolarMonthStart(now) : week;
   const lifetime = period === 'lifetime';
@@ -87,5 +88,14 @@ export async function championship(db, userId, { period = 'lifetime', start: req
     return { place: index + 1, rank, alias: row.alias || 'بازیکن', score: row.score, isMine, weekPoints: row.progress, change };
   });
   const previousStart = lifetime ? null : period === 'weekly' ? start - WEEK : tehranSolarMonthStart(start - DAY);
-  return { period, start, end, previousStart, leaderboard: leaderboard.slice(offset, offset + 10), hasMore: totals.length > offset + 10, myRank, myTotal, myScores, myWeek, myChange, gap };
+  // Past standings can still change. Only the settlement report presents past cash awards.
+  const prize = period === 'monthly' && (prizeReport || start === currentStart)
+    ? allocatePrize(await monthlyPrize(db, start), leaderboard) : undefined;
+  if (prizeReport) {
+    const recipients = leaderboard.filter(row => row.prize > 0).map(row => ({
+      userId: totals[row.place - 1].userId, alias: row.alias, rank: row.rank, score: row.score, amount: row.prize,
+    }));
+    return { recipients, unallocated: prize.unallocated };
+  }
+  return { period, start, end, previousStart, prize, leaderboard: leaderboard.slice(offset, offset + 10), hasMore: totals.length > offset + 10, myRank, myTotal, myScores, myWeek, myChange, gap };
 }

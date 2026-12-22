@@ -1,13 +1,16 @@
 import { RequestError, requireId } from './auth.js';
-import { DAY, tehranDayStart, tehranWeekStart } from './tehranTime.js';
+import { DAY, TEHRAN_OFFSET_MS, tehranDayStart, tehranWeekStart } from './tehranTime.js';
+import { predictionOnTime, predictionScore } from './predictionResults.js';
 
 const roundAndMatch = 'prediction_rounds r JOIN prediction_matches m ON m.match_id = r.match_id';
 const databaseClock = `WITH clock AS MATERIALIZED (
   SELECT CAST(FLOOR(EXTRACT(EPOCH FROM clock_timestamp()) * 1000) AS BIGINT) AS current_ms
 )`;
 const closesAt = `LEAST(r.deadline_at, m.scheduled_kickoff_at, COALESCE(m.actual_kickoff_at, r.deadline_at))`;
+// Use the transaction clock for the rolling window, including a submission waiting on a lock.
+const withinWeek = `m.scheduled_kickoff_at < clock.current_ms - ((clock.current_ms + ${TEHRAN_OFFSET_MS}) % ${DAY}) + ${7 * DAY}`;
 const accepting = `r.status = 'published' AND m.fixture_state = 'scheduled' AND NOT m.has_started
-  AND r.published_at <= clock.current_ms AND clock.current_ms < (${closesAt})`;
+  AND r.published_at <= clock.current_ms AND clock.current_ms < (${closesAt}) AND ${withinWeek}`;
 const predictionFields = `p.prediction_id AS receipt, p.home_goals AS "homeGoals",
   p.away_goals AS "awayGoals", p.submitted_at AS "submittedAt"`;
 
@@ -57,27 +60,74 @@ export async function listPredictions(db, userId) {
   };
 }
 
-export async function predictionSchedule(db, userId, { day = tehranDayStart(), region = 'all' }) {
+const identityFields = `o.competition_id AS "leagueId", o.home_id AS "homeId", o.away_id AS "awayId",
+  m.home_team AS "homeTeam", m.away_team AS "awayTeam", m.competition`;
+const identityJoin = 'LEFT JOIN worker_fixture_observations o ON o.match_id = m.match_id';
+
+function favoriteKeys(row, saved) {
+  const team = (id, name) => {
+    const fallback = 'name:' + name.trim().normalize('NFC');
+    return id && !saved.has(fallback) ? 'team:' + id : fallback;
+  };
+  return {
+    leagueKey: row.leagueId ? 'league:' + row.leagueId : 'competition:' + (row.competition || 'football'),
+    homeKey: team(row.homeId, row.homeTeam), awayKey: team(row.awayId, row.awayTeam),
+  };
+}
+
+async function favorites(db, userId) {
+  return (await db.all('SELECT favorite_key FROM prediction_favorites WHERE user_id = :user',
+    { ':user': userId })).map(row => row.favorite_key);
+}
+
+export async function setFavorite(db, userId, { roundId, key, enabled }) {
+  if (typeof enabled !== 'boolean' || typeof key !== 'string') throw new RequestError('INVALID_INPUT', 'Invalid favorite');
+  const row = await db.get(`SELECT ${identityFields} FROM ${roundAndMatch} ${identityJoin}
+    WHERE r.round_id = :round AND r.status <> 'draft'`, { ':round': requireId(roundId) });
+  if (!row || !Object.values(favoriteKeys(row, new Set(await favorites(db, userId)))).includes(key)) {
+    throw new RequestError('INVALID_INPUT', 'Unknown league or team');
+  }
+  await db.run(enabled
+    ? 'INSERT INTO prediction_favorites (user_id, favorite_key) VALUES (:user, :key) ON CONFLICT DO NOTHING'
+    : 'DELETE FROM prediction_favorites WHERE user_id = :user AND favorite_key = :key',
+  { ':user': userId, ':key': key });
+  return { key, enabled };
+}
+
+export async function predictionSchedule(db, userId, { day = tehranDayStart(), region = 'all' }, calendar = false) {
   if (!Number.isSafeInteger(day) || day < 0 || !Number.isFinite(new Date(day).getTime()) ||
       day !== tehranDayStart(day) || !['all', 'iran_football', 'europe_football'].includes(region)) {
     throw new RequestError('INVALID_INPUT', 'Choose a Tehran date and a region');
   }
   const rows = await db.all(`${databaseClock}
-    SELECT r.round_id AS "roundId", m.home_team AS "homeTeam", m.away_team AS "awayTeam",
-      m.region, m.competition, m.scheduled_kickoff_at AS "scheduledKickoffAt", (${closesAt}) AS "closesAt",
+    SELECT r.round_id AS "roundId", ${identityFields}, l.name AS "leagueName", l.logo AS "leagueLogo",
+      l.category AS "leagueCategory", l.country AS "leagueCountry",
+      m.region, m.scheduled_kickoff_at AS "scheduledKickoffAt", (${closesAt}) AS "closesAt",
+      m.home_logo AS "homeLogo", m.away_logo AS "awayLogo",
+      CASE WHEN m.fixture_state = 'in_play' THEN m.live_home_goals ELSE v.home_goals END AS "scoreHome",
+      CASE WHEN m.fixture_state = 'in_play' THEN m.live_away_goals ELSE v.away_goals END AS "scoreAway",
+      CASE WHEN p.prediction_id IS NOT NULL AND v.outcome = 'confirmed'
+        THEN CASE WHEN ${predictionOnTime} THEN ${predictionScore} ELSE 0 END END AS points,
       CASE WHEN m.fixture_state IN ('postponed', 'canceled', 'in_play', 'unconfirmed', 'held') THEN m.fixture_state
         WHEN NOT (${accepting}) THEN 'closed' WHEN p.prediction_id IS NOT NULL THEN 'submitted'
         ELSE 'open' END AS status, ${predictionFields}
     FROM ${roundAndMatch} CROSS JOIN clock
+    ${identityJoin}
+    LEFT JOIN prediction_leagues l ON l.league_id = o.competition_id
     LEFT JOIN predictions p ON p.round_id = r.round_id AND p.user_id = :user
+    LEFT JOIN prediction_results v ON v.round_id = r.round_id AND v.revision = (
+      SELECT MAX(latest.revision) FROM prediction_results latest WHERE latest.round_id = r.round_id
+    )
     WHERE (r.published_at <= clock.current_ms OR (r.published_at IS NULL AND m.provider IS NOT NULL))
       AND r.status IN ('published', 'closed', 'voided')
+      AND (${withinWeek} OR p.prediction_id IS NOT NULL)
       AND m.scheduled_kickoff_at >= :day AND m.scheduled_kickoff_at < :end
       AND (:region = 'all' OR m.region = :region)
     ORDER BY m.scheduled_kickoff_at, r.round_id`,
-  { ':day': day, ':end': day + DAY, ':region': region, ':user': userId });
-  return { day, matches: rows.map(({ receipt, homeGoals, awayGoals, submittedAt, ...round }) => ({
-    ...round, prediction: playerPrediction({ receipt, homeGoals, awayGoals, submittedAt }),
+  { ':day': calendar ? day - DAY : day, ':end': day + (calendar ? 7 : 1) * DAY, ':region': region, ':user': userId });
+  const saved = new Set(await favorites(db, userId));
+  return { day, favorites: [...saved], matches: rows.map(({ receipt, homeGoals, awayGoals, submittedAt, ...round }) => ({
+    ...round, ...favoriteKeys(round, saved), prediction: playerPrediction({ receipt, homeGoals, awayGoals, submittedAt }),
   })) };
 }
 

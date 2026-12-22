@@ -1,9 +1,68 @@
 // SQLite schema retained for local development and offline tests.
 import { integer, table, text, unique, index } from './localSqlite.js';
 
+export const prizeFinals = table('prize_finals', {
+  start: integer('month_start').primaryKey().references('monthly_prizes', 'month_start'),
+  at: integer('finalized_at').notNull(),
+  admin: integer('finalized_by').notNull().references('users', 'user_id'),
+  remaining: integer('unallocated').notNull().check('unallocated >= 0'),
+});
+export const prizeAwards = table('prize_awards', {
+  id: text('award_id').primaryKey(),
+  start: integer('month_start').notNull().references('prize_finals', 'month_start'),
+  user: integer('user_id').notNull().references('users', 'user_id'),
+  alias: text('alias').notNull(),
+  rank: integer('place_rank').notNull(),
+  score: integer('score').notNull(),
+  amount: integer('amount').notNull().check('amount > 0'),
+}, t => ({
+  winner: unique('uq_prize_winner').on(t.user, t.start),
+  month: index('idx_awards_month').on(t.start),
+}));
+export const payoutAccounts = table('payout_accounts', {
+  user: integer('user_id').notNull().references('users', 'user_id'),
+  kind: text('kind', { enum: ['card', 'sheba'] }).notNull(),
+  value: text('encrypted_value').notNull(),
+  nonce: text('nonce').notNull(),
+  lastFour: text('last_four').notNull(),
+}, t => ({ account: unique('uq_payout_account').on(t.user, t.kind) }));
+export const prizePayments = table('prize_payments', {
+  kind: text('destination_kind'),
+  digits: text('destination_last_four'),
+  nonce: text('destination_nonce'),
+  id: text('award_id').primaryKey().references('prize_awards', 'award_id'),
+  code: text('tracking_code').notNull(),
+  at: integer('recorded_at').notNull(),
+  admin: integer('recorded_by').notNull().references('users', 'user_id'),
+});
+
+export const monthlyPrizes = table('monthly_prizes', {
+  monthStart: integer('month_start').primaryKey(),
+  amount: integer('amount').notNull(),
+  winners: integer('winners').notNull().check('(amount = 0 AND winners = 0) OR (winners > 0 AND amount >= winners)'),
+  revision: integer('revision').notNull(),
+  updatedBy: integer('updated_by').notNull().references('users', 'user_id'),
+  updatedAt: integer('updated_at').notNull(),
+});
+
 export const connectionProbes = table('connection_probes', {
   userId: integer('user_id').primaryKey(),
   createdAt: integer('created_at').notNull(),
+});
+
+export const workerBotChats = table('worker_bot_chats', {
+  userId: integer('user_id').primaryKey(),
+  activeSince: integer('active_since'),
+  remindSince: integer('remind_since'),
+  lastUpdate: integer('last_update').notNull(),
+  lastAt: integer('last_at').notNull(),
+});
+export const workerBotDeliveries = table('worker_bot_deliveries', {
+  deliveryKey: text('delivery_key').primaryKey(),
+  userId: integer('user_id').notNull(),
+  claimedAt: integer('claimed_at').notNull(),
+  retryAt: integer('retry_at'),
+  status: text('status', { enum: ['sending','sent','retry','failed'] }).notNull(),
 });
 
 export const users = table('users', {
@@ -120,10 +179,11 @@ export const answers = table('answers', {
 }));
 
 export const scoreLedger = table('score_ledger', {
+  inviteSlot: integer('invite_slot'),
   ledgerId: integer('ledger_id').primaryKey(),
   userId: integer('user_id').notNull(),
   contestId: integer('contest_id'),
-  source: text('source', { enum: ['daily_contest', 'topic_challenge', 'prediction', 'invite'] }).notNull(),
+  source: text('source', { enum: ['daily_contest', 'prediction', 'invite'] }).notNull(),
   eventType: text('event_type').notNull(),
   eventKey: text('event_key'),
   rawScore: integer('raw_score').notNull(),
@@ -138,6 +198,7 @@ export const scoreLedger = table('score_ledger', {
   submissionId: integer('submission_id'),
   createdAt: integer('created_at').notNull(),
 }, (t) => ({
+  inviteSlotIndex: unique('uq_invite_month_slot').on(t.userId, t.periodStart, t.inviteSlot),
   event: unique('uq_score_ledger_event').on(t.eventKey),
   userPeriod: index('idx_score_ledger_user_period').on(t.userId, t.periodStart, t.periodEnd),
   contest: index('idx_score_ledger_contest').on(t.contestId),
@@ -146,54 +207,6 @@ export const scoreLedger = table('score_ledger', {
 }));
 
 export const contestItemVoids = table('contest_item_voids', {
-  itemId: integer('item_id').primaryKey(),
-  adminId: integer('admin_id').notNull(),
-  reason: text('reason').notNull(),
-  voidedAt: integer('voided_at').notNull(),
-});
-
-export const topicChallenges = table('topic_challenges', {
-  challengeId: integer('challenge_id').primaryKey(),
-  challengeDate: integer('challenge_date').notNull(),
-  category: text('category', { enum: ['iran_football', 'europe_football'] }).notNull(),
-  status: text('status', { enum: ['draft', 'published', 'closed'] }).notNull().default('draft'),
-  publishedAt: integer('published_at'),
-  closedAt: integer('closed_at'),
-  createdBy: integer('created_by').notNull(),
-  createdAt: integer('created_at').notNull(),
-  updatedAt: integer('updated_at').notNull(),
-}, (t) => ({
-  dateCategory: unique('uq_topic_challenge_date_category').on(t.challengeDate, t.category),
-}));
-
-export const topicChallengeItems = table('topic_challenge_items', {
-  itemId: integer('item_id').primaryKey(),
-  challengeId: integer('challenge_id').notNull(),
-  questionId: integer('question_id').notNull(),
-  versionId: integer('version_id').notNull(),
-  position: integer('position').notNull(),
-  scoreValue: integer('score_value').notNull(),
-}, (t) => ({
-  position: unique('uq_topic_item_position').on(t.challengeId, t.position),
-  question: unique('uq_topic_item_question').on(t.challengeId, t.questionId),
-}));
-
-export const topicAttempts = table('topic_attempts', {
-  attemptId: integer('attempt_id').primaryKey(),
-  userId: integer('user_id').notNull(),
-  questionId: integer('question_id').notNull(),
-  challengeId: integer('challenge_id').notNull(),
-  itemId: integer('item_id').notNull(),
-  selectedOption: text('selected_option', { enum: ['A', 'B', 'C', 'D'] }),
-  isCorrect: integer('is_correct', { mode: 'boolean' }).notNull().default(false),
-  rawScore: integer('raw_score').notNull().default(0),
-  countedScore: integer('counted_score').notNull().default(0),
-  createdAt: integer('created_at').notNull(),
-}, (t) => ({
-  roundQuestion: unique('uq_topic_attempt_user_challenge_question').on(t.userId, t.challengeId, t.questionId),
-}));
-
-export const topicItemVoids = table('topic_item_voids', {
   itemId: integer('item_id').primaryKey(),
   adminId: integer('admin_id').notNull(),
   reason: text('reason').notNull(),
@@ -218,6 +231,10 @@ export const predictionMatches = table('prediction_matches', {
   providerObservedAt: integer('provider_observed_at'),
   regulationHomeGoals: integer('regulation_home_goals'),
   regulationAwayGoals: integer('regulation_away_goals'),
+  liveHomeGoals: integer('live_home_goals'),
+  liveAwayGoals: integer('live_away_goals'),
+  homeLogo: text('home_logo'),
+  awayLogo: text('away_logo'),
 }, (t) => ({
   fixture: unique('uq_prediction_fixture_key').on(t.fixtureKey),
   providerFixture: unique('uq_prediction_provider_fixture').on(t.provider, t.providerFixtureId),
@@ -250,6 +267,29 @@ export const predictionRounds = table('prediction_rounds', {
     .check('published_at < deadline_at')
     .check("status <> 'published' OR published_at IS NOT NULL"),
 });
+
+// The offline schedule only reads identity columns from the Worker observations.
+export const fixtureIdentities = table('worker_fixture_observations', {
+  matchId: integer('match_id').primaryKey(),
+  competitionId: integer('competition_id').notNull(),
+  homeId: integer('home_id').notNull(),
+  awayId: integer('away_id').notNull(),
+});
+
+export const predictionLeagues = table('prediction_leagues', {
+  leagueId: integer('league_id').primaryKey(),
+  name: text('name').notNull(),
+  category: text('category').notNull(),
+  country: text('country'),
+  logo: text('logo'),
+  region: text('region'),
+  refreshedAt: integer('refreshed_at').notNull(),
+});
+
+export const predictionFavorites = table('prediction_favorites', {
+  userId: integer('user_id').notNull().references('users', 'user_id'),
+  key: text('favorite_key').notNull(),
+}, t => ({ favorite: unique('uq_favorite').on(t.userId, t.key) }));
 
 export const predictions = table('predictions', {
   predictionId: integer('prediction_id').primaryKey(),

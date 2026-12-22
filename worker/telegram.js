@@ -52,6 +52,7 @@ export function telegramBot(token, fetchImpl = fetch) {
     try { payload = await response.json(); } catch { throw new Error('Invalid Telegram response'); }
     if (!response.ok || !payload.ok) {
       const error = new Error('Telegram request failed');
+      error.telegramCode = payload.error_code;
       if (response.status === 429 && payload.error_code === 429) {
         const retry = payload.parameters?.retry_after;
         error.retryAfterMs = Number.isSafeInteger(retry) && retry > 0 ? retry * 1000 : 60000;
@@ -61,6 +62,8 @@ export function telegramBot(token, fetchImpl = fetch) {
     return payload.result;
   }
   return {
+    answerCallbackQuery: input => call('answerCallbackQuery', input),
+    setMyCommands: input => call('setMyCommands', input),
     createChatInviteLink: input => call('createChatInviteLink', input),
     revokeChatInviteLink: input => call('revokeChatInviteLink', input),
     sendMessage: input => call('sendMessage', input),

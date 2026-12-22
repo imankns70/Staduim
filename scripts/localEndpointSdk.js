@@ -1,5 +1,7 @@
 let target;
 
+export const kv = { async get(key) { return key === 'stadium:payout-key' ? process.env.PAYOUT_KEY : null; } };
+
 export const tasks = { async enqueue() {} };
 
 export const db = {

@@ -54,7 +54,7 @@ export async function settlePredictionRound(db, input, now = Date.now(), importe
           actual_kickoff_at, source_url, reason, recorded_at, imported_from, counts_for_week)
         SELECT r.round_id, :revision, :outcome, :home, :away, :actual, :source, :reason, :now, :provider,
           CASE WHEN :outcome = 'confirmed' AND (
-            m.region IS NOT NULL OR :now < r.week_start + :resultWindow OR EXISTS (
+            m.region IS NOT NULL OR m.provider = 'varzesh3' OR :now < r.week_start + :resultWindow OR EXISTS (
               SELECT 1 FROM prediction_results previous WHERE previous.round_id = r.round_id AND previous.counts_for_week = 1
             )
           ) THEN 1 ELSE 0 END
@@ -62,12 +62,13 @@ export async function settlePredictionRound(db, input, now = Date.now(), importe
         WHERE r.round_id = :round AND r.status IN ('published', 'closed')
           AND (r.published_at <= :now OR (r.published_at IS NULL AND m.provider IS NOT NULL))
           AND (CAST(:observed AS BIGINT) IS NULL OR (m.provider = :provider AND m.provider_observed_at = :observed))
+          AND (${imported?.guard?.sql ?? 'TRUE'})
           AND (:outcome = 'voided' OR (CAST(:observed AS BIGINT) IS NOT NULL AND m.fixture_state = 'finished')
             OR (:now >= LEAST(r.deadline_at, COALESCE(CAST(:actual AS BIGINT), m.actual_kickoff_at, r.deadline_at))
               AND :now >= COALESCE(CAST(:actual AS BIGINT), m.actual_kickoff_at, r.scheduled_kickoff_at)))
           AND :revision = 1 + COALESCE((SELECT MAX(v.revision) FROM prediction_results v WHERE v.round_id = r.round_id), 0)
         ON CONFLICT (round_id, revision) DO NOTHING`,
-      bindings: { ...scope, ':outcome': outcome, ':home': homeGoals, ':away': awayGoals,
+      bindings: { ...scope, ...imported?.guard?.bindings, ':outcome': outcome, ':home': homeGoals, ':away': awayGoals,
         ':provider': imported?.provider ?? null, ':observed': imported?.observedAt ?? null,
         ':actual': actualKickoffAt, ':source': source, ':reason': reason, ':now': now, ':resultWindow': WEEK + DAY },
     },

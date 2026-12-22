@@ -30,7 +30,7 @@ export function ResultPage({
             <p className="date">{tehranDate.format(resultData.contest.contestDate)} · {fa.format(resultData.elapsed)} ثانیه</p>
             <div className="total-score">
               <strong>این دور {fa.format(resultData.totalScore)} از {fa.format(resultData.maxScore)} امتیاز</strong>
-              <div>{resultData.added ? `${fa.format(resultData.added)} امتیاز به جدول کل اضافه شد` : 'امتیاز جدول کل تغییری نکرد'}</div>
+              <div>{resultData.added ? `${fa.format(resultData.added)} امتیاز به جدول ماهانه اضافه شد` : 'امتیاز جدول ماهانه تغییری نکرد'}</div>
             </div>
             <div className="stats-grid">
               <strong className="check">{fa.format(correct)} درست</strong>
@@ -40,7 +40,7 @@ export function ResultPage({
             <DailyRecords {...resultData}/>
             <div className="product-actions">
               <button className="primary" onClick={onBack}>دوباره بازی کن</button>
-              <button onClick={onLeaderboard}>جدول کل</button>
+              <button onClick={onLeaderboard}>جدول ماهانه</button>
             </div>
             <details className="results-list"><summary>مرور پاسخ‌ها</summary>
               {resultData.items.map((item) => (

@@ -11,6 +11,25 @@
     "run_worker_first": ["/api/*", "/telegram/webhook", "/healthz", "/readyz"]
   },
   "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
-  "observability": { "enabled": true }
+  "vars": {
+    "VARZESH3_DISCOVERY": "true",
+    "VARZESH3_COMPETITIONS": "{\"2\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"3\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"6\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"24\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"35\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"47\":{\"title\":\"سوپرکاپ ایتالیا\",\"region\":\"europe_football\",\"regulationOnly\":false},\"55\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"369\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"372\":{\"region\":\"europe_football\",\"regulationOnly\":true}}"
+  },
+  "observability": { "enabled": true },
+  "env": {
+    "staging": {
+      "name": "stadium-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "stadium-staging.cafegharardad.ir", "custom_domain": true }],
+      "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
+      "vars": {
+        "MINI_APP_URL": "https://stadium-staging.cafegharardad.ir/",
+        // Verified against the live feed. Super Cup matches may include extra time.
+        "VARZESH3_DISCOVERY": "true",
+        "VARZESH3_COMPETITIONS": "{\"2\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"3\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"6\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"24\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"35\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"47\":{\"title\":\"سوپرکاپ ایتالیا\",\"region\":\"europe_football\",\"regulationOnly\":false},\"55\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"369\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"372\":{\"region\":\"europe_football\",\"regulationOnly\":true}}"
+      }
+    }
+  }
   // For image publication add a "browser": { "binding": "BROWSER" } binding.
 }

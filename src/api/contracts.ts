@@ -1,4 +1,9 @@
+export type AccountKind = 'sheba' | 'card';
+export interface MaskedAccount { kind: AccountKind; lastFour: string }
+export interface WinnerAccount { kind: AccountKind; value: string; version: string }
 export type PlayerAction =
+  | { action: 'save_account'; kind: AccountKind; value: string }
+  | { action: 'remove_account'; kind: AccountKind }
   | { action: 'get_today' }
   | { action: 'daily_quiz' }
   | { action: 'quiz_start'; contestId: number; requestKey: string }
@@ -22,7 +27,33 @@ export interface RankingData {
   myRank: number | null;
   myTotal: number;
 }
+export interface PrizeSettings {
+  start: number;
+  current: number;
+  previous: number;
+  next: number;
+  amount: number;
+  winners: number;
+  revision: number;
+}
+export interface PrizePayment {
+  destinationKind?: AccountKind | null;
+  destinationLastFour?: string | null;
+  trackingCode?: string | null;
+  recordedAt?: number | null;
+}
+export interface PrizeReport {
+  finalizedAt?: number;
+  preview?: string;
+  recipients: (PrizePayment & { userId: number; alias: string; rank: number; score: number; amount: number })[];
+  unallocated: number;
+}
 export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
+  | { action: 'prize_settings' | 'prize_report'; start?: number }
+  | { action: 'finalize_prize'; start: number; preview: string }
+  | { action: 'winner_accounts'; start: number; userId: number }
+  | { action: 'record_payment'; version?: string; start: number; userId: number; trackingCode: string }
+  | { action: 'save_prize'; start: number; amount: number; winners: number; revision: number }
   | { action: 'championship'; period: ChampionshipPeriod; start?: number; offset?: number }
   | { action: 'ranking'; source: LeaderboardSource; period: 'weekly' | 'monthly'; start?: number };
 
@@ -30,6 +61,8 @@ export type AnswerOption = 'A' | 'B' | 'C' | 'D';
 export type FootballCategory = 'iran_football' | 'europe_football';
 export type PredictionRegion = 'all' | FootballCategory;
 export type PredictionAction =
+  | { action: 'calendar' }
+  | { action: 'favorite'; roundId: number; key: string; enabled: boolean }
   | { action: 'list' }
   | { action: 'schedule'; day: number; region: PredictionRegion }
   | { action: 'submit'; roundId: number; homeGoals: number; awayGoals: number }
@@ -84,6 +117,18 @@ export interface PredictionMatch {
 }
 
 export interface ScheduledPrediction extends PredictionMatch {
+  leagueName: string | null;
+  leagueLogo: string | null;
+  leagueCountry: string | null;
+  leagueCategory: string | null;
+  leagueKey: string;
+  homeKey: string;
+  awayKey: string;
+  homeLogo: string | null;
+  awayLogo: string | null;
+  scoreHome: number | null;
+  scoreAway: number | null;
+  points: number | null;
   region: FootballCategory | null;
   status: 'open' | 'submitted' | 'closed' | 'postponed' | 'canceled' | 'in_play' | 'unconfirmed' | 'held';
 }
@@ -103,6 +148,7 @@ export interface InviteReport {
 }
 
 export interface InviteProgress extends InviteReport {
+  quota: { used: number; limit: number };
   configured: boolean;
   rewards: { membership: number; participation: number };
 }
@@ -186,6 +232,7 @@ export interface QuizResult extends ResultData {
 }
 
 export interface LeaderboardEntry {
+  prize?: number;
   weekPoints: number;
   change: number | null;
   place: number;
@@ -203,6 +250,7 @@ export interface LeaderboardData {
 }
 
 export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
+  prize?: { amount: number; winners: number; share: number; cutoff: number | null; mine: number; unallocated: number };
   myWeek: number;
   myChange: number | null;
   gap: number | null;
@@ -215,6 +263,8 @@ export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
 }
 
 export interface ProfileData {
+  accounts: MaskedAccount[];
+  prizes: (PrizePayment & { start: number; rank: number; amount: number })[];
   user: {
     user_id: number;
     username: string | null;
@@ -269,6 +319,14 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CONTEST_OPEN: 'نتیجه پس از پایان مسابقه نمایش داده می‌شود.',
   NO_SUBMISSION: 'ثبت نهایی یافت نشد.',
   ADMIN_REQUIRED: 'دسترسی مدیر لازم است.',
+  ACCOUNT_CHANGED: 'اطلاعات مقصد تغییر کرده است. قبل از ثبت، مقصد واریز را دوباره بررسی کنید.',
+  BANK_UNAVAILABLE: 'اطلاعات بانکی در دسترس نیست. تنظیمات کلید سرور را بررسی کنید.',
+  INVALID_CARD: 'شماره کارت ۱۶ رقمی معتبر وارد کن.',
+  INVALID_SHEBA: 'شماره شبای معتبر شامل IR و ۲۴ رقم وارد کن.',
+  PRIZE_STALE: 'نتیجه تغییر کرده است. گزارش را دوباره بگیر و بررسی کن.',
+  ALREADY_PAID: 'واریز قبلاً با کد دیگری ثبت شده است. گزارش را دوباره بگیر.',
+  INVALID_TRACKING: 'کد پیگیری باید حداکثر ۸۰ نویسه باشد و با عدد یا حرف لاتین شروع شود. فقط اعداد، حروف لاتین و نشانه‌های . / - _ مجازند.',
+  PRIZE_CHANGED: 'تنظیمات جایزه تغییر کرده است. ماه را دوباره بارگذاری کنید.',
   INVALID_INPUT: 'ورودی نامعتبر است. گزینه‌ها و اطلاعات را بررسی کنید.',
   ALREADY_SUBMITTED: 'پاسخ‌های نهایی از قبل ثبت شده‌اند.',
   NOT_FOUND: 'موردی پیدا نشد.',

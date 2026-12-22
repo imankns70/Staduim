@@ -9,9 +9,13 @@ import player from '../tgcloud/lib/application/player.js';
 import predictions from '../tgcloud/lib/application/predictions.js';
 import { adminPredictions } from './adminPredictions.js';
 import { createDatabase } from './database.js';
-import { runScheduled } from './jobs.js';
+import { ensureFixtures, runScheduled } from './jobs.js';
+import { refreshCalendar } from './calendar.js';
+import { predictionPolicies } from './fixtures.js';
+import { tehranDayStart } from '../tgcloud/lib/tehranTime.js';
 import { telegramBot, verifyTelegramUser, webhookAuthenticated } from './telegram.js';
 import { recordUpdate } from './webhook.js';
+import { handleBotCommand } from './bot.js';
 
 const endpoints = new Map(Object.entries({
   adminContest, adminQuestions, adminPredictions, invites, leaderboard, player, predictions,
@@ -63,9 +67,9 @@ async function body(request) {
   }
 }
 
-export function createWorker({ database = createDatabase, bot = telegramBot } = {}) {
+export function createWorker({ database = createDatabase, bot = telegramBot, fetchImpl = fetch } = {}) {
   return {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
       const { pathname } = new URL(request.url);
       try {
         if (pathname === '/healthz' && request.method === 'GET') return json({ ok: true });
@@ -85,7 +89,12 @@ export function createWorker({ database = createDatabase, bot = telegramBot } = 
           if (!Number.isSafeInteger(update.update_id) || update.update_id < 0 ||
               ('chat_member' in update && (!update.chat_member || typeof update.chat_member !== 'object' ||
                 Array.isArray(update.chat_member)))) throw new HttpError(400, 'INVALID_INPUT');
-          await recordUpdate(database(env.DATABASE_URL), channel, update);
+          const db = database(env.DATABASE_URL);
+          if (update.message || update.callback_query) {
+            await handleBotCommand(db, bot(env.TELEGRAM_BOT_TOKEN), env, channel, update);
+          } else {
+            await recordUpdate(db, channel, update);
+          }
           return json({ ok: true });
         }
         if (pathname.startsWith('/api/')) {
@@ -95,7 +104,31 @@ export function createWorker({ database = createDatabase, bot = telegramBot } = 
           const user = await verifyTelegramUser(request.headers.get('X-Telegram-Init-Data'), env.TELEGRAM_BOT_TOKEN);
           if (!user) throw new HttpError(401, 'USER_REQUIRED');
           const input = await body(request);
-          return json(await handler(database(env.DATABASE_URL), input, { initData: { user } }, {
+          const db = database(env.DATABASE_URL);
+          if (handler === predictions && (input.action === 'list' || input.action === 'calendar' ||
+              (input.action === 'schedule' && (input.day === undefined || input.day === tehranDayStart())))) {
+            try { await ensureFixtures(db, env, fetchImpl); }
+            catch { console.error('Fixture refresh failed, serving saved schedule'); }
+          }
+          if (handler === predictions && (input.action === 'calendar' || input.action === 'list' ||
+              (input.action === 'schedule' && input.day > tehranDayStart()))) {
+            try {
+              const work = predictionPolicies(db, env, fetchImpl)
+                .then(policies => refreshCalendar(db, policies, fetchImpl))
+                .catch(() => console.error('Calendar refresh failed, serving saved fixtures'));
+              if (ctx?.waitUntil) {
+                // Leave time for the schedule query even when a league is slow to respond.
+                ctx.waitUntil(work);
+                let timer;
+                try {
+                  await Promise.race([work, new Promise(resolve => { timer = setTimeout(resolve, 3500); })]);
+                } finally { clearTimeout(timer); }
+              } else await work;
+            }
+            catch { console.error('Calendar refresh failed, serving saved fixtures'); }
+          }
+          return json(await handler(db, input, { initData: { user } }, {
+            getPayoutKey: () => env.PAYOUT_KEY,
             bot: bot(env.TELEGRAM_BOT_TOKEN), channelId: referralChannel(env.TELEGRAM_CHANNEL_ID),
           }));
         }
@@ -115,7 +148,7 @@ export function createWorker({ database = createDatabase, bot = telegramBot } = 
       }
     },
     scheduled(event, env, ctx) {
-      ctx.waitUntil(runScheduled(database(env.DATABASE_URL), bot(env.TELEGRAM_BOT_TOKEN), env, event));
+      ctx.waitUntil(runScheduled(database(env.DATABASE_URL), bot(env.TELEGRAM_BOT_TOKEN), env, event, fetchImpl));
     },
   };
 }
