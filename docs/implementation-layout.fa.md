@@ -7,14 +7,15 @@
 | مسیر | مسئولیت جاری |
 |---|---|
 | `src/main.tsx`، `src/App.tsx` و `src/pages/` | راه‌اندازی React، ناوبری و صفحه‌های فارسی مسابقه، پیش‌بینی، دعوت، جدول، پروفایل و مدیریت |
-| `src/api/` و `src/telegram.ts` | قراردادهای TypeScript و انتقال درخواست به Telegram Serverless یا API هم‌مبدأ میزبان مستقل |
+| `src/api/` و `src/telegram.ts` | قراردادهای TypeScript و انتقال درخواست به Telegram Serverless یا API هم‌مبدأ Worker و میزبان مستقل |
 | `tgcloud/lib/dailyQuiz.js` و `dailyQuizAttempts.js` | انتشار دور از بانک، تلاش زمان‌دار، بازیابی پاسخ و نهایی‌سازی |
 | `tgcloud/lib/predictions.js`، `predictionResults.js` و `invites.js` | ثبت و امتیازدهی پیش‌بینی و دعوت |
-| `tgcloud/endpoints/leaderboard.js` | اکشن‌های `weekly`، `championship` و `ranking` |
-| `tgcloud/lib/rankings.js` و `championship.js` | قهرمانی هفتگی و ماهانهٔ شمسی با مجموع سه منبع و مسیر قدیمی رتبه‌بندی |
-| `tgcloud/tasks/publishDailyChampionships.js` و `tgcloud.jsonc` | زمان‌بندی انتشار دو جدول در کانال از Telegram Serverless |
+| `tgcloud/lib/application/leaderboard.js` و `tgcloud/lib/championship.js` | جدول تجمیعی ماهانه، امتیاز کل پروفایل، APIهای سازگاری و عملیات مدیریتی جوایز |
+| `tgcloud/lib/monthlyPrizes.js`، `prizeSettlements.js` و `payoutAccounts.js` | تنظیم جایزه، نهایی‌سازی برندگان، مدیریت مقصد و ثبت رسید واریز |
+| `worker/` و `wrangler.jsonc` | API هم‌مبدأ، وب‌هوک ربات، اعلان‌ها، تقویم و تسویهٔ بازی‌های ورزش۳ و انتشار جدول کل |
+| `tgcloud/tasks/publishDailyChampionships.js` و `tgcloud.jsonc` | مسیر Telegram Serverless برای انتشار متن جدول کل و تصویر اختیاری همان جدول |
 | `server/` و `Dockerfile` | میزبانی مستقل، API، اعتبارسنجی دادهٔ ورود تلگرام، وب‌هوک عضویت و نهایی‌سازی دقیقه‌ای مسابقه |
-| `database/neon/` و `scripts/sqliteSchema.js` | مهاجرت‌های ۰۰۱ تا ۰۰۷ PostgreSQL و شِمای SQLite آزمون و نمونه |
+| `database/neon/` و `scripts/sqliteSchema.js` | مهاجرت‌های ۰۰۱ تا ۰۲۰ PostgreSQL و شِمای SQLite آزمون و نمونه |
 
 ## ۱. نقطهٔ تحویل اولیهٔ فاز یک
 
