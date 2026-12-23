@@ -132,11 +132,14 @@ function stagingPlayer() {
 async function verifyStagingDatabase(runId, userId) {
   const db = createNeonDatabase((url, init) =>
     fetch(url, { ...init, signal: AbortSignal.timeout(8000), redirect: 'error' }), () => process.env.DATABASE_URL);
-  const row = await db.get(`SELECT run_id FROM quiz_runs
-    WHERE run_id = :runId AND user_id = :userId AND current_user <> 'stadium_app'
-      AND EXISTS (SELECT 1 FROM pg_class WHERE oid = 'quiz_runs'::regclass AND pg_has_role(relowner, 'USAGE'))`,
+  const row = await db.get(`SELECT
+    EXISTS (SELECT 1 FROM quiz_runs WHERE run_id = :runId AND user_id = :userId) AS matched,
+    current_user = 'stadium_app' AS app_role,
+    EXISTS (SELECT 1 FROM pg_class WHERE oid = 'quiz_runs'::regclass AND pg_has_role(relowner, 'USAGE')) AS owner_role`,
   { ':runId': runId, ':userId': userId });
-  if (!row) throw new Error('The Neon secret must be an owner connection to the database used by the staging Worker.');
+  if (!row.matched) throw new Error('The Neon secret points to a different database from the staging Worker.');
+  if (row.app_role) throw new Error('The Neon secret uses stadium_app. Select the database owner role in Neon.');
+  if (!row.owner_role) throw new Error('The Neon secret uses a role without ownership access to quiz_runs.');
   console.log('Verified the staging owner connection against the round opened by the previous Worker.');
 }
 
@@ -207,14 +210,14 @@ async function main() {
   const temporary = await mkdtemp(join(tmpdir(), 'stadium-release-'));
   const output = join(temporary, 'wrangler.jsonl');
   try {
+    const round = await startRound(player);
+    await verifyStagingDatabase(round.attempt.runId, userId);
     wrangler(['versions', 'upload', '--keep-vars'], { WRANGLER_OUTPUT_FILE_PATH: output });
     const events = (await readFile(output, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
     const version = events.find(record => record.type === 'version-upload')?.version_id;
     if (!uuid.test(version)) throw new Error('Cannot identify the uploaded Worker version.');
 
     if (activeVersion() !== previous) throw new Error('The active Worker changed during release preparation.');
-    const round = await startRound(player);
-    await verifyStagingDatabase(round.attempt.runId, userId);
     try {
       wrangler(['versions', 'deploy', version + '@100%', '--yes']);
       await waitForRelease(origin, version, round.attempt.deadlineAt - 12_000);
@@ -238,3 +241,4 @@ main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;
 });
+
