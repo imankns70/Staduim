@@ -2,6 +2,7 @@ import { ArrowRight, Moon, Sun, ShieldHalf, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WebApp } from './telegram';
 import { applyTheme } from './theme';
+import { useReleaseUpdate } from './useReleaseUpdate';
 import { hostedApi } from './telegram';
 import { AdminPanel } from './pages/admin/AdminPanel';
 import { ActivityHome, DailyQuizPage } from './pages/DailyQuizPage';
@@ -72,6 +73,8 @@ function ConnectedApp({ app }: { app: WebApp }) {
   const [dailyFailed, setDailyFailed] = useState(false);
   const refreshHome = useCallback(() => setHomeRevision(value => value + 1), []);
   const attempt = daily?.attempt;
+  const canUpdate = (view === 'home' || view === 'result') && !pending && !saving && !submitting && !attempt;
+  const updateAvailable = useReleaseUpdate(canUpdate);
   const round = daily?.categories.find(item => item.contest?.contestId === attempt?.contestId);
   const contestData = round && daily ? {
     contest: round.contest, items: round.items, submission: daily.submission, latestResultContestId: null,
@@ -263,6 +266,11 @@ function ConnectedApp({ app }: { app: WebApp }) {
         </button>}
         <ThemeToggle/>
       </header>}
+
+      {updateAvailable && <div className="notice row">
+        <span>نسخهٔ جدید آماده است.</span>
+        <button type="button" onClick={() => location.reload()}>به‌روزرسانی</button>
+      </div>}
 
       {view === 'home' && <ActivityHome app={app} daily={daily} deadline={localDeadline} {...activities}
         revision={homeRevision} dailyFailed={dailyFailed} onRefresh={refreshHome}

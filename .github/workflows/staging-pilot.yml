@@ -1,0 +1,39 @@
+name: Stadium staging continuity pilot
+
+on:
+  push:
+    branches: [release/staging-pilot]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stadium-release
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/release/staging-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_RELEASE_ID: ${{ github.sha }}
+      - name: Verify a round across a staging release and restore the baseline
+        run: node scripts/releaseWorker.js staging
+        env:
+          VITE_RELEASE_ID: ${{ github.sha }}
+          WRANGLER_SEND_METRICS: 'false'
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_SMOKE_BOT_TOKEN: ${{ secrets.RELEASE_SMOKE_BOT_TOKEN }}
