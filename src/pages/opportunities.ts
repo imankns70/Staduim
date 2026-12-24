@@ -12,3 +12,12 @@ export function opportunities(daily: DailyQuiz, matches: ScheduledPrediction[]) 
   const total = done + Number(playable) + open.length;
   return { playable, completedQuiz, submitted, open, done, total };
 }
+
+
+export function homeOpenMatches(matches: ScheduledPrediction[], limit = 3) {
+  return matches
+    .filter(match => match.status === 'open' && !match.prediction)
+    .slice()
+    .sort((a, b) => a.scheduledKickoffAt - b.scheduledKickoffAt || a.roundId - b.roundId)
+    .slice(0, Math.max(0, limit));
+}
