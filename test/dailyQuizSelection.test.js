@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { questionFamily, questionFamilySql } from '../tgcloud/lib/questionSelection.js';
+import { questionFamily } from '../tgcloud/lib/questionSelection.js';
 import { startDailyQuiz } from '../tgcloud/lib/dailyQuizAttempts.js';
 
 test('question templates are grouped by their actual subject, not wording alone', () => {
