@@ -3,6 +3,8 @@ name: Release Stadium
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       target:
@@ -26,7 +28,7 @@ env:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,6 +47,7 @@ jobs:
           if-no-files-found: error
 
   staging:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -72,7 +75,7 @@ jobs:
 
   production:
     needs: staging
-    if: vars.RELEASE_PRODUCTION_ENABLED == 'true' && (github.event_name == 'push' || inputs.target == 'production')
+    if: vars.RELEASE_PRODUCTION_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && inputs.target == 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
