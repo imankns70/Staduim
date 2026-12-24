@@ -262,11 +262,11 @@ async function main() {
       CLOUDFLARE_API_TOKEN: '', RELEASE_SMOKE_BOT_TOKEN: '',
     });
     if (activeVersion() !== previous) throw new Error('The active Worker changed during release preparation.');
-    const round = player ? await startRound(player) : null;
     try {
-      // Add the candidate to the active deployment at 0%: users remain on the
-      // previous version while Version Overrides can explicitly select the candidate.
+      // Add the candidate at 0% first. The smoke-test round is then opened on
+      // the previous 100% version, giving it a fresh deadline for the cross-version check.
       wrangler(['versions', 'deploy', previous + '@100%', version + '@0%', '--yes']);
+      const round = player ? await startRound(player) : null;
       const overrideDeadline = round
         ? Math.min(Date.now() + 90_000, round.attempt.deadlineAt - 12_000)
         : Date.now() + 90_000;
