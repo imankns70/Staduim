@@ -36,6 +36,19 @@ export const prizePayments = table('prize_payments', {
   admin: integer('recorded_by').notNull().references('users', 'user_id'),
 });
 
+export const channelPosts = table('channel_posts', {
+  channel: integer('channel_id').primaryKey().check('channel_id < 0'),
+  revision: integer('revision').notNull(),
+  banner: text('banner').notNull(),
+  caption: text('caption').notNull(),
+  label: text('label').notNull(),
+  style: text('style', { enum: ['success', 'primary', 'danger'] }).notNull(),
+  bot: text('bot_name').notNull(),
+  status: text('status', { enum: ['draft', 'sending', 'sent', 'pinned'] }).notNull(),
+  message: integer('message_id'),
+  changed: integer('changed_at').notNull(),
+});
+
 export const monthlyPrizes = table('monthly_prizes', {
   monthStart: integer('month_start').primaryKey(),
   amount: integer('amount').notNull(),
@@ -268,12 +281,14 @@ export const predictionRounds = table('prediction_rounds', {
     .check("status <> 'published' OR published_at IS NOT NULL"),
 });
 
-// The offline schedule only reads identity columns from the Worker observations.
+// Offline schedules and evening match selection use these observation fields.
 export const fixtureIdentities = table('worker_fixture_observations', {
   matchId: integer('match_id').primaryKey(),
   competitionId: integer('competition_id').notNull(),
   homeId: integer('home_id').notNull(),
   awayId: integer('away_id').notNull(),
+  issue: text('issue'),
+  missingSince: integer('missing_since'),
 });
 
 export const predictionLeagues = table('prediction_leagues', {
@@ -289,7 +304,7 @@ export const predictionLeagues = table('prediction_leagues', {
 export const predictionFavorites = table('prediction_favorites', {
   userId: integer('user_id').notNull().references('users', 'user_id'),
   key: text('favorite_key').notNull(),
-}, t => ({ favorite: unique('uq_favorite').on(t.userId, t.key) }));
+}, t => ({ favorite: unique('uq_favorite').on(t.userId, t.key), supporters: index('idx_favorite_supporters').on(t.key, t.userId) }));
 
 export const predictions = table('predictions', {
   predictionId: integer('prediction_id').primaryKey(),
@@ -301,6 +316,11 @@ export const predictions = table('predictions', {
 }, (t) => ({
   userRound: unique('uq_prediction_user_round').on(t.userId, t.roundId),
 }));
+
+export const predictionResultViews = table('prediction_result_views', {
+  predictionId: integer('prediction_id').notNull().references('predictions', 'prediction_id'),
+  revision: integer('revision').notNull().check('revision > 0'),
+}, t => ({ viewed: unique('uq_prediction_view').on(t.predictionId, t.revision) }));
 
 export const predictionResults = table('prediction_results', {
   importedFrom: text('imported_from'),
@@ -318,6 +338,23 @@ export const predictionResults = table('prediction_results', {
   countsForWeek: integer('counts_for_week').notNull().check('counts_for_week IN (0, 1)'),
 }, t => ({ roundRevision: unique('uq_prediction_result_revision').on(t.roundId, t.revision) }));
 
+export const eveningChannelPublications = table('evening_channel_publications', {
+  tehranDay: integer('tehran_day').primaryKey(),
+  roundId: integer('round_id').notNull().references('prediction_rounds', 'round_id'),
+  status: text('status', { enum: ['pending', 'sending', 'sent'] }).notNull(),
+  snapshot: text('snapshot').notNull(),
+  retryAt: integer('retry_at'),
+  sentAt: integer('sent_at'),
+  telegramMessageId: integer('telegram_message_id'),
+});
+
+export const channelDigestSettings = table('channel_digest_settings', {
+  channelId: integer('channel_id').primaryKey().check('channel_id < 0'),
+  revision: integer('revision').notNull(),
+  minute: integer('target_minute').notNull().check('target_minute BETWEEN 0 AND 59'),
+  options: text('options').notNull(),
+});
+
 export const dailyChannelPublications = table('daily_channel_publications', {
   tehranDay: integer('tehran_day').primaryKey(),
   targetMinute: integer('target_minute').notNull(),
@@ -326,5 +363,7 @@ export const dailyChannelPublications = table('daily_channel_publications', {
   sentAt: integer('sent_at'),
   snapshot: text('snapshot'),
   albumStatus: text('album_status', { enum: ['pending', 'sending', 'sent'] }).notNull().default('pending'),
+  telegramMessageId: integer('telegram_message_id'),
+  retryAt: integer('retry_at'),
   albumSentAt: integer('album_sent_at'),
 });

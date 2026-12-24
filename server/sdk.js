@@ -31,11 +31,18 @@ async function callBot(method, input) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
   });
   const result = await response.json();
-  if (!response.ok || !result.ok) throw new Error(`Telegram Bot API ${method} failed (HTTP ${response.status})`);
+  if (!response.ok || !result.ok) {
+    const error = new Error(`Telegram Bot API ${method} failed (HTTP ${response.status})`);
+    error.telegramCode = result.error_code;
+    throw error;
+  }
   return result.result;
 }
 
 export const api = {
+  getMe: () => callBot('getMe', {}),
+  sendPhoto: input => callBot('sendPhoto', input),
+  pinChatMessage: input => callBot('pinChatMessage', input),
   createChatInviteLink: input => callBot('createChatInviteLink', input),
   revokeChatInviteLink: input => callBot('revokeChatInviteLink', input),
   setWebhook: input => callBot('setWebhook', input),

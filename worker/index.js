@@ -30,9 +30,10 @@ class HttpError extends Error {
   }
 }
 
-function json(data, status = 200) {
+function json(data, status = 200, version) {
   return Response.json(data ?? null, { status, headers: {
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+    ...(version && { 'X-Stadium-Worker-Version': version }),
   } });
 }
 
@@ -72,11 +73,16 @@ export function createWorker({ database = createDatabase, bot = telegramBot, fet
     async fetch(request, env, ctx) {
       const { pathname } = new URL(request.url);
       try {
-        if (pathname === '/healthz' && request.method === 'GET') return json({ ok: true });
+        if (pathname === '/healthz' && request.method === 'GET') return json({ ok: true }, 200, env.WORKER_VERSION?.id);
         if (pathname === '/readyz' && request.method === 'GET') {
           try {
-            await database(env.DATABASE_URL).get('SELECT 1 FROM worker_job_leases LIMIT 1');
-            return json({ ok: true });
+            await database(env.DATABASE_URL).get(`SELECT
+              EXISTS (SELECT 1 FROM worker_job_leases) AS jobs,
+              EXISTS (SELECT 1 FROM prediction_result_views) AS result_views,
+              EXISTS (SELECT 1 FROM channel_posts) AS posts,
+              EXISTS (SELECT 1 FROM channel_digest_settings) AS digest_settings,
+              EXISTS (SELECT 1 FROM evening_channel_publications) AS evening_posts`);
+            return json({ ok: true }, 200, env.WORKER_VERSION?.id);
           } catch { return json({ ok: false }, 503); }
         }
         if (pathname === '/telegram/webhook' && request.method === 'POST') {
@@ -130,7 +136,7 @@ export function createWorker({ database = createDatabase, bot = telegramBot, fet
           return json(await handler(db, input, { initData: { user } }, {
             getPayoutKey: () => env.PAYOUT_KEY,
             bot: bot(env.TELEGRAM_BOT_TOKEN), channelId: referralChannel(env.TELEGRAM_CHANNEL_ID),
-          }));
+          }), 200, env.WORKER_VERSION?.id);
         }
         if (['/healthz', '/readyz', '/telegram/webhook'].includes(pathname)) {
           throw new HttpError(405, 'METHOD_NOT_ALLOWED');

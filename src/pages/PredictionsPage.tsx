@@ -1,10 +1,12 @@
-import { CalendarDays, Plus, Minus, Search, Star } from 'lucide-react';
+import { CalendarDays, Plus, Minus, Search, Star, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import { category, compareCategories, FavoriteStar, includesQuery, isFavorite, LeagueGroups, LeagueLogo, leagueName } from '../components/LeagueGroups';
+import { outcomes, selectedOutcome } from './gameplay';
 import { MatchTeams, TeamLogo } from '../components/MatchTeams';
 import { useEffect, useState } from 'react';
 import type { PredictionRegion, PredictionReview, ScheduledPrediction } from '../api/contracts';
 import { api } from '../api/stadium';
 import { PageStatus } from '../components/PageStatus';
+import { PredictionHistory, useUnread } from './PredictionHistory';
 import { tehranDate } from '../telegram';
 import type { WebApp } from '../telegram';
 
@@ -30,20 +32,23 @@ const reasons = { exact: 'پیش‌بینی دقیق', outcome: 'پیش‌بین
   incorrect: 'پیش‌بینی اشتباه', late: 'ثبت پس از شروع واقعی', voided: 'دور باطل شده است' };
 const emptyDraft = { home: '', away: '' };
 
-export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: number; roundId: number } }) {
-  const [date, setDate] = useState(() => tehranDay.format(target?.day ?? Date.now()));
+export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: number; roundId: number } | 'unread' }) {
+  const [history, setHistory] = useState<'all' | 'unread' | null>(target === 'unread' ? 'unread' : null);
+  const [date, setDate] = useState(() => tehranDay.format(typeof target === 'object' ? target.day : Date.now()));
   const [region, setRegion] = useState<PredictionRegion>('all');
   const [calendar, setCalendar] = useState<ScheduledPrediction[]>([]);
   const [today, setToday] = useState(() => Date.parse(tehranDay.format(Date.now()) + 'T00:00:00+03:30'));
   const [now, setNow] = useState(Date.now);
   const [unplayed, setUnplayed] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [byLeague, setByLeague] = useState(false);
   const [query, setQuery] = useState('');
   const [country, setCountry] = useState('');
   const [favorites, setFavorites] = useState(new Set<string>());
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [roundId, setRoundId] = useState<number | null>(target?.roundId ?? null);
+  const [roundId, setRoundId] = useState<number | null>(typeof target === 'object' ? target.roundId : null);
+  const unread = useUnread(app, history || roundId !== null ? null : 0);
   const [drafts, setDrafts] = useState<Record<number, typeof emptyDraft>>({});
   const [review, setReview] = useState<PredictionReview | null>(null);
   const [pending, setPending] = useState(true);
@@ -78,12 +83,13 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
   } };
   const days = Array.from({ length: 8 }, (_, i) => today + (i - 1) * dayMs);
   const draft = roundId === null ? emptyDraft : drafts[roundId] ?? emptyDraft;
+  const outcome = selectedOutcome(draft);
   const changeGoals = (key: keyof typeof emptyDraft, value: string) => {
     if (match) setDrafts({ ...drafts, [match.roundId]: { ...draft, [key]: value } });
   };
   useEffect(() => {
     let active = true;
-    if (busy || saving) return;
+    if (busy || saving || history) return;
     let loading = false;
     const load = async (initial = false) => {
       if (loading || (!initial && document.hidden)) return;
@@ -115,7 +121,7 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
-  }, [app, archive, revision, busy, saving, today]);
+  }, [app, archive, revision, busy, saving, today, history]);
 
   useEffect(() => {
     const next = Math.min(today + dayMs, ...calendar.filter(row => row.status === 'open' && row.closesAt > now)
@@ -136,8 +142,18 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
     return () => { active = false; };
   }, [app, match]);
 
+  useEffect(() => { window.scrollTo(0, 0); }, [roundId, history]);
+
+  const receipt = review?.prediction?.receipt;
+  const resultRevision = review?.result?.revision;
+  useEffect(() => {
+    if (!receipt || !resultRevision || !match || match.prediction?.receipt !== receipt || document.hidden) return;
+    void api.predictions.markViewed(app, [{ receipt, revision: resultRevision }])
+      .catch(() => { /* Keep the result in the unread list if saving fails. */ });
+  }, [app, receipt, resultRevision, match?.prediction?.receipt]);
+
   const place = async () => {
-    if (!match || !draft.home || !draft.away) return;
+    if (!match || busy || !draft.home || !draft.away) return;
     const home = Number(draft.home);
     const away = Number(draft.away);
     if (![home, away].every(value => Number.isSafeInteger(value) && value >= 0)) {
@@ -186,7 +202,7 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
     <section>
       <div className="row">
         <h2>پیش‌بینی بازی‌ها</h2>
-        {!match && !byLeague && <label className="calendar archive-picker"><CalendarDays size={17}/>تاریخ
+        {!history && !match && !byLeague && <label className="calendar archive-picker"><CalendarDays size={17}/>تاریخ
           <input aria-label="روز بازی" type="date" disabled={busy} value={date} max={tehranDay.format(today + 6 * dayMs)}
             onChange={event => {
               if (!event.target.value) return;
@@ -194,11 +210,17 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
             }} />
         </label>}
       </div>
-      {match?.status === 'open' && <p className="notice">گل‌های دو تیم را در وقت قانونی حدس بزن. نتیجهٔ دقیق ۳۰ امتیاز دارد. اگر فقط برنده یا مساوی را درست بگویی، ۱۰ امتیاز می‌گیری.</p>}
+      {!match && <div className="league-tabs">
+        <button aria-pressed={!history} onClick={() => setHistory(null)}>بازی‌ها</button>
+        <button aria-pressed={!!history} onClick={() => setHistory(history ?? 'all')}>پیش‌بینی‌های من
+          {!history && !!unread?.total && <span className="result-count">{number.format(unread.total)}</span>}
+        </button>
+      </div>}
+      {history ? <PredictionHistory app={app} initial={history}/> : <>
       {!match && (
         <>
           <div className="league-tabs">
-            {['بر اساس تاریخ', 'بر اساس لیگ'].map((label, index) =>
+            {['تقویم', 'لیگ‌ها'].map((label, index) =>
               <button key={label} aria-pressed={byLeague === Boolean(index)} onClick={() => {
                 if (archive !== null) setDate(tehranDay.format(today));
                 setByLeague(Boolean(index)); setNotice(''); setCountry('');
@@ -209,9 +231,13 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
               onClick={() => { setDate(tehranDay.format(day)); setRoundId(null); setNotice(''); setError(''); }}>
               <strong>{['دیروز', 'امروز', 'فردا'][i] ?? weekday.format(day)}</strong>
               <span>{shortDate.format(day)}</span>
-              <span>{pending || archive !== null ? '—' : number.format(forDay(day).length) + ' بازی'}</span>
             </button>)}
           </div>}
+          <button className="filter-switch" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            <SlidersHorizontal size={17}/> جست‌وجو و فیلتر
+            {(country || query || unplayed || favoritesOnly || region !== 'all') && <small>فعال</small>}
+          </button>
+          <div hidden={!filtersOpen}>
           <div className="league-search">
             <label><Search size={17}/><input type="search" aria-label="جست‌وجوی تیم، لیگ یا کشور" placeholder="تیم، لیگ یا کشور"
               value={query} onChange={e => { setQuery(e.target.value); setNotice(''); }}/></label>
@@ -231,18 +257,19 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
               onClick={() => { setFavoritesOnly(!favoritesOnly); setNotice(''); }}><Star size={16} fill={favoritesOnly ? 'currentColor' : 'none'}/></button>
             <button aria-pressed={unplayed} onClick={() => { setUnplayed(!unplayed); setNotice(''); }}>پیش‌بینی‌نشده</button>
           </div>
+          </div>
         </>
       )}
       <PageStatus pending={pending} error={error}>
         {notice && <p role="status">{notice}</p>}
         {!match ? (
           <>
-            <p className="date">{byLeague ? '۷ روز پیش رو' : tehranDate.format(dateEpoch)} · {number.format(matches.length)} بازی · به وقت تهران</p>
+            <p className="date">{byLeague ? 'هفتهٔ پیش رو' : tehranDate.format(dateEpoch)} · به وقت تهران</p>
             <LeagueGroups key={byLeague ? 'week' : date} matches={matches} byLeague={byLeague}
               controls={controls} expand={!!query || !!country} renderMatch={row => (
                 <button key={row.roundId} type="button" data-state={row.status} onClick={() => { setRoundId(row.roundId); setNotice(''); setError(''); }}>
                   <small className="row">{byLeague ? weekday.format(row.scheduledKickoffAt) + ' · ' + shortDate.format(row.scheduledKickoffAt) :
-                    row.competition?.split(' - ')[1] || shortDate.format(row.scheduledKickoffAt)}
+                    row.competition?.split(' - ')[1] || ''}
                     {isFavorite(row, favorites) && <Star size={14} fill="currentColor"/>}<b>{time.format(row.scheduledKickoffAt)}</b></small>
                   <MatchTeams match={row}>
                     {row.scoreHome != null && row.scoreAway != null ? score(row.scoreHome, row.scoreAway)
@@ -250,8 +277,8 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
                   </MatchTeams>
                   <span className="row"><b>{row.status === 'open' ? 'ثبت پیش‌بینی' :
                     row.status === 'closed' && row.scoreHome != null ? 'پایان‌یافته' : statusLabels[row.status]}</b>
-                    {row.status === 'open' && <small>{countdown(row.closesAt - now)}</small>}
-                    {row.prediction && <small>پیش‌بینی شما {score(row.prediction.homeGoals, row.prediction.awayGoals)}</small>}
+                    {row.status === 'open' && row.closesAt - now < 3_600_000 && <small>{countdown(row.closesAt - now)}</small>}
+                    {row.prediction && row.scoreHome != null && <small>پیش‌بینی شما {score(row.prediction.homeGoals, row.prediction.awayGoals)}</small>}
                     {row.points != null && <b>{number.format(row.points)} امتیاز</b>}
                   </span>
                 </button>
@@ -259,7 +286,7 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
             {!matches.length && !error && !notice && <>
               <p>{favoritesOnly && !favorites.size ? 'با ستارهٔ کنار لیگ یا نام تیم در صفحهٔ بازی، آن را به علاقه‌مندی‌ها اضافه کن.' :
                 'با این انتخاب‌ها بازی‌ای پیدا نشد.'}</p>
-              <button type="button" disabled={busy} onClick={() => void next()}>یافتن بازی بعدی در همهٔ مناطق</button>
+              <button type="button" aria-busy={busy} disabled={busy} onClick={() => void next()}>یافتن بازی بعدی در همهٔ مناطق</button>
             </>}
           </>
         ) : (
@@ -274,13 +301,16 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
                   <FavoriteStar controls={controls} round={match.roundId} id={key} name={name}/>
                 </span>)}
             </div>}
-            <p className="date">{shortDate.format(match.scheduledKickoffAt)} · {time.format(match.scheduledKickoffAt)} · {statusLabels[match.status]}</p>
+            <p className="date">{shortDate.format(match.scheduledKickoffAt)} · {time.format(match.scheduledKickoffAt)} · {match.status === 'open' ? countdown(match.closesAt - now) : statusLabels[match.status]}</p>
             {match.status === 'in_play' && match.scoreHome != null && match.scoreAway != null &&
               <p role="status">نتیجهٔ زنده {score(match.scoreHome, match.scoreAway)}</p>}
-            {match.prediction && <p role="status">پیش‌بینی شما {number.format(match.prediction.homeGoals)} – {number.format(match.prediction.awayGoals)}
-              {' · رسید '}{number.format(match.prediction.receipt)}</p>}
+            {match.prediction && <div className="receipt" role="status">
+              <CheckCircle2/>پیش‌بینی تو {score(match.prediction.homeGoals, match.prediction.awayGoals)}
+              <details><summary>رسید</summary>{number.format(match.prediction.receipt)}</details>
+            </div>}
             {match.status === 'open' && (
-              <form className="admin-form" onSubmit={event => { event.preventDefault(); void place(); }}>
+              <form className="admin-form predict-form" onSubmit={event => { event.preventDefault(); void place(); }}>
+                <h3>حدست برای وقت قانونی چیه؟</h3>
                 <div className="goals">
                   {([['home', match.homeTeam], ['away', match.awayTeam]] as const).map(([key, team]) => (
                     <div key={key}>
@@ -299,8 +329,22 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
                     </div>
                   ))}
                 </div>
-                <small>بعد از ثبت، پیش‌بینی قابل تغییر نیست.</small>
-                <button className="primary" type="submit" disabled={busy}>ثبت پیش‌بینی</button>
+                <div className="quick-scores">
+                  {outcomes.map(choice =>
+                    <button type="button" key={choice.label} disabled={busy}
+                      aria-pressed={outcome === choice}
+                      onClick={() => {
+                        if (outcome === choice) return;
+                        setDrafts({ ...drafts, [match.roundId]: { home: choice.home, away: choice.away } });
+                      }}>
+                      {choice.label}
+                    </button>)}
+                </div>
+                <small>گل‌ها رو تنظیم کن. بعد از ثبت، نتیجه قابل تغییر نیست.</small>
+                <button className="primary play" type="submit" aria-busy={busy} disabled={busy || !draft.home || !draft.away}>{busy ? 'در حال ثبت…' : 'ثبت پیش‌بینی'}</button>
+                <details><summary>چطور امتیاز می‌گیرم؟</summary>
+                  <p>نتیجهٔ دقیق ۳۰ امتیاز داره. اگر فقط برنده یا مساوی رو درست بگی، ۱۰ امتیاز می‌گیری.</p>
+                </details>
               </form>
             )}
             {match.status === 'closed' && (
@@ -313,16 +357,17 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
                   {review.points !== null && <p>امتیاز {number.format(review.points)} · {review.pointsReason && reasons[review.pointsReason]}</p>}
                   {review.result?.source && <p><a href={review.result.source} target="_blank" rel="noreferrer">منبع نتیجه</a></p>}
                 </>
-              ) : !error && <p role="status">در حال بارگیری نتیجه…</p>
+              ) : !error && <p className="inline-loading" role="status">در حال بارگیری نتیجه…</p>
             )}
             <div className="product-actions">
               <button type="button" disabled={busy} onClick={() => { setRoundId(null); setError(''); }}>بازگشت به فهرست</button>
-              {match.prediction && <button type="button" disabled={busy} onClick={() => void next()}>پیش‌بینی بازی بعدی</button>}
+              {match.prediction && <button type="button" aria-busy={busy} disabled={busy} onClick={() => void next()}>پیش‌بینی بازی بعدی</button>}
             </div>
           </>
         )}
         {error && <button type="button" disabled={busy} onClick={() => { setError(''); refresh(value => value + 1); }}>تلاش دوباره</button>}
       </PageStatus>
+      </>}
     </section>
   );
 }

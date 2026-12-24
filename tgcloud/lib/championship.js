@@ -20,32 +20,7 @@ export async function championship(db, userId, { period = 'lifetime', start: req
   await reconcileClosedSubmissions(db, start, end, now);
   await reconcileInviteRewards(db, start, end, now);
   const totals = await db.all(
-    `WITH activity AS (
-       SELECT sl.user_id, 'daily_contest' AS source, sl.raw_score AS points, c.contest_date AS earned
-       FROM score_ledger sl JOIN daily_contests c ON c.contest_id = sl.contest_id
-       JOIN final_submissions s ON s.submission_id = sl.submission_id
-       WHERE sl.source = 'daily_contest' AND sl.voided = 0 AND s.is_void = 0
-         AND c.contest_date >= :start AND c.contest_date < :end
-         AND NOT EXISTS (SELECT 1 FROM quiz_runs imported WHERE imported.user_id = s.user_id
-           AND imported.request_key = 'legacy:' || s.contest_id)
-         AND ${contestResultsVisible}
-       UNION ALL
-       SELECT user_id, 'daily_contest', MAX(score), contest_date
-       FROM quiz_runs WHERE finished_at <= :now AND contest_date >= :start AND contest_date < :end
-       GROUP BY user_id, contest_date
-       UNION ALL
-       SELECT p.user_id, 'prediction', ${predictionScore}, m.scheduled_kickoff_at
-       FROM predictions p JOIN prediction_rounds r ON r.round_id = p.round_id
-       JOIN prediction_matches m ON m.match_id = r.match_id
-       JOIN prediction_results v ON v.round_id = r.round_id AND v.revision = (
-         SELECT MAX(newer.revision) FROM prediction_results newer WHERE newer.round_id = r.round_id
-       )
-       WHERE v.outcome = 'confirmed' AND v.recorded_at <= :now AND ${predictionOnTime}
-         AND m.scheduled_kickoff_at >= :start AND m.scheduled_kickoff_at < :end
-       UNION ALL
-       SELECT user_id, 'invite', raw_score, effective_at FROM score_ledger
-       WHERE source = 'invite' AND voided = 0 AND effective_at >= :start AND effective_at < :end AND effective_at <= :now
-     )
+    `${championshipActivity}
      SELECT a.user_id AS "userId", u.display_name AS alias,
        SUM(CASE WHEN a.source = 'daily_contest' THEN a.points ELSE 0 END) AS daily,
        SUM(CASE WHEN a.source = 'prediction' THEN a.points ELSE 0 END) AS prediction,
@@ -99,3 +74,31 @@ export async function championship(db, userId, { period = 'lifetime', start: req
   }
   return { period, start, end, previousStart, prize, leaderboard: leaderboard.slice(offset, offset + 10), hasMore: totals.length > offset + 10, myRank, myTotal, myScores, myWeek, myChange, gap };
 }
+
+// Channel summaries and player standings must count the same events.
+export const championshipActivity = `WITH activity AS (
+       SELECT sl.user_id, 'daily_contest' AS source, sl.raw_score AS points, c.contest_date AS earned
+       FROM score_ledger sl JOIN daily_contests c ON c.contest_id = sl.contest_id
+       JOIN final_submissions s ON s.submission_id = sl.submission_id
+       WHERE sl.source = 'daily_contest' AND sl.voided = 0 AND s.is_void = 0
+         AND c.contest_date >= :start AND c.contest_date < :end
+         AND NOT EXISTS (SELECT 1 FROM quiz_runs imported WHERE imported.user_id = s.user_id
+           AND imported.request_key = 'legacy:' || s.contest_id)
+         AND ${contestResultsVisible}
+       UNION ALL
+       SELECT user_id, 'daily_contest', MAX(score), contest_date
+       FROM quiz_runs WHERE finished_at <= :now AND contest_date >= :start AND contest_date < :end
+       GROUP BY user_id, contest_date
+       UNION ALL
+       SELECT p.user_id, 'prediction', ${predictionScore}, m.scheduled_kickoff_at
+       FROM predictions p JOIN prediction_rounds r ON r.round_id = p.round_id
+       JOIN prediction_matches m ON m.match_id = r.match_id
+       JOIN prediction_results v ON v.round_id = r.round_id AND v.revision = (
+         SELECT MAX(newer.revision) FROM prediction_results newer WHERE newer.round_id = r.round_id
+       )
+       WHERE v.outcome = 'confirmed' AND v.recorded_at <= :now AND ${predictionOnTime}
+         AND m.scheduled_kickoff_at >= :start AND m.scheduled_kickoff_at < :end
+       UNION ALL
+       SELECT user_id, 'invite', raw_score, effective_at FROM score_ledger
+       WHERE source = 'invite' AND voided = 0 AND effective_at >= :start AND effective_at < :end AND effective_at <= :now
+     )`;

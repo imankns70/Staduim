@@ -28,7 +28,6 @@ export function PayoutAccounts({ app, accounts, onChange }: {
   }
 
   return <div className="admin-form payout-settings">
-    <h3>حساب دریافت جایزه</h3>
     <p>شبا، کارت یا هر دو را به نام خودت ثبت کن. مدیر برای واریز جایزهٔ قطعی می‌تواند شمارهٔ کامل را ببیند.</p>
     {(['sheba', 'card'] as const).map(kind => {
       const saved = accounts.find(account => account.kind === kind);
@@ -55,7 +54,7 @@ export function PayoutAccounts({ app, accounts, onChange }: {
                 placeholder={kind === 'sheba' ? 'IR…' : '•••• •••• •••• ••••'} />
             </label>}
           <div className="product-actions">
-            <button disabled={busy} className="primary">{edit.remove ? 'تأیید حذف' : 'ذخیره'}</button>
+            <button aria-busy={busy} disabled={busy} className="primary">{edit.remove ? 'تأیید حذف' : 'ذخیره'}</button>
             <button type="button" disabled={busy} onClick={() => { setEdit(undefined); setMessage(''); }}>انصراف</button>
           </div>
         </form>}

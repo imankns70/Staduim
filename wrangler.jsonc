@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "stadium",
+  "rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
   "main": "./worker/index.js",
+  "version_metadata": { "binding": "WORKER_VERSION" },
   "compatibility_date": "2026-12-19",
   "compatibility_flags": ["fetch_redirect_error"],
   "assets": {
@@ -10,8 +12,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/telegram/webhook", "/healthz", "/readyz"]
   },
+  "browser": { "binding": "BROWSER" },
   "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
   "vars": {
+    "LEADERBOARD_IMAGE": "true",
     "VARZESH3_DISCOVERY": "true",
     "VARZESH3_COMPETITIONS": "{\"2\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"3\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"6\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"24\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"35\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"47\":{\"title\":\"سوپرکاپ ایتالیا\",\"region\":\"europe_football\",\"regulationOnly\":false},\"55\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"369\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"372\":{\"region\":\"europe_football\",\"regulationOnly\":true}}"
   },
@@ -19,11 +23,14 @@
   "env": {
     "staging": {
       "name": "stadium-staging",
+      "version_metadata": { "binding": "WORKER_VERSION" },
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "stadium-staging.cafegharardad.ir", "custom_domain": true }],
+      "browser": { "binding": "BROWSER" },
       "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
       "vars": {
+        "LEADERBOARD_IMAGE": "true",
         "MINI_APP_URL": "https://stadium-staging.cafegharardad.ir/",
         // Verified against the live feed. Super Cup matches may include extra time.
         "VARZESH3_DISCOVERY": "true",
@@ -31,5 +38,5 @@
       }
     }
   }
-  // For image publication add a "browser": { "binding": "BROWSER" } binding.
+
 }

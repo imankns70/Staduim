@@ -1,6 +1,8 @@
 import { useRef } from 'react';
-import { ArrowRight, ArrowLeft, Timer } from 'lucide-react';
-import type { ContestData, ContestItem } from '../api/contracts';
+import { ArrowRight, ArrowLeft, Timer, Star, X, Check, Circle, Flag } from 'lucide-react';
+import type { AnswerOption, ContestData } from '../api/contracts';
+import { nextQuestion } from './gameplay';
+import { Ball } from '../components/GameArt';
 import { PageStatus } from '../components/PageStatus';
 
 interface ContestPageProps {
@@ -8,7 +10,7 @@ interface ContestPageProps {
   pending: boolean;
   error: string;
   submitting: boolean;
-  saving: boolean;
+  savingOption: AnswerOption | null;
   remaining: number;
   onLeave: () => void;
   onRefresh: () => void;
@@ -24,7 +26,7 @@ export function ContestPage({
   pending,
   error,
   submitting,
-  saving,
+  savingOption,
   remaining,
   onLeave,
   onRefresh,
@@ -47,7 +49,10 @@ export function ContestPage({
   const fa = new Intl.NumberFormat('fa-IR');
   const currentQuestion = contestData?.items[localIndex];
   const time = new Intl.NumberFormat('fa-IR', { minimumIntegerDigits: 2, useGrouping: false });
+  const saving = savingOption !== null;
   const canEdit = remaining > 0 && !saving && !submitting;
+  const items = contestData?.items ?? [];
+  const { complete, next } = nextQuestion(items, selectedAnswers, localIndex);
 
   return (
     <PageStatus pending={pending} error={error}>
@@ -56,56 +61,59 @@ export function ContestPage({
           <>
             <div className="row quiz-top">
               <button className="icon" aria-label="بازگشت به خانه" disabled={saving || submitting} onClick={onLeave}><ArrowRight/></button>
-              <strong>سؤال {fa.format(localIndex + 1)} از {fa.format(contestData.items.length)}</strong>
+              <strong>مسابقهٔ روزانه</strong>
               <span className={remaining <= 30 ? 'urgent' : ''} role="timer" aria-label="زمان باقی‌مانده">
                 <Timer size={18}/><bdi dir="ltr">{time.format(Math.floor(remaining / 60))}:{time.format(remaining % 60)}</bdi>
               </span>
             </div>
+            <div className="clock-track"><div style={{ width: `${Math.min(100, remaining / 90 * 100)}%` }}/></div>
             <div className="question-nav">
-              {contestData.items.map((item, idx) => (
-                <button key={item.itemId} aria-current={idx === localIndex ? 'step' : undefined}
-                  aria-label={`سؤال ${fa.format(idx + 1)}${selectedAnswers[item.itemId] ? '، پاسخ داده شده' : ''}`}
-                  className={selectedAnswers[item.itemId] ? 'answered' : ''}
-                  onClick={() => onNavigate(idx)}>{fa.format(idx + 1)}</button>
-              ))}
+              {items.map((item, idx) => {
+                const answered = !!selectedAnswers[item.itemId];
+                return <button key={item.itemId} aria-current={idx === localIndex ? 'step' : undefined}
+                  aria-label={`سؤال ${fa.format(idx + 1)}، ${answered ? item.isCorrect ? 'درست' : 'اشتباه' : 'بی‌پاسخ'}`}
+                  className={answered ? item.isCorrect ? 'won' : 'missed' : ''} disabled={saving || submitting}
+                  onClick={() => onNavigate(idx)}>
+                  {answered ? item.isCorrect ? <Star fill="currentColor"/> : <X/> :
+                    idx === localIndex ? <Ball/> : <Star/>}
+                </button>;
+              })}
             </div>
             {currentQuestion && (
               <div className="question-card">
-                <span className="difficulty-badge">
-                  {getDifficultyLabel(currentQuestion.difficulty)} — {fa.format(currentQuestion.scoreValue)} امتیاز
-                </span>
-                <h3 aria-live="polite">{currentQuestion.questionText}</h3>
+                <span className="difficulty-badge">{getDifficultyLabel(currentQuestion.difficulty)}</span>
+                <h3 key={currentQuestion.itemId} aria-live="polite">{currentQuestion.questionText}</h3>
                 <div className="options">
-                  {(['A', 'B', 'C', 'D'] as const).map((opt, index) => (
+                  {(['A', 'B', 'C', 'D'] as const).map(opt => (
                     <button
-                      key={opt}
+                      key={opt} aria-busy={savingOption === opt}
                       className={`option ${currentQuestion.correctOption === opt ? 'correct-answer' : selectedAnswers[currentQuestion.itemId] === opt ? 'wrong-answer' : ''}`}
                       aria-pressed={selectedAnswers[currentQuestion.itemId] === opt}
-                      disabled={!canEdit || !!currentQuestion.correctOption}
+                      disabled={!canEdit || !!selectedAnswers[currentQuestion.itemId]}
                       onClick={() => onAnswerSelect(currentQuestion.itemId, opt)}
                     >
-                      <span className="option-letter">{fa.format(index + 1)}</span>
-                      <span>{currentQuestion[`option${opt}` as keyof ContestItem] as string}</span>
+                      <span className="choice-mark">{savingOption === opt ? <span className="spinner"/> : currentQuestion.correctOption === opt ? <Check/> :
+                        selectedAnswers[currentQuestion.itemId] === opt ? <X/> : <Circle size={18}/>}</span>
+                      <span>{currentQuestion[`option${opt}`]}</span>
                     </button>
                   ))}
                 </div>
                 {currentQuestion.correctOption && <div className={currentQuestion.isCorrect ? 'notice feedback' : 'error feedback'} role="status">
-                  <strong>{currentQuestion.isCorrect ? `درست بود! ${fa.format(currentQuestion.scoreValue)} امتیاز` :
-                    `اشتباه بود. پاسخ درست گزینهٔ ${fa.format('ABCD'.indexOf(currentQuestion.correctOption) + 1)} بود`}</strong>
+                  <strong>{currentQuestion.isCorrect ? <><Star size={20} fill="currentColor"/> گل زدی! یک ستاره گرفتی</> :
+                    <>جواب درست {currentQuestion[`option${currentQuestion.correctOption}`]} بود.</>}</strong>
                   {currentQuestion.explanation && <div>{currentQuestion.explanation}</div>}
                 </div>}
                 <div className="navigation">
-                  <button onClick={() => onNavigate(localIndex - 1)} disabled={localIndex === 0}>قبلی</button>
-                  {localIndex < contestData.items.length - 1 &&
-                    <button className="primary" onClick={() => onNavigate(localIndex + 1)}>بعدی <ArrowLeft size={18}/></button>}
-                  <button className={localIndex === contestData.items.length - 1 ? 'primary' : 'finish'}
-                    onClick={() => contestData.items.every(item => selectedAnswers[item.itemId]) ? onSubmit() : confirm.current?.showModal()} disabled={!canEdit}>
-                    {submitting ? 'در حال ثبت…' : saving ? 'ذخیره…' : 'ثبت نهایی'}
+                  {next !== undefined && <button className="primary" disabled={!canEdit} onClick={() => onNavigate(next)}>
+                    {currentQuestion.correctOption ? 'سؤال بعدی' : 'فعلاً رد می‌کنم'} <ArrowLeft size={18}/></button>}
+                  <button className={next === undefined ? 'primary' : 'finish'}
+                    aria-busy={submitting} onClick={() => complete ? onSubmit() : confirm.current?.showModal()} disabled={!canEdit}>
+                    {!submitting && <Flag size={17}/>}{submitting ? 'در حال ثبت…' : 'پایان بازی'}
                   </button>
                 </div>
                 <dialog ref={confirm} aria-labelledby="final-title">
                   <h3 id="final-title">ثبت نهایی پاسخ‌ها؟</h3>
-                  <p>{fa.format(contestData.items.filter(item => selectedAnswers[item.itemId]).length)} از {fa.format(contestData.items.length)} سؤال را پاسخ دادی. سؤال‌های بی‌پاسخ امتیازی ندارند.</p>
+                  <p>هنوز سؤال بی‌پاسخ داری. اگر بازی رو تموم کنی، برای اون‌ها ستاره نمی‌گیری.</p>
                   <form method="dialog" className="product-actions">
                     <button>بازگشت</button>
                     <button className="primary" onClick={onSubmit} disabled={!canEdit}>ثبت پاسخ‌ها</button>

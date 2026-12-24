@@ -21,13 +21,9 @@
     "seed": "node scripts/seed.js",
     "neon:migrate": "node scripts/neonAdmin.js",
     "neon:app-role": "node scripts/neonAppRole.js",
-    "neon:configure-telegram": "node scripts/configureTelegramNeon.js",
-    "tgcloud": "tgcloud",
     "deploy": "npm run build && wrangler deploy",
-    "build:tgcloud": "npm run typecheck && vite build",
     "worker:dev": "npm run build && wrangler dev --local --test-scheduled",
-    "worker:webhook": "node scripts/workerWebhook.js",
-    "deploy:tgcloud": "npm run build:tgcloud && npm run tgcloud -- push"
+    "worker:webhook": "node scripts/workerWebhook.js"
   },
   "dependencies": {
     "@expo-google-fonts/vazirmatn": "0.4.1",

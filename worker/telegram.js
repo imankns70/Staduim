@@ -67,8 +67,12 @@ export function telegramBot(token, fetchImpl = fetch) {
     createChatInviteLink: input => call('createChatInviteLink', input),
     revokeChatInviteLink: input => call('revokeChatInviteLink', input),
     sendMessage: input => call('sendMessage', input),
-    sendPhoto(chatId, photo, caption) {
+    pinChatMessage: input => call('pinChatMessage', input),
+    sendPhoto(input) {
+      if (typeof input.photo === 'string') return call('sendPhoto', input);
+      const { chat_id: chatId, photo, caption, reply_markup: markup } = input;
       const data = new FormData();
+      if (markup) data.set('reply_markup', JSON.stringify(markup));
       data.set('chat_id', String(chatId));
       data.set('photo', photo, 'stadium.png');
       data.set('caption', caption);

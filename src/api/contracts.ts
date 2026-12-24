@@ -12,7 +12,7 @@ export type PlayerAction =
   | { action: 'submit'; contestId: number; answers: Record<number, 'A' | 'B' | 'C' | 'D'> }
   | { action: 'get_result'; contestId: number }
   | { action: 'set_alias'; alias: string }
-  | { action: 'profile' };
+  | { action: 'profile'; summary?: boolean };
 
 export type ChampionshipPeriod = 'weekly' | 'monthly' | 'lifetime';
 export type LeaderboardSource = 'daily_contest' | 'prediction';
@@ -61,13 +61,43 @@ export type AnswerOption = 'A' | 'B' | 'C' | 'D';
 export type FootballCategory = 'iran_football' | 'europe_football';
 export type PredictionRegion = 'all' | FootballCategory;
 export type PredictionAction =
+  | { action: 'history'; filter: HistoryFilter; page: number }
+  | { action: 'unread' }
+  | { action: 'mark_viewed'; results: ViewedResult[] }
   | { action: 'calendar' }
   | { action: 'favorite'; roundId: number; key: string; enabled: boolean }
   | { action: 'list' }
   | { action: 'schedule'; day: number; region: PredictionRegion }
   | { action: 'submit'; roundId: number; homeGoals: number; awayGoals: number }
   | { action: 'review'; roundId: number };
-export type InviteAction = { action: 'get_link' | 'get_progress' | 'report' };
+export interface DigestSettings {
+  channelId: number;
+  revision: number;
+  minute: number;
+  enabled: boolean;
+  evening: boolean;
+  photo: boolean;
+  weekly: boolean;
+  finals: boolean;
+  predictions: boolean;
+  quiz: boolean;
+}
+export interface DigestPreview { poster: string | null; caption: string; text: string }
+export interface ChannelPost {
+  channelId: number;
+  revision: number;
+  status: 'draft' | 'sending' | 'sent' | 'pinned';
+  messageId: number | null;
+  caption: string;
+  banner: string;
+  label: string;
+  style: 'success' | 'primary' | 'danger';
+}
+export type InviteAction = { action: 'get_link' | 'get_progress' | 'report' | 'channel_settings' | 'digest_settings' }
+  | { action: 'preview_evening'; channelId: number; revision: number }
+  | ({ action: 'save_digest' | 'preview_digest' } & DigestSettings)
+  | ({ action: 'save_channel' } & ChannelPost)
+  | { action: 'publish_channel'; channelId: number; revision: number };
 export type AdminQuestionsAction =
   | { action: 'create'; category: 'iran_football' | 'europe_football'; difficulty: 'easy' | 'medium' | 'hard' }
   | { action: 'update'; questionId: number; versionId: number; status: 'approved' | 'rejected' }
@@ -96,7 +126,7 @@ export type AdminPredictionAction = { action: 'publishable' | 'recent_shadow' }
   | { action: 'publish_fixture'; matchId: number }
   | { action: 'settle'; result: ManualPredictionResult };
 
-export type ServerlessAction = AdminPredictionAction | PlayerAction | LeaderboardAction | PredictionAction | InviteAction
+export type ApiAction = AdminPredictionAction | PlayerAction | LeaderboardAction | PredictionAction | InviteAction
   | AdminQuestionsAction | AdminContestAction | Record<string, never>;
 
 export interface PredictionReceipt {
@@ -133,10 +163,26 @@ export interface ScheduledPrediction extends PredictionMatch {
   status: 'open' | 'submitted' | 'closed' | 'postponed' | 'canceled' | 'in_play' | 'unconfirmed' | 'held';
 }
 
+export type HistoryFilter = 'all' | 'pending' | 'finished' | 'unread';
+export type ViewedResult = { receipt: number; revision: number };
+export type UnreadSummary = { total: number; points: number; exact: number; correctOutcome: number; incorrect: number };
+export interface HistoryMatch extends Pick<ScheduledPrediction, 'homeTeam' | 'awayTeam' | 'homeLogo' | 'awayLogo' |
+  'scheduledKickoffAt' | 'competition' | 'scoreHome' | 'scoreAway' | 'points'> {
+  receipt: number;
+  homeGoals: number;
+  awayGoals: number;
+  status: PredictionReview['status'];
+  fixtureState: string;
+  revision: number | null;
+  unread: number;
+  late: number;
+  reason: string | null;
+}
+
 export interface PredictionReview {
   status: 'confirmed' | 'voided' | 'pending';
   prediction: PredictionReceipt | null;
-  result: { homeGoals: number | null; awayGoals: number | null; source: string | null; reason: string | null } | null;
+  result: { revision: number; homeGoals: number | null; awayGoals: number | null; source: string | null; reason: string | null } | null;
   points: number | null;
   pointsReason: 'exact' | 'outcome' | 'incorrect' | 'late' | 'voided' | null;
 }
@@ -263,6 +309,7 @@ export interface ChampionshipData extends Omit<LeaderboardData, 'myScores'> {
 }
 
 export interface ProfileData {
+  yesterday?: { day: number; best: number | null; games: number; exact: number; points: number };
   accounts: MaskedAccount[];
   prizes: (PrizePayment & { start: number; rank: number; amount: number })[];
   user: {
@@ -314,6 +361,10 @@ export interface ContestItemAdmin {
 }
 
 export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  CHANNEL_MISSING: 'شناسه کانال را در تنظیمات سرور مشخص کنید.',
+  APP_MISSING: 'ابتدا Main Mini App ربات را در BotFather فعال کنید.',
+  CHANNEL_CHANGED: 'وضعیت پست تغییر کرده یا ارسال هنوز در جریان است. دوباره بارگذاری کنید.',
+  CHANNEL_REJECTED: 'تلگرام ارسال را نپذیرفت. لینک مستقیم تصویر و مجوز ارسال ربات را بررسی کنید.',
   CONTEST_CLOSED: 'مسابقه بسته شده است.',
   ITEM_VOIDED: 'این سؤال باطل شده است.',
   CONTEST_OPEN: 'نتیجه پس از پایان مسابقه نمایش داده می‌شود.',

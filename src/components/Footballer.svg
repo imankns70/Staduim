@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="skin" x1="0" y1=".65" x2="1" y2=".38">
+      <stop stop-color="#613338"/><stop offset=".54" stop-color="#bc6448"/>
+      <stop offset=".9" stop-color="#f2a369"/><stop offset="1" stop-color="#ffce8b"/>
+    </linearGradient>
+    <linearGradient id="shirt" x2=".95" y2=".3">
+      <stop stop-color="#04a4ac"/><stop offset=".27" stop-color="#15506e"/>
+      <stop offset=".66" stop-color="#0e233e"/><stop offset="1" stop-color="#07152a"/>
+    </linearGradient>
+    <linearGradient id="sleeve" x2=".75" y2=".5">
+      <stop stop-color="#76ffeb"/><stop offset=".3" stop-color="#188c9d"/><stop offset="1" stop-color="#09233d"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1=".9" x2=".9" y2=".1">
+      <stop stop-color="#057483"/><stop offset=".53" stop-color="#15cbb8"/><stop offset="1" stop-color="#9dffdf"/>
+    </linearGradient>
+    <radialGradient id="leather" cx=".28" cy=".2" r=".88">
+      <stop stop-color="white"/><stop offset=".45" stop-color="#e7f2f6"/>
+      <stop offset=".81" stop-color="#89a2b7"/><stop offset="1" stop-color="#38516b"/>
+    </radialGradient>
+    <clipPath id="edge"><circle cx="75" cy="218" r="57"/></clipPath>
+  </defs>
+
+  <!-- Far arm and the diagonal panels of the kit -->
+  <path fill="url(#skin)" d="M183 187l34-5 6 33-1 16q10 20 9 43l-1 26h-43z"/>
+  <path fill="#482735" d="M191 202l21-1 7 28-10-9 11 31-4 49h-30z"/>
+  <path fill="url(#shirt)" d="M87 95L45 112Q19 122 13 154L6 192l40 17 10 91h138l-3-54 6-37 3-10 23-5-13-56q-4-16-20-23l-45-18z"/>
+  <path fill="#173855" d="M140 112l45 2 14 29-8 22-11-24-9-5zm40 78 13-27 4 22-5 34-4-17-26 8z"/>
+  <path fill="url(#mint)" d="M64 196l127-74 8 10-11 20-122 71z"/>
+  <path fill="#091e35" d="M104 196l73-48-24 23 32-16-25 23-40 24z"/>
+  <path fill="#20677a" d="M111 229l75-46-55 44 43-12-52 31 57-17-61 30 39-9-31 16 67 19v15H99z"/>
+  <path fill="#061326" d="M117 268l67-25-40 21 41-6-21 11 30 22v9h-94z"/>
+  <path fill="url(#sleeve)" d="M83 112q-39-5-53 17L15 152 6 192l47 14 28-44-11-30z"/>
+  <path fill="#102741" d="M72 127l-5 22-17 11 20-6-9 20 26-15-10-16z"/>
+  <path d="M15 158l10-25 12-13 51-21m-58 47 7-14 8-7 32-12" fill="none" stroke="#90ffee" stroke-width="3"/>
+  <path fill="#0b162c" d="M13 163l44 16-7 28-44-16zm184 16 22-5 5 21-25 5z"/>
+  <path fill="url(#mint)" d="M8 181l45 14-2 8-45-15zm191 7 23-5 1 7-23 5z"/>
+  <path fill="#91ffed" d="M177 111l20 9 9 11 9 36-9-18-5-15z"/>
+  <path fill="#f3faff" d="M155 161l12-5 12 1-1 14-6 9-5 3-9-5z"/>
+  <path fill="#0b2032" d="M157 162l10-4 10 1-1 10-14 9-3-3z"/>
+  <path fill="#0cbfa9" d="M161 175l11-14-2 6 6-3-11 12 2-6z"/>
+
+  <!-- Neck and ribbed collar -->
+  <path fill="url(#skin)" d="M92 68l47 11 4 20 13 11-7 24-57-17-14-15 12-9z"/>
+  <path fill="#542a32" d="M91 76l50 10 3 14-20-4 20 23-37-22-21 4z"/>
+  <path fill="#10283f" d="M81 93l16 16 47 20 5-15-6-15 13 6 4 12-12 26-54-22-22-21z"/>
+  <path d="M76 97l22 18 48 20 8-19-6-14" fill="none" stroke="#47edcf" stroke-width="5"/>
+
+  <!-- Profile in warm key light with a cool rim -->
+  <path fill="url(#skin)" d="M69 52L91 21l50-6 15 13 6 19-1 8 10 13-2 4-6 2 2 6-3 3 1 4-3 3-1 9-6 5-16-1-26-12-13-16-10-2z"/>
+  <path fill="#934537" d="M96 48l19-9 12 11 14 4 9 9-14-1-11 7 12 13-4 10-24-14z"/>
+  <path fill="#d8794a" d="M121 35l23-7 6 12-19 3 15 6-18 2-6 9-13-9z"/>
+  <path fill="#ffb675" d="M131 63l12-3 10 5-6 8-17 3 7-4z"/>
+  <path fill="#faa771" d="M130 28l24-4 5 18-21-3z"/>
+  <path fill="#ffe2a0" d="M151 28l5-1 6 20-4-3zm9 27 11 13-4 2-9-10z"/>
+  <path fill="#6c342f" d="M153 64l4-13 3 11 6 7 5-1-2 4-9 3-8-4 6 1z"/>
+  <path fill="#311e27" d="M151 70l6-1 4 3-6 1z"/>
+  <path fill="#1c1c29" d="M127 49l10-5 16 1 4 4-6 2-12-3z"/>
+  <path fill="#70362d" d="M132 51l10-3 11 4-11 8z"/>
+  <path fill="#ffebce" d="M137 54l15-2-2 5-7 1z"/>
+  <path fill="#101321" d="M134 54l14-3 6 1-2 2h-1l-1 4-4-1-1-3z"/>
+  <path fill="#ffcf96" d="M142 60l9-2-4 3z"/>
+  <path fill="#141728" d="M104 49l9-1 5 15 17 14 11-1 7-3 11 4-1 3-11-1-6 5 8 2 6-2 3 2-1 6-3 9-7 4-14-1-28-15-10-19z"/>
+  <path fill="#312331" d="M112 66l21 14-9-3 15 15-13-6 10 11-18-11z"/>
+  <path fill="#bb6150" d="M147 82l8-2 10 1-4 3-9 1z"/>
+  <path fill="#ffbc85" d="M151 84l11-1-2 2z"/>
+  <path fill="#eb925b" d="M93 51q-12-7-10 5l7 15 10 1 3-9z"/>
+  <path fill="#80362f" d="M87 55l3-2 7 4 2 9-4-7-4 1 3 7-4-5z"/>
+  <path fill="#091326" d="M83 79L72 63 67 44l4-15-4-4 13-7-5-3 23-7 13-7-2 5 33-5-4 4 16-1 9 6-5 1 7 6-5 9-10 5-25-2-8 9-10 2-1 21-5-1-8-11-8-2-4 7 8 18z"/>
+  <path fill="#18324a" d="M73 40l6-15 23-11 21-3-33 13 21-4-14 9 24-4-14 10-14 1 11 5-7 7-12-6-11 6z"/>
+  <path fill="#31718a" d="M73 34l9-12 30-13-19 12 2 2-9 1zm55-22 20-6-5 5-32 6z"/>
+  <path fill="#67e6e2" d="M86 81L71 65l-6-21 6-17 17-11-14 15-4 16 6 15 11 13-1 16-9 7 5-9z"/>
+
+  <!-- Match ball tucked into the crook of the near arm -->
+  <path fill="url(#skin)" d="M11 193l43 13-10 65-19 16-18-8-4-12 2-48z"/>
+  <path fill="#522939" d="M21 199l17 8-8 60-18-11-6 6 14-15z"/>
+  <g clip-path="url(#edge)">
+    <circle cx="75" cy="218" r="57" fill="url(#leather)"/>
+    <path d="M68 196l7-21 23-6 16 14-2 21-19 8M75 175l-20-10M51 203l-21-8-8 16 3 22 17 3 13-13M42 236l13 17 26 1 14-18-8-20M55 253l-5 13m31-12 7 20m7-38 21-4 17-19m-17 19-5 32m1-60 19 9" fill="none" stroke="#60788c" stroke-width="1.25"/>
+    <path fill="#0b1c32" d="M69 190l24 17-9 23-27-1-9-25zM75 175l-22-9 22-9 24 6-1 6zM30 195l-9-1-8 35 12 4-3-22zM112 204l2-21 10-2 12 29-6 5zM42 236l13 17-5 13-23-23zM95 236l21-4-1 21-19 18-15-17z"/>
+    <path fill="#2198a9" d="M55 204l14-10 17 11-17-6zm42 35 16-4-14 10-10 7z"/>
+    <path fill="none" d="M29 189q24-34 61-25" stroke="#fff" stroke-width="3"/>
+  </g>
+  <!-- Forearm and fingers -->
+  <path fill="url(#skin)" d="M5 256q11-10 28-1l43 20 23-3 8-12 8-10 6-14q6-3 6 3l-2 10 10-6q6-5 7 2l-5 7q9-4 7 3l-5 8q5 1 0 8l-10 10-17 7-12 12H20L5 281Z"/>
+  <path fill="#64323a" d="M5 262l8 13 51 18 22-3 26-8 15-3 12-11-2 6-8 7-17 7-12 12H20L5 281Z"/>
+  <path fill="#fdaf74" d="M14 252l13 1 48 21 19-1-18 5-32-7zM99 273l15-21 7-16 4 2-4 13-10 7z"/>
+  <path fill="none" stroke="#743835" stroke-width="2" d="M125 249l-8 9m20-6-14 12m16-1-11 10"/>
+  <path fill="#c6e7ea" d="M78 273l18-3 7 29-19 3z"/>
+  <path fill="#628496" d="M82 287l18-5 4 18H84z"/>
+</svg>

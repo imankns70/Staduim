@@ -12,7 +12,8 @@ const endpoints = new Map(await Promise.all(endpointNames.map(async name => [nam
 ])));
 const { default: recordMembership } = await import('../tgcloud/handlers/chat_member.js');
 const { default: expireQuizzes } = await import('../tgcloud/tasks/finalizeDailyQuiz.js');
-const mime = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const mime = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const dist = new URL('../dist/', import.meta.url);
 
 class HttpError extends Error {
@@ -95,12 +96,12 @@ export function createStadiumServer({
       }
       if (request.method === 'GET' || request.method === 'HEAD') {
         const isIndex = path === '/' || path === '/index.html';
-        const asset = /^\/assets\/[\w.-]+(\.[a-z]+)$/.exec(path ?? '');
-        const contentType = isIndex ? 'text/html' : mime[asset?.[1]];
+        const asset = /^\/assets\/[\w.-]+(\.[a-z][a-z0-9]*)$/.exec(path ?? '');
+        const contentType = isIndex ? 'text/html' : path === '/stadium-mini-app-cover.png' ? 'image/png' : mime[asset?.[1]];
         if (contentType) {
           const file = await readFile(new URL(isIndex ? 'index.html' : path.slice(1), dist));
           response.writeHead(200, { 'Content-Type': `${contentType}${/^(text\/|image\/svg)/.test(contentType) ? '; charset=utf-8' : ''}`,
-            'Content-Length': file.length, 'Cache-Control': isIndex ? 'no-cache' : 'public, max-age=31536000, immutable' });
+            'Content-Length': file.length, 'Cache-Control': asset ? 'public, max-age=31536000, immutable' : 'no-cache' });
           return response.end(request.method === 'HEAD' ? undefined : file);
         }
       }

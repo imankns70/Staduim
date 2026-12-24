@@ -6,10 +6,10 @@ const roundAndMatch = 'prediction_rounds r JOIN prediction_matches m ON m.match_
 const databaseClock = `WITH clock AS MATERIALIZED (
   SELECT CAST(FLOOR(EXTRACT(EPOCH FROM clock_timestamp()) * 1000) AS BIGINT) AS current_ms
 )`;
-const closesAt = `LEAST(r.deadline_at, m.scheduled_kickoff_at, COALESCE(m.actual_kickoff_at, r.deadline_at))`;
+export const closesAt = `LEAST(r.deadline_at, m.scheduled_kickoff_at, COALESCE(m.actual_kickoff_at, r.deadline_at))`;
 // Use the transaction clock for the rolling window, including a submission waiting on a lock.
 const withinWeek = `m.scheduled_kickoff_at < clock.current_ms - ((clock.current_ms + ${TEHRAN_OFFSET_MS}) % ${DAY}) + ${7 * DAY}`;
-const accepting = `r.status = 'published' AND m.fixture_state = 'scheduled' AND NOT m.has_started
+export const accepting = `r.status = 'published' AND m.fixture_state = 'scheduled' AND NOT m.has_started
   AND r.published_at <= clock.current_ms AND clock.current_ms < (${closesAt}) AND ${withinWeek}`;
 const predictionFields = `p.prediction_id AS receipt, p.home_goals AS "homeGoals",
   p.away_goals AS "awayGoals", p.submitted_at AS "submittedAt"`;

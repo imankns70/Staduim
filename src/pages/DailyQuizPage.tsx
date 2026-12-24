@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronLeft, CheckCircle2, Timer, Trophy, Crosshair, Globe2, Flag, Zap, UsersRound, CircleHelp } from 'lucide-react';
+import { ChevronLeft, CircleHelp, Play, Timer, CheckCircle2, Crosshair } from 'lucide-react';
+import { Cup, Jersey, Footballer, Stars } from '../components/GameArt';
 import { DailyRecords } from '../components/DailyRecords';
+import { NewResults } from './PredictionHistory';
 import { MatchTeams } from '../components/MatchTeams';
 import { LeagueLogo, leagueName } from '../components/LeagueGroups';
+import { dailyStars } from './gameplay';
 import { opportunities } from './opportunities';
 import type { ChampionshipData, ScheduledPrediction } from '../api/contracts';
 import type { WebApp } from '../telegram';
 import { api } from '../api/stadium';
 import { PageStatus } from '../components/PageStatus';
 import type { DailyQuiz, FootballCategory } from '../api/contracts';
-import { tehranDate, tehranTime } from '../telegram';
+const kickoff = new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', weekday: 'long', hour: '2-digit', minute: '2-digit' });
 
 const fa = new Intl.NumberFormat('fa-IR');
 
 export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onInvites, onScores, onLeaderboard,
-  onMatch, revision, dailyFailed, onRefresh }: {
+  onMatch, onResults, revision, dailyFailed, onRefresh }: {
+  onResults: () => void;
   onMatch: (day: number, roundId: number) => void;
   revision: number; dailyFailed: boolean; onRefresh: () => void;
   onInvites: () => void; onScores: () => void;
@@ -79,78 +83,62 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
     setUpcoming(undefined);
     if (matches && !todayOpen && day != null) {
       void api.predictions.calendar(app).then(data => {
-        if (active) setUpcoming(data.matches.find(row => row.status === 'open' && row.scheduledKickoffAt >= day));
+        if (active) setUpcoming(data.matches.find(row => row.status === 'open' && !row.prediction && row.scheduledKickoffAt >= day));
       }).catch(() => { /* Keep today's opportunities available offline. */ });
     }
     return () => { active = false; };
   }, [app, matches, todayOpen, day]);
   const next = todayOpen ?? upcoming;
-  const complete = !!stats?.submitted && !next;
-  const showMatch = daily && next;
+  const full = daily?.dailyScore === 100;
+  const active = !!daily?.attempt;
+  const canPlay = active || daily?.categories.some(row => row.questionCount && row.contest?.status === 'published');
+  const label = active ? running ? 'ادامه بازی' : 'بررسی نتیجه' :
+    full ? 'بازی تمرینی' : stats?.completedQuiz ? 'دوباره بازی کن' : 'شروع بازی';
   return (
     <div className="dashboard">
-      <button className="weekly" onClick={onLeaderboard}>
-        <Trophy size={21}/>جدول ماهانه
-        <span><b>{ranking ? fa.format(ranking.myTotal) : '—'}</b> امتیاز</span>
-        <span>رتبهٔ <b>{ranking?.myRank != null ? fa.format(ranking.myRank) : '—'}</b></span>
-        <ChevronLeft size={18}/>
-        {!!ranking?.prize?.amount && <small className="prize-line">
-          {fa.format(ranking.prize.amount)} تومان جایزه نقدی برای {fa.format(ranking.prize.winners)} جایگاه اول
-        </small>}
-        {ranking && <small className="week-growth">این هفته {fa.format(ranking.myWeek)} امتیاز
-          {ranking.gap != null && ` · ${fa.format(ranking.gap)} امتیاز تا رتبهٔ بالاتر`}</small>}
-      </button>
-      <div className="today">
-        <div className="row"><h2>فرصت‌های امروز</h2>
-          <button className="link" onClick={onScores}><CircleHelp size={17}/>راهنمای امتیازها</button>
-        </div>
-        <div aria-live="polite">
-          {dailyFailed || failed ? <button className="link" onClick={onRefresh}>دریافت فرصت‌ها ناموفق بود · تلاش دوباره</button>
-            : !stats || !matches ? <small>در حال دریافت فرصت‌ها…</small>
-            : stats.total === 0 ? <small>فعلاً بازی تازه‌ای برای امروز نیست.</small>
-            : <>
-              <progress aria-label="پیشرفت امروز" value={stats.done} max={stats.total}/>
-              <div className="row">
-                <strong>{fa.format(stats.done)} از {fa.format(stats.total)} انجام شد</strong>
-                {todayOpen ? <button className="link schedule-link" onClick={onPredictions}>
-                  {fa.format(stats.open.length)} پیش‌بینی · تا {fa.format(stats.open.length * 30)} امتیاز <ChevronLeft size={15}/>
-                </button> : <small>{stats.done === stats.total ? 'بازی مجدد آزاد است' :
-                  stats.open.length ? `${fa.format(stats.open.length)} پیش‌بینی باز` : 'یک مسابقهٔ روزانه'}</small>}
-              </div>
-            </>}
+      <div className="row lobby-title">
+        <h2>زمین بازی</h2>
+        <button className="link" onClick={onScores}><CircleHelp size={17}/> چطور امتیاز بگیرم؟</button>
+      </div>
+      <div className="arena">
+        <Footballer/>
+        <div>
+          <h2>مسابقهٔ روزانه</h2>
+          <Stars count={dailyStars(daily?.dailyScore ?? 0)}/>
+          <p>{active ? running ? `${fa.format(seconds)} ثانیه مانده` : 'وقت بازی تمام شد' :
+            !stats ? 'رکورد امروز' : !canPlay ? 'هنوز سؤالی آماده نیست' :
+            full ? 'رکورد کامل روز' : stats.completedQuiz ? 'رکورد امروزت رو بشکن' : 'دانش فوتبالت رو محک بزن'}</p>
+          <button className="play primary" onClick={onDaily}><Play size={19} fill="currentColor"/>
+            {stats && !canPlay ? 'وضعیت بازی' : label}
+          </button>
         </div>
       </div>
-      {stats?.playable && <section className="hero">
-        <span className="tag"><Zap size={15} fill="currentColor"/>{daily?.attempt ? running ? 'در حال بازی' : 'پایان زمان' : 'بازی نامحدود · ۹۰ ثانیه'}</span>
-        <h2>مسابقهٔ روزانه</h2>
-        <p>{daily?.attempt ? `${fa.format(seconds)} ثانیه مانده` : 'هر پاسخ درست ۲۰ امتیاز'}</p>
-        <button className="primary" onClick={onDaily}>
-          {daily?.attempt ? running ? 'ادامهٔ مسابقه' : 'بررسی وضعیت' : 'انتخاب دسته'} <ArrowLeft size={19}/>
+      <NewResults app={app} revision={revision} onOpen={onResults}/>
+      <div className="row lobby-title">
+        <h2>پیش‌بینی فوتبال</h2>
+        <button className="link" onClick={onPredictions}>همه بازی‌ها <ChevronLeft size={17}/></button>
+      </div>
+      {dailyFailed || failed ? <button onClick={onRefresh}>دریافت بازی‌ها ناموفق بود · تلاش دوباره</button>
+        : !matches ? <p className="inline-loading" role="status">در حال دریافت بازی‌ها…</p>
+        : next ? <button className="spotlight" onClick={() => onMatch(next.scheduledKickoffAt, next.roundId)}>
+          <span className="league-caption"><LeagueLogo match={next}/>{leagueName(next)}</span>
+          <MatchTeams match={next}><b>{kickoff.format(next.scheduledKickoffAt)}</b></MatchTeams>
+          <span className="predict-action"><Crosshair size={18}/> نتیجه رو حدس بزن <ChevronLeft size={17}/></span>
+        </button> : <button className="spotlight" onClick={onPredictions}>
+          <Crosshair size={36}/>
+          {stats?.submitted ? 'پیش‌بینی‌هات رو ببین' : 'تقویم بازی‌ها و نتایج'}
+        </button>}
+      <div className="shortcuts">
+        <button onClick={onLeaderboard}>
+          <Cup/><strong>جام ماهانه</strong>
+          <span>{ranking ? fa.format(ranking.myTotal) + ' امتیاز' : 'جدول قهرمانی'}</span>
+          {!!ranking?.prize?.amount && <small>جایزهٔ نقدی</small>}
         </button>
-      </section>}
-      {showMatch && <section className="hero upcoming">
-        <span className="tag"><LeagueLogo match={next}/>پیش‌بینی بعدی · {leagueName(next)}</span>
-        <MatchTeams match={next}/>
-        <p>{tehranTime.format(next.scheduledKickoffAt)} · ۳۰ امتیاز</p>
-        <button className="primary" onClick={() => onMatch(next.scheduledKickoffAt, next.roundId)}>
-          پیش‌بینی کن <ArrowLeft size={19}/>
+        <button onClick={onInvites}>
+          <span className="pair"><Jersey/><Jersey red/></span><strong>دعوت دوستان</strong>
+          <span>تیم خودت رو بساز</span>
         </button>
-      </section>}
-      {!stats?.playable && <button className={stats?.completedQuiz ? 'fixture done' : 'fixture'} onClick={onDaily}>
-        {stats?.completedQuiz ? <CheckCircle2/> : <Timer/>}
-        <span><strong>{stats?.completedQuiz ? 'دوباره بازی کن' : 'مسابقهٔ روزانه'}</strong>
-          {stats?.completedQuiz ? `رکورد امروزت ${fa.format(daily?.dailyScore ?? 0)} از ۱۰۰` : stats ? 'هنوز سؤالی منتشر نشده' : 'بررسی وضعیت مسابقه'}</span>
-        <ChevronLeft size={18}/>
-      </button>}
-      <button className={complete ? 'fixture done' : 'fixture'} onClick={onPredictions}>
-        {complete ? <CheckCircle2/> : <Crosshair/>}
-        <span><strong>مشاهدهٔ همهٔ مسابقات</strong>
-          {complete ? `${fa.format(stats.submitted)} پیش‌بینی ثبت شد` : 'تقویم هفت‌روزهٔ پیش‌بینی و نتایج'}</span>
-        <ChevronLeft size={18}/>
-      </button>
-      <button className="fixture invite" onClick={onInvites}>
-        <UsersRound/><span><strong>دعوت دوستان</strong>تا ۵ دعوت امتیازدار در ماه</span><ChevronLeft size={18}/>
-      </button>
+      </div>
     </div>
   );
 }
@@ -167,40 +155,34 @@ export function DailyQuizPage({ data, category, pending, error, onRetry, onSelec
 }) {
   const latest = data?.latestRunId;
   const selected = data?.categories.find(round => round.category === category);
-  return (
-    <PageStatus pending={pending} error={error}>
-      <section>
-        <h2>مسابقهٔ روزانه</h2>
-        {data && (
-          <>
-            <p className="date">{tehranDate.format(data.day)}</p>
-            {data.categories.every(row => !row.questionCount || row.contest?.status !== 'published') &&
-              <p role="status">هنوز سؤالی برای امروز آماده نشده است.</p>}
-            <p className="notice"><Timer size={22}/>هر دور ۹۰ ثانیه یا تا نیمه‌شب تهران وقت داری. پاسخ‌ها بلافاصله بررسی و قفل می‌شوند.</p>
-            <p>هر پاسخ درست ۲۰ امتیاز دارد. هر چند بار که خواستی بازی کن. فقط بهترین دور امروزت بین ایران و اروپا حساب می‌شود.</p>
-            <h3>دسته را انتخاب کن</h3>
-            <div className="categories">
-              {data.categories.map(round => {
-                const available = round.contest?.status === 'published' && round.questionCount > 0;
-                return (
-                  <button type="button" key={round.category} aria-pressed={category === round.category}
-                    disabled={!available || pending} onClick={() => onSelect(round.category)}>
-                    {round.category === 'iran_football' ? <Flag/> : <Globe2/>}
-                    {round.category === 'iran_football' ? 'فوتبال ایران' : 'فوتبال اروپا'}
-                    <small>{available ? `${fa.format(round.questionCount)} سؤال` : 'در دسترس نیست'}</small>
-                    {category === round.category && <CheckCircle2 size={18}/>}
-                  </button>
-                );
-              })}
-            </div>
-            <button className="primary" type="button" disabled={pending || selected?.contest?.status !== 'published' || !selected.questionCount}
-              onClick={onStart}>شروع مسابقه <ArrowLeft size={18}/></button>
-            {data.submission && <DailyRecords {...data}/>}
-            {latest != null && <button type="button" onClick={() => onResult(latest)}>مرور آخرین بازی</button>}
-          </>
-        )}
-        {error && <button type="button" onClick={onRetry}>تلاش دوباره</button>}
-      </section>
-    </PageStatus>
-  );
+  return <PageStatus pending={pending} error={error}>
+    {data && <section className="choose">
+      <h2>کجا بازی می‌کنی؟</h2>
+      <p>هر جواب درست یک ستاره است.</p>
+      {data.categories.every(row => !row.questionCount || row.contest?.status !== 'published') &&
+        <p role="status">هنوز سؤالی برای امروز آماده نشده است.</p>}
+      <div className="categories">
+        {data.categories.map(round => {
+          const available = round.contest?.status === 'published' && round.questionCount > 0;
+          return <button key={round.category} aria-pressed={category === round.category}
+            disabled={!available} onClick={() => onSelect(round.category)}>
+            <Jersey red={round.category === 'iran_football'}/>
+            {round.category === 'iran_football' ? 'فوتبال ایران' : 'فوتبال اروپا'}
+            {available ? <Stars count={0} max={round.questionCount}/> : <small>فعلاً بسته</small>}
+            {category === round.category && <CheckCircle2 size={22}/>}
+          </button>;
+        })}
+      </div>
+      <div className="round-rules">
+        <Timer size={22}/><strong>حداکثر ۹۰ ثانیه وقت داری</strong>
+        <p>اولین انتخابت قفل می‌شه. با خروج، زمان ادامه داره و نیمه‌شب تهران بازی تموم می‌شه.</p>
+      </div>
+      <button className="primary play" disabled={selected?.contest?.status !== 'published' || !selected.questionCount}
+        onClick={onStart}><Play size={19} fill="currentColor"/>شروع مسابقه</button>
+      <p>هر چند بار بخوای بازی کن. فقط بهترین دور امروزت بین هر دو دسته حساب می‌شه.</p>
+      {data.submission && <DailyRecords dailyScore={data.dailyScore}/>}
+      {latest != null && <button onClick={() => onResult(latest)}>مرور آخرین بازی</button>}
+    </section>}
+    {error && <button onClick={onRetry}>تلاش دوباره</button>}
+  </PageStatus>;
 }

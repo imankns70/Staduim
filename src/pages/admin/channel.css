@@ -1,0 +1,23 @@
+.channel-preview {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.channel-preview img { display: block; width: 100%; }
+.channel-preview div { padding: 14px; white-space: pre-wrap; }
+.channel-preview b {
+  display: block;
+  border-radius: 10px;
+  text-align: center;
+  background: #087849;
+  color: white;
+  margin: 5px;
+  padding: 11px;
+}
+.channel-preview b[data-color="primary"] { background: #1264b6; }
+.channel-preview b[data-color="danger"] { background: #ba3245; }
+
+.digest-check { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.digest-check input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; accent-color: var(--green); }

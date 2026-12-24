@@ -88,6 +88,42 @@ async function predictionCount(db) {
   return (await db.get('SELECT COUNT(*) AS count FROM predictions')).count;
 }
 
+test('personal history isolates receipts and tracks each displayed result revision once', async t => {
+  const db = await openFixtures(t);
+  const { roundId } = await addRound(db);
+  const other = await addRound(db);
+  const history = filter => predictions({ action: 'history', filter }, first);
+  const unread = (actor = first) => predictions({ action: 'unread' }, actor);
+  await submit(roundId, 2, 1);
+  await submit(roundId, 0, 0, second);
+  await submit(other.roundId, 1, 2);
+  assert.equal((await history('pending')).matches.length, 2);
+  assert.equal((await unread()).total, 0);
+  t.mock.timers.setTime(saturday + 1);
+  await confirm(roundId);
+  assert.deepEqual({ ...await unread() }, { total: 1, points: 30, exact: 1, correctOutcome: 0, incorrect: 0 });
+  assert.equal((await unread(second)).incorrect, 1);
+  const [{ receipt, revision, points }] = (await history('finished')).matches;
+  assert.equal(points, 30);
+  assert.equal((await history('pending')).matches.length, 1);
+  const mark = actor => predictions({ action: 'mark_viewed', results: [{ receipt, revision }] }, actor);
+  await mark(second);
+  assert.equal((await unread()).total, 1);
+  await mark(first);
+  await mark(first);
+  assert.equal((await unread()).total, 0);
+  assert.equal((await unread(second)).total, 1);
+  await confirm(roundId, { revision: 2, homeGoals: 3, reason: 'Correction' });
+  await mark(first);
+  assert.equal((await unread()).correctOutcome, 1);
+  assert.equal((await history('unread')).matches[0].points, 10);
+  await settle({ action: 'void_round', roundId: other.roundId, revision: 1, reason: 'Cancelled' });
+  assert.equal((await unread()).total, 2);
+  assert.equal((await unread()).incorrect, 0);
+  await assert.rejects(history('invalid'), errorCode('INVALID_INPUT'));
+  await assert.rejects(unread({}), errorCode('USER_REQUIRED'));
+});
+
 test('prediction list and submit require Telegram-verified identity', async t => {
   const db = await openFixtures(t);
   const { roundId } = await addRound(db);

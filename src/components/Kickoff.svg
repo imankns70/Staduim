@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="grass" x2="0" y2="1">
+      <stop stop-color="#14857c"/><stop offset="1" stop-color="#061628"/>
+    </linearGradient>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#cafaff" stop-opacity=".48"/><stop offset="1" stop-color="#62e5f3" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff"/><stop offset=".28" stop-color="#a8faff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#22cbee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="crowd" width="43" height="13" patternUnits="userSpaceOnUse">
+      <path stroke="#2f7796" stroke-width="3" stroke-dasharray="2 4 3 3 5 2" d="M0 3h43M0 10h43"/>
+      <path stroke="#9fe8ff" stroke-width="2" d="M4 3h3M28 9h2"/>
+      <path stroke="#ffc570" stroke-width="2" d="M18 5h3"/>
+    </pattern>
+    <pattern id="led" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" rx="1.5" fill="white"/>
+    </pattern>
+    <g id="tower" transform="translate(47 66) rotate(19)">
+      <path fill="#153451" d="M-4 0h8l8 138h-24Z"/>
+      <ellipse rx="105" ry="63" fill="url(#glow)"/>
+      <rect x="-32" y="-15" width="62" height="29" fill="url(#led)"/>
+    </g>
+    <g id="light" transform="translate(47 66) rotate(19)">
+      <path fill="url(#beam)" d="M-32 14h62l250 110-156 82Z"/>
+    </g>
+  </defs>
+  <use href="#tower"/><use href="#tower" transform="translate(480) scale(-1 1)"/>
+  <path fill="#0c223f" stroke="#63bfcf" stroke-width="3" d="M-4 114Q240 203 484 114V241H-4Z"/>
+  <path fill="url(#crowd)" opacity=".76" d="M0 121Q240 210 480 121V241H0Z"/>
+  <path fill="none" stroke="#0c223f" stroke-width="12" d="M0 162Q240 228 480 162"/>
+  <path fill="none" stroke="#50c1d1" stroke-width="2" d="M0 162Q240 228 480 162"/>
+  <path fill="url(#grass)" stroke="#8ffce4" stroke-width="2" d="M-5 216Q240 230 485 216V305H-5Z"/>
+  <path fill="#051b35" opacity=".23" d="M44 220h54L6 300H0v-45ZM156 223h52l-15 77H99ZM272 223h52l57 77h-94ZM382 220h54l44 35v45h-6Z"/>
+  <g stroke="#a5faea" stroke-width="2" opacity=".42" fill="none">
+    <ellipse cx="240" cy="279" rx="120" ry="28"/>
+    <path d="M240 223v77"/>
+  </g>
+  <use href="#light"/><use href="#light" transform="translate(480) scale(-1 1)"/>
+</svg>

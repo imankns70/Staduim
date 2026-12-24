@@ -1,0 +1,66 @@
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(ellipse at 50% 36%, #127b8070, transparent 48%),
+    radial-gradient(ellipse at 50% 100%, #123e5c, transparent 68%),
+    #060f26;
+  font-family: 'Vazirmatn Variable', Tahoma, sans-serif;
+}
+#splash::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: min(39%, 420px);
+  background: url('./components/Kickoff.svg') center bottom / 100% 100% no-repeat;
+}
+#root:has(.contest, .connection, :focus-visible) + #splash { display: none; }
+.kickoff {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-bottom: 12vh;
+  line-height: 1.45;
+  text-shadow: 0 4px 22px #020f26;
+}
+.kickoff img {
+  width: clamp(76px, min(36vw, 21vh), 162px);
+  height: auto;
+  filter: drop-shadow(0 12px 24px #051832) drop-shadow(0 0 22px #56ffdd44);
+}
+.kickoff strong { margin-top: 12px; font-size: clamp(29px, 6vh, 52px); font-weight: 950; }
+.kickoff span {
+  display: flex; align-items: center; gap: 12px; color: #9bf6e8;
+  font-size: clamp(14px, 2.3vh, 18px); font-weight: 600;
+}
+.kickoff span::before, .kickoff span::after {
+  content: ""; width: 27px; height: 1px;
+  background: linear-gradient(90deg, transparent, #75efd4);
+}
+.kickoff span::before { transform: rotate(180deg); }
+.kickoff-track {
+  margin-top: min(4vh, 32px); width: 112px; height: 3px; border-radius: 4px;
+  background: #97f9ff29; overflow: hidden;
+}
+.kickoff-track::after {
+  content: ""; display: block; width: 55%; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #ffda80, #53ffdd);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kickoff img { animation: badge-entry .68s cubic-bezier(.18,.92,.25,1.3) backwards; }
+  .kickoff strong, .kickoff span { animation: title-entry .45s .18s ease-out backwards; }
+  .kickoff span { animation-delay: .3s; }
+  .kickoff-track::after { animation: sweep .85s ease-in-out infinite alternate; }
+  #splash::before { animation: floodlights 1.15s ease-out backwards; }
+  @keyframes badge-entry { from { opacity: 0; transform: translateY(16px) scale(.56) rotate(-9deg); } }
+  @keyframes title-entry { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes sweep { from { transform: translateX(70%); } to { transform: translateX(-150%); } }
+  @keyframes floodlights { from { opacity: .22; transform: translateY(4%); } }
+}
+#splash.leaving { animation: kickoff-exit .24s ease-in forwards; pointer-events: none; }
+@keyframes kickoff-exit { to { opacity: 0; visibility: hidden; } }

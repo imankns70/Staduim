@@ -1,3 +1,4 @@
+import { ChannelManager } from './ChannelManager';
 import { MonthlyPrizes } from './MonthlyPrizes';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -109,9 +110,10 @@ export function AdminPanel({ app }: { app: WebApp }) {
   return (
     <section>
       <h2>مدیریت استادیوم</h2>
+      <ChannelManager app={app} />
       <MonthlyPrizes app={app} />
       {message && <p role="status">{message}</p>}
-      {busy && <p role="status">در حال انجام…</p>}
+      {busy && <p className="inline-loading" role="status">در حال انجام…</p>}
       <h3>بانک سؤال</h3>
       {stats && <p>سؤال‌های فعال · ایران {Number(stats.iran).toLocaleString('fa-IR')} · اروپا {Number(stats.europe).toLocaleString('fa-IR')}</p>}
       <form className="admin-form" onSubmit={event => {

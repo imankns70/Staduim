@@ -1,3 +1,4 @@
+import { personalDay } from '../digestData.js';
 import { changeAccount, maskedAccounts } from '../payoutAccounts.js';
 import { requireId, requireUser, RequestError } from '../auth.js';
 import { getOrCreateUser, getUserProfile } from '../db.js';
@@ -7,24 +8,23 @@ import { contestResult } from '../scoreLedger.js';
 import { dailyQuizToday, quizResult } from '../dailyQuiz.js';
 import { finalizeDailyQuizzes, saveDailyQuizAnswer, startDailyQuiz } from '../dailyQuizAttempts.js';
 
-export default async function player(db, input, ctx, { scheduleQuiz, getPayoutKey } = {}) {
+export default async function player(db, input, ctx, { getPayoutKey } = {}) {
   const userId = requireUser(ctx);
   const { action, contestId, answers } = input;
   if (['get_today', 'daily_quiz', 'quiz_start', 'submit', 'profile', 'save_account'].includes(action)) {
     await getOrCreateUser(db, userId, ctx.initData.user);
   }
+  const profile = async summary => ({
+    user: await getUserProfile(db, userId),
+    prizes: await userPrizes(db, userId),
+    accounts: await maskedAccounts(db, userId),
+    ...(summary ? { yesterday: await personalDay(db, userId) } : {}),
+  });
   switch (action) {
     case 'get_today': return todayForPlayer(db, userId);
     case 'daily_quiz': return dailyQuizToday(db, userId);
     case 'quiz_start': {
-      const deadline = await startDailyQuiz(db, userId, contestId, input.requestKey);
-      if (deadline !== null) {
-        try {
-          await scheduleQuiz?.(userId, deadline);
-        } catch {
-          console.warn('Quiz deadline task could not be queued. The expiry sweep will retry.');
-        }
-      }
+      await startDailyQuiz(db, userId, contestId, input.requestKey);
       const state = await dailyQuizToday(db, userId);
       if (!state.attempt && !state.submission) throw new RequestError('CONTEST_CLOSED', 'Quiz is not available');
       return state;
@@ -38,13 +38,13 @@ export default async function player(db, input, ctx, { scheduleQuiz, getPayoutKe
     case 'get_result': return contestResult(db, userId, contestId);
     case 'save_account':
     case 'remove_account': return changeAccount(db, userId, input, getPayoutKey);
-    case 'profile': return { user: await getUserProfile(db, userId), prizes: await userPrizes(db, userId), accounts: await maskedAccounts(db, userId) };
+    case 'profile': return profile(input.summary === true);
     case 'set_alias': {
       const alias = typeof input.alias === 'string' ? input.alias.trim() : '';
       if (!alias || alias.length > 40) throw new RequestError('INVALID_INPUT', 'Choose a name up to 40 characters');
       await getOrCreateUser(db, userId, ctx.initData.user);
       await db.run('UPDATE users SET display_name = :alias WHERE user_id = :id', { ':alias': alias, ':id': userId });
-      return { user: await getUserProfile(db, userId), prizes: await userPrizes(db, userId), accounts: await maskedAccounts(db, userId) };
+      return profile(true);
     }
     default: throw new RequestError('INVALID_INPUT', 'Unknown action');
   }

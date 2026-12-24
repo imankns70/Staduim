@@ -13,7 +13,7 @@ import { bankStats, reviewQuestion, listQuestions } from '../tgcloud/lib/questio
 import { runScheduled } from '../worker/jobs.js';
 import { regulationScore } from '../worker/settleFixtures.js';
 import { withLease } from '../worker/lease.js';
-import { publishChampionships } from '../worker/publication.js';
+import { publishChampionships, publishEveningMatch } from '../worker/publication.js';
 import { evaluateShadow } from '../worker/shadow.js';
 import { telegramBot } from '../worker/telegram.js';
 import { tehranDayStart, DAY } from '../tgcloud/lib/tehranTime.js';
@@ -194,6 +194,11 @@ test('midweek first visit opens today before cron and automatic results update l
   assert.equal((await ranking()).myRank, 1);
   await advance(2);
   assert.equal((await db.get('SELECT COUNT(*) AS n FROM prediction_results')).n, 1);
+  const personal = async input => (await api('predictions', input, initData(10))).json();
+  assert.equal((await personal({ action: 'unread' })).points, 30);
+  const [{ receipt, revision }] = (await personal({ action: 'history', filter: 'unread' })).matches;
+  await personal({ action: 'mark_viewed', results: [{ receipt, revision }] });
+  assert.equal((await personal({ action: 'unread' })).total, 0);
   now = tehranDayStart(kickoff) + DAY;
   await advance(1);
   assert.equal((await ranking()).myTotal, 30);
@@ -436,14 +441,21 @@ test('Cron leases fence expired owners, and channel publication sends once in Te
     assert.equal((await db.get('SELECT COUNT(*) AS n FROM prediction_matches')).n, 0);
   });
 
-  const time = Date.parse('2026-12-19T05:30:00Z');
+  const time = Date.parse('2026-12-19T05:45:00Z');
+  await db.run("INSERT INTO users (user_id,display_name,created_at,updated_at) VALUES (11,'باران',1,1)");
+  await db.run("INSERT INTO daily_contests (contest_id,contest_date,created_by,created_at,updated_at) VALUES (1,1,11,1,1)");
+  for (const day of [tehranDayStart(time) - DAY, tehranDayStart(time)]) {
+    await db.run(`INSERT INTO quiz_runs (user_id,contest_id,contest_date,request_key,started_at,deadline_at,finished_at,score)
+      VALUES (11,1,:day,:key,:day,:day,:day,100)`, { ':day': day, ':key': String(day) });
+  }
   const messages = [];
   const bot = telegramBot('test-token', async (_url, request) => {
+    if (_url.endsWith('/getMe')) return Response.json({ ok: true, result: { username: 'entry_bot', has_main_web_app: true } });
     messages.push(request.body);
     return Response.json({ ok: true, result: { message_id: 187 } });
   });
   const publish = () => withLease(db, 'publication-test', lease =>
-    publishChampionships(db, bot, -10010, time, lease, { now: () => time, random: () => 0 }));
+    publishChampionships(db, bot, -10010, time, lease, { now: () => time }));
   await publish();
   await publish();
   assert.equal(messages.length, 1);
@@ -453,17 +465,58 @@ test('Cron leases fence expired owners, and channel publication sends once in Te
 
   const tomorrow = time + 86400000;
   await withLease(db, 'publication-test', lease => publishChampionships(db, bot, -10010, tomorrow, lease, {
-    now: () => tomorrow, random: () => 0,
+    now: () => tomorrow,
     image: async html => {
       assert.match(html, /dir="rtl"/);
-      return new Blob([Uint8Array.of(137, 80, 78, 71)], { type: 'image/png' });
+      return new Blob([Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10)], { type: 'image/png' });
     },
   }));
+  assert.equal(messages.length, 2);
+  assert.match(JSON.parse(messages[0]).text, /جدول کل استادیوم/);
+  assert.ok(messages[1] instanceof FormData);
+  assert.equal(messages[1].get('photo').type, 'image/png');
+  assert.match(messages[1].get('caption'), /باران/);
+  const markup = JSON.parse(messages[1].get('reply_markup'));
+  assert.deepEqual(JSON.parse(messages[0]).reply_markup, markup);
+  assert.deepEqual(markup.inline_keyboard[0][0], { text: '⚽ نتیجه و رتبهٔ من', style: 'success', url: 'https://t.me/entry_bot?startapp=results' });
+
+  const after = tomorrow + DAY;
+  let current = after;
+  const attempts = [];
+  const rejected = async () => {
+    attempts.push('photo');
+    if (attempts.length === 1) throw Object.assign(new Error('429'), { retryAfterMs: 120000 });
+    throw new Error('lost acknowledgement');
+  };
+  const publishAfter = (at, image, sendPhoto = rejected) => withLease(db, 'publication-test', lease =>
+    publishChampionships(db, { ...bot, sendPhoto }, -10010, at, lease, { now: () => current, image }));
+  const png = async () => new Blob([Uint8Array.of(137,80,78,71,13,10,26,10)], { type: 'image/png' });
+  await db.run("INSERT INTO quiz_runs (user_id,contest_id,contest_date,request_key,started_at,deadline_at,finished_at,score) VALUES (11,1,:day,'next',:day,:day,:day,100)",
+    { ':day': tehranDayStart(tomorrow) });
+  await publishAfter(after - 60000, png);
+  assert.deepEqual(attempts, []);
+  await publishAfter(after, png);
+  await publishAfter(after, png);
+  assert.deepEqual(attempts, ['photo']);
+  current += 120000;
+  await assert.rejects(publishAfter(current, png), /lost acknowledgement/);
+  await publishAfter(current, png);
+  assert.deepEqual(attempts, ['photo','photo']);
+  assert.equal(messages.length, 2);
+  current += DAY;
+  await db.run("INSERT INTO quiz_runs (user_id,contest_id,contest_date,request_key,started_at,deadline_at,finished_at,score) VALUES (11,1,:day,'fallback',:day,:day,:day,100)",
+    { ':day': tehranDayStart(after) });
+  await publishAfter(current, async () => { throw new Error('render failed'); });
+  await publishAfter(current, png);
   assert.equal(messages.length, 3);
-  assert.match(JSON.parse(messages[1]).text, /جدول کل استادیوم/);
-  assert.match(JSON.parse(messages[1]).text, /امتیاز این هفته/);
-  assert.ok(messages[2] instanceof FormData);
-  assert.equal(messages[2].get('photo').type, 'image/png');
+  assert.match(JSON.parse(messages.at(-1)).text, /باران/);
+  assert.equal(attempts.length, 2);
+
+  await db.run(`INSERT INTO quiz_runs (user_id,contest_id,contest_date,request_key,started_at,deadline_at)
+    VALUES (11,1,1,'expired',1,2)`);
+  await runScheduled(db,bot,{}, { cron:'* * * * *', scheduledTime:time });
+  const expired = await db.get("SELECT finished_at,score FROM quiz_runs WHERE request_key='expired'");
+  assert.deepEqual(expired, { finished_at: 2, score: 0 });
 
   const kickoff = Date.now() + 1800000;
   let requests = 0;
@@ -638,6 +691,45 @@ test('automatic publication is repeatable and respects disabled questions and co
   assert.equal((await db.get('SELECT COUNT(*) AS n FROM question_versions')).n,6);
 });
 
+test('Worker readiness checks that the application role can read the release schema', async t => {
+  const db = await databaseFor(t);
+  const request = new Request('https://localhost/readyz');
+  await db.run('SET ROLE stadium_app');
+  const success = await worker.fetch(request, env);
+  assert.equal(success.status, 200);
+  assert.deepEqual(await success.json(), { ok: true });
+
+  await db.run('RESET ROLE');
+  await db.run('REVOKE SELECT ON evening_channel_publications FROM stadium_app');
+  await db.run('SET ROLE stadium_app');
+  const failure = await worker.fetch(request, env);
+  assert.equal(failure.status, 503);
+  assert.deepEqual(await failure.json(), { ok: false });
+});
+
+test('channel settings and publication through Worker under stadium_app', async t => {
+  const db = await databaseFor(t);
+  await db.run('INSERT INTO users (user_id,is_admin,created_at,updated_at) VALUES (10,1,1,1)');
+  await db.run('GRANT SELECT ON users TO stadium_app');
+  await db.run('SET ROLE stadium_app');
+  const calls = [];
+  const channelWorker = createWorker({ bot: () => ({
+    getMe: async () => ({ username: 'test_bot', has_main_web_app: true }),
+    sendPhoto: async input => { calls.push(input); return { message_id: 37 }; },
+    pinChatMessage: async input => calls.push(input),
+  }) });
+  const request = async (action, data = {}) => (await channelWorker.fetch(new Request('https://localhost/api/invites', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData() },
+    body: JSON.stringify({ ...data, action }),
+  }), env)).json();
+  const draft = await request('channel_settings');
+  const saved = await request('save_channel', { ...draft, banner: 'https://example.org/banner.png' });
+  assert.equal(saved.revision, 1);
+  assert.equal((await request('publish_channel', saved)).status, 'pinned');
+  assert.equal(calls[0].reply_markup.inline_keyboard[0][0].style, 'success');
+  assert.deepEqual(calls[1], { chat_id: -10010, message_id: 37 });
+});
+
 test('monthly prizes persist through the Worker using the application role', async t => {
   const db = await databaseFor(t);
   await db.run('INSERT INTO users (user_id,is_admin,created_at,updated_at) VALUES (10,1,1,1)');
@@ -682,4 +774,64 @@ test('Worker finalizes and records a private prize receipt under stadium_app', a
   assert.equal(paid.recipients[0].trackingCode, '007');
   const profile = await (await api('player', { action: 'profile' }, initData(22))).json();
   assert.equal(profile.prizes[0].trackingCode, '007');
+});
+
+test('evening cron publishes once after eight hours and rechecks status, delivery and the exact match link', async t => {
+  const now = Date.parse('2026-12-20T18:00:00+03:30');
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const db = await databaseFor(t, () => now);
+  const day = tehranDayStart(now);
+  const add = async (id, at) => {
+    const kickoff = at + 7200000;
+    await db.run(`INSERT INTO prediction_matches (match_id, home_team, away_team, scheduled_kickoff_at)
+      VALUES (:id,'رئال مادرید','بارسلونا',:kickoff)`, { ':id': id, ':kickoff': kickoff });
+    await db.run(`INSERT INTO prediction_rounds (round_id,match_id,status,scheduled_kickoff_at,deadline_at,published_at,week_start)
+      VALUES (:id,:id,'published',:kickoff,:kickoff,:pub,1)`, { ':id': id, ':kickoff': kickoff, ':pub': at - 60000 });
+  };
+  await add(1,now);
+  const messages = [];
+  const bot = {
+    getMe: async () => ({ has_main_web_app:true, username:'test_bot' }),
+    sendMessage: async input => { messages.push(input); return { message_id: 23 }; },
+  };
+  const tick = time => {
+    t.mock.timers.setTime(time);
+    return runScheduled(db, bot, env, { cron:'* * * * *', scheduledTime:time });
+  };
+  await db.run(`INSERT INTO daily_channel_publications(tehran_day,target_minute,status,created_at,sent_at)
+    VALUES (:day,15,'sent',1,:sent)`, { ':day':day, ':sent':now-8*3600000+1 });
+  await tick(now-60000);
+  await tick(now);
+  assert.equal(messages.length,0);
+  await tick(now+300000);
+  await tick(now+600000);
+  assert.equal(messages.length,1);
+  assert.match(messages[0].text, /ال‌کلاسیکو/);
+  assert.equal(messages[0].reply_markup.inline_keyboard[0][0].url,'https://t.me/test_bot?startapp=match_1');
+  assert.equal((await db.get('SELECT telegram_message_id FROM evening_channel_publications')).telegram_message_id,23);
+
+  const next = now + DAY;
+  await add(2,next);
+  const send = async (time, client) => withLease(db,'evening_match',lease =>
+    publishEveningMatch(db,client,-10010,time,lease,{now:()=>time}));
+  await send(next,{ ...bot, getMe:async () => {
+    await db.run("UPDATE prediction_matches SET scheduled_kickoff_at = scheduled_kickoff_at + 60000 WHERE match_id = 2");
+    return bot.getMe();
+  }});
+  assert.equal(messages.length,1);
+  await db.run("UPDATE prediction_matches SET scheduled_kickoff_at = scheduled_kickoff_at - 60000 WHERE match_id = 2");
+  const reject = { ...bot, sendMessage: async () => { throw Object.assign(new Error('429'), { retryAfterMs:600000 }); } };
+  await send(next,reject);
+  await send(next+300000,bot);
+  assert.equal(messages.length,1);
+  const uncertain = { ...bot, sendMessage: async () => { throw new Error('lost receipt'); } };
+  await assert.rejects(send(next+600000,uncertain), /lost receipt/);
+  await send(next+900000,bot);
+  assert.equal(messages.length,1);
+  assert.equal((await db.get('SELECT status FROM evening_channel_publications WHERE round_id = 2')).status,'sending');
+  await add(3,next+DAY);
+  await db.run(`INSERT INTO channel_digest_settings(channel_id, revision, target_minute, options)
+    VALUES (-10010,1,15,'{"evening":false}')`);
+  await send(next+DAY,bot);
+  assert.equal(messages.length,1);
 });

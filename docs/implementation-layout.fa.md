@@ -7,15 +7,17 @@
 | مسیر | مسئولیت جاری |
 |---|---|
 | `src/main.tsx`، `src/App.tsx` و `src/pages/` | راه‌اندازی React، ناوبری و صفحه‌های فارسی مسابقه، پیش‌بینی، دعوت، جدول، پروفایل و مدیریت |
-| `src/api/` و `src/telegram.ts` | قراردادهای TypeScript و انتقال درخواست به Telegram Serverless یا API هم‌مبدأ Worker و میزبان مستقل |
+| `src/api/` و `src/telegram.ts` | قراردادهای TypeScript، دریافت دادهٔ ورود تلگرام و درخواست به API هم‌مبدأ Worker یا میزبان مستقل |
 | `tgcloud/lib/dailyQuiz.js` و `dailyQuizAttempts.js` | انتشار دور از بانک، تلاش زمان‌دار، بازیابی پاسخ و نهایی‌سازی |
 | `tgcloud/lib/predictions.js`، `predictionResults.js` و `invites.js` | ثبت و امتیازدهی پیش‌بینی و دعوت |
 | `tgcloud/lib/application/leaderboard.js` و `tgcloud/lib/championship.js` | جدول تجمیعی ماهانه، امتیاز کل پروفایل، APIهای سازگاری و عملیات مدیریتی جوایز |
 | `tgcloud/lib/monthlyPrizes.js`، `prizeSettlements.js` و `payoutAccounts.js` | تنظیم جایزه، نهایی‌سازی برندگان، مدیریت مقصد و ثبت رسید واریز |
-| `worker/` و `wrangler.jsonc` | API هم‌مبدأ، وب‌هوک ربات، اعلان‌ها، تقویم و تسویهٔ بازی‌های ورزش۳ و انتشار جدول کل |
-| `tgcloud/tasks/publishDailyChampionships.js` و `tgcloud.jsonc` | مسیر Telegram Serverless برای انتشار متن جدول کل و تصویر اختیاری همان جدول |
+| `worker/` و `wrangler.jsonc` | API هم‌مبدأ، وب‌هوک ربات، اعلان‌ها، تقویم و تسویهٔ ورزش۳، گزارش صبح و پیام بازی مهم عصر |
+| `tgcloud/tasks/` و `tgcloud.jsonc` | ابزارهای مالک میزبان مستقل و تنظیمات غیرفعال Telegram Serverless |
 | `server/` و `Dockerfile` | میزبانی مستقل، API، اعتبارسنجی دادهٔ ورود تلگرام، وب‌هوک عضویت و نهایی‌سازی دقیقه‌ای مسابقه |
-| `database/neon/` و `scripts/sqliteSchema.js` | مهاجرت‌های ۰۰۱ تا ۰۲۰ PostgreSQL و شِمای SQLite آزمون و نمونه |
+| `database/neon/` و `scripts/sqliteSchema.js` | مهاجرت‌های ۰۰۱ تا ۰۲۴ PostgreSQL و شِمای SQLite آزمون و نمونه |
+| `tgcloud/lib/predictionHistory.js` و `src/pages/PredictionHistory.tsx` | کارنامهٔ پیش‌بینی و ثبت مشاهدهٔ هر بازبینی نتیجه |
+| `tgcloud/lib/channelPosts.js` و `worker/publication.js` | مدیریت پست معرفی و ارسال خودکار گزارش صبح و بازی عصر |
 
 ## ۱. نقطهٔ تحویل اولیهٔ فاز یک
 

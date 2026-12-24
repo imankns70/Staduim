@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { callServerless, tehranTime } from '../telegram';
+import { callApi, tehranTime } from '../telegram';
 import type { WebApp } from '../telegram';
 
 type Probe = { userId: number; record: { createdAt: number } | null };
@@ -13,7 +13,7 @@ export function ProbePage({ app }: { app?: WebApp }) {
     setPending(true);
     setError('');
     try {
-      setResult(await callServerless<Probe>(app, action, {}));
+      setResult(await callApi<Probe>(app, action, {}));
     } catch (reason) {
       setResult(null);
       setError(reason instanceof Error ? reason.message : 'آزمون کامل نشد.');

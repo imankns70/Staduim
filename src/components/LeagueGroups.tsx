@@ -2,7 +2,6 @@ import { ChevronDown, Star, Trophy } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { ScheduledPrediction as Match } from '../api/contracts';
 
-const number = new Intl.NumberFormat('fa-IR');
 const titles: Record<string, string> = {
   persian_gulf_pro_league: 'لیگ برتر خلیج فارس', hazfi_cup: 'جام حذفی ایران',
   premier_league: 'لیگ برتر انگلیس', champions_league: 'لیگ قهرمانان اروپا',
@@ -94,7 +93,7 @@ export function LeagueGroups({ matches, byLeague, controls, renderMatch, expand 
         <div className="league-heading">
           <button type="button" aria-expanded={open} onClick={() => setOpened(old => ({ ...old, [key]: !open }))}>
             <LeagueLogo match={first}/>
-            <span>{leagueName(first)}<small>{title} · {number.format(rows.length)} بازی · {number.format(done)} ثبت‌شده</small></span>
+            <span>{leagueName(first)}<small>{title}{done === rows.length && ' · تکمیل شد'}</small></span>
             <ChevronDown size={17}/>
           </button>
           <FavoriteStar controls={controls} round={first.roundId} id={key} name={leagueName(first)}/>

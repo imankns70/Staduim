@@ -135,7 +135,7 @@ test('private draws, locked answers, stable reloads, replay and one daily best a
   assert.deepEqual(left.attempt, right.attempt);
   const { runId, startedAt, deadlineAt } = left.attempt;
   assert.equal(deadlineAt - startedAt, 90_000);
-  assert.deepEqual(queued, [['finalizeDailyQuiz', { userId: 21 }, { at: Math.ceil(deadlineAt / 1000) }]]);
+  assert.deepEqual(queued, [], 'quiz expiry belongs to the Worker sweep');
   const [item] = left.categories[0].items;
   assert.equal(item.correctOption, undefined);
   assert.deepEqual(left.categories[0].items.map(q => q.difficulty).sort(), ['easy','easy','hard','medium','medium']);

@@ -1,8 +1,10 @@
-import { ArrowRight, Moon, Sun, ShieldHalf, UserRound } from 'lucide-react';
+import { ArrowRight, Moon, Sun, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WebApp } from './telegram';
+import { nextQuestion } from './pages/gameplay';
+import { Footballer } from './components/GameArt';
 import { applyTheme } from './theme';
-import { hostedApi } from './telegram';
+import { useReleaseUpdate } from './useReleaseUpdate';
 import { AdminPanel } from './pages/admin/AdminPanel';
 import { ActivityHome, DailyQuizPage } from './pages/DailyQuizPage';
 import { ContestPage } from './pages/ContestPage';
@@ -24,6 +26,10 @@ import type {
   AnswerOption,
 } from './api/contracts';
 
+function Brand() {
+  return <h1><img src="/stadium.svg" width="40" height="40" alt=""/>استادیوم</h1>;
+}
+
 function ThemeToggle() {
   const [light, setLight] = useState(() => document.documentElement.dataset.theme === 'light');
   const label = light ? 'تغییر به تم تیره' : 'تغییر به تم روشن';
@@ -37,14 +43,13 @@ function ThemeToggle() {
 }
 
 export function App({ app }: { app?: WebApp }) {
-  if (!app?.initData || (!hostedApi && !app.Serverless)) {
-    const message = !app ? 'اسکریپت اتصال تلگرام بارگیری نشد. اتصال را بررسی کنید.'
-      : !app.initData ? 'برای بازی و ثبت امتیاز، استادیوم را از داخل تلگرام باز کنید.'
-      : 'ارتباط با Telegram Serverless در دسترس نیست.';
+  if (!app?.initData) {
+    const message = 'برای بازی و ثبت امتیاز، استادیوم را از داخل تلگرام باز کنید.';
     return (
-      <main>
-        <header><h1><ShieldHalf /> استادیوم</h1><ThemeToggle/></header>
-        <section><p>{message}</p></section>
+      <main className="welcome">
+        <header><Brand/><ThemeToggle/></header>
+        <div className="arena"><Footballer/><div><h2>وارد زمین شو</h2><p>در مسابقه ستاره بگیر و نتیجهٔ بازی‌ها رو حدس بزن.</p></div></div>
+        <section><h2>ورود به استادیوم</h2><p>{message}</p></section>
       </main>
     );
   }
@@ -54,7 +59,14 @@ export function App({ app }: { app?: WebApp }) {
 function ConnectedApp({ app }: { app: WebApp }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [view, setView] = useState<View>('home');
+  const [launch] = useState(() => {
+    const param = new URLSearchParams(app.initData).get('start_param');
+    const roundId = Number(/^match_([1-9]\d{0,15})$/.exec(param ?? '')?.[1]);
+    return { report: param === 'results', match: Number.isSafeInteger(roundId) ? { day: Date.now(), roundId } : undefined };
+  });
+  const viaReport = launch.report;
+  const [view, setView] = useState<View>(viaReport ? 'profile' : launch.match ? 'predictions' : 'home');
+  const [monthly, setMonthly] = useState<ChampionshipData | null>(null);
   const [daily, setDaily] = useState<DailyQuiz | null>(null);
   const [category, setCategory] = useState<FootballCategory | null>(null);
   const [resultData, setResultData] = useState<QuizResult | null>(null);
@@ -63,21 +75,30 @@ function ConnectedApp({ app }: { app: WebApp }) {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [savingOption, setSavingOption] = useState<AnswerOption | null>(null);
+  const saving = savingOption !== null;
   const [localDeadline, setLocalDeadline] = useState<number | null>(null);
   const [remaining, setRemaining] = useState(0);
   const initialVisit = useRef(true);
-  const [target, setTarget] = useState<{ day: number; roundId: number }>();
+  const [target, setTarget] = useState<{ day: number; roundId: number } | 'unread' | undefined>(launch.match);
   const [homeRevision, setHomeRevision] = useState(0);
   const [dailyFailed, setDailyFailed] = useState(false);
   const refreshHome = useCallback(() => setHomeRevision(value => value + 1), []);
   const attempt = daily?.attempt;
+  const canUpdate = (view === 'home' || view === 'result') && !pending && !saving && !submitting && !attempt;
+  const updateAvailable = useReleaseUpdate(canUpdate);
   const round = daily?.categories.find(item => item.contest?.contestId === attempt?.contestId);
   const contestData = round && daily ? {
     contest: round.contest, items: round.items, submission: daily.submission, latestResultContestId: null,
   } : null;
   const applyQuiz = useCallback((current: DailyQuiz) => {
     setDaily(current);
+    if (current.attempt) {
+      const { contestId, answers } = current.attempt;
+      const items = current.categories.find(row => row.contest?.contestId === contestId)?.items ?? [];
+      const { next } = nextQuestion(items, answers);
+      setCurrentQuestionIndex(next ?? Math.max(0, items.length - 1));
+    }
     const available = current.categories.filter(row => row.questionCount && row.contest?.status === 'published');
     setCategory(previous => available.find(row => row.contest?.contestId === current.attempt?.contestId)?.category
       ?? available.find(row => row.category === previous)?.category
@@ -171,27 +192,29 @@ function ConnectedApp({ app }: { app: WebApp }) {
     }
   };
 
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     setView('profile');
     setPending(true);
     setError('');
     try {
-      const [data, standings] = await Promise.all([
-        api.player.getProfile(app),
+      const [data, currentMonth, standings] = await Promise.all([
+        api.player.getProfile(app, true),
+        api.leaderboard.getChampionship(app, 'monthly'),
         api.leaderboard.getChampionship(app, 'lifetime'),
       ]);
       setProfileData(data);
       setLifetime(standings);
+      setMonthly(currentMonth);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'بارگیری پروفایل ناموفق بود.');
     } finally {
       setPending(false);
     }
-  };
+  }, [app]);
 
   const handleAnswerSelect = async (itemId: number, option: AnswerOption) => {
     if (!attempt || saving || submitting || remaining === 0) return;
-    setSaving(true);
+    setSavingOption(option);
     setError('');
     try {
       const feedback = await api.player.saveQuizAnswer(app, attempt.runId, itemId, option);
@@ -205,7 +228,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
     } catch {
       setError('ذخیرهٔ پاسخ ناموفق بود. دوباره پاسخ را انتخاب کنید یا مسابقه را بازخوانی کنید.');
     } finally {
-      setSaving(false);
+      setSavingOption(null);
     }
   };
 
@@ -220,7 +243,6 @@ function ConnectedApp({ app }: { app: WebApp }) {
     setError('');
     try {
       const current = await api.player.startQuiz(app, selected.contestId);
-      setCurrentQuestionIndex(0);
       applyQuiz(current);
       setView(current.attempt ? 'contest' : 'daily');
     } catch {
@@ -232,10 +254,11 @@ function ConnectedApp({ app }: { app: WebApp }) {
 
 
   useEffect(() => {
+    if (viaReport) { void loadProfile(); return; }
     void api.player.getProfile(app)
-      .then(setProfileData)
+      .then(data => setProfileData(existing => existing ?? data))
       .catch(() => { /* Profile page can retry independently */ });
-  }, []);
+  }, [app, loadProfile, viaReport]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -243,13 +266,17 @@ function ConnectedApp({ app }: { app: WebApp }) {
 
   const activities = {
     onDaily: () => { setView('daily'); void loadTodaysContest(); },
-    onPredictions: () => { setTarget(undefined); setView('predictions'); },
+    onPredictions: () => {
+      setTarget(undefined);
+      setView('predictions');
+    },
     onInvites: () => setView('invites'),
   };
   const isAdmin = profileData?.user.is_admin === 1;
 
   return (
     <main className={view}>
+      <div key={view} className="route-progress" aria-hidden="true"/>
       {view !== 'contest' && <header>
         {view !== 'home' && <button className="icon" aria-label="بازگشت" disabled={pending}
           onClick={() => {
@@ -257,16 +284,22 @@ function ConnectedApp({ app }: { app: WebApp }) {
             setError('');
             setView(view === 'scores' ? scoreReturn : 'home');
           }}><ArrowRight /></button>}
-        <h1><ShieldHalf /> استادیوم</h1>
+        <Brand/>
         {view === 'home' && <button className="account" disabled={pending} onClick={loadProfile}>
           <UserRound size={18}/><span>{profileData?.user.display_name || profileData?.user.first_name || 'بازیکن'}</span>
         </button>}
         <ThemeToggle/>
       </header>}
 
+      {updateAvailable && <div className="notice row">
+        <span>نسخهٔ جدید آماده است.</span>
+        <button type="button" onClick={() => location.reload()}>به‌روزرسانی</button>
+      </div>}
+
       {view === 'home' && <ActivityHome app={app} daily={daily} deadline={localDeadline} {...activities}
         revision={homeRevision} dailyFailed={dailyFailed} onRefresh={refreshHome}
         onMatch={(day, roundId) => { setTarget({ day, roundId }); setView('predictions'); }}
+        onResults={() => { setTarget('unread'); setView('predictions'); }}
         onLeaderboard={() => setView('leaderboard')}
         onScores={() => { setScoreReturn('home'); setView('scores'); }} />}
 
@@ -286,7 +319,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
         pending={pending}
         error={error}
         submitting={submitting}
-        saving={saving}
+        savingOption={savingOption}
         remaining={remaining}
         onRefresh={remaining === 0 ? handleSubmit : loadTodaysContest}
         onLeave={() => setView('home')}
@@ -302,6 +335,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
         pending={pending}
         error={error}
         onBack={activities.onDaily}
+        onPredictions={activities.onPredictions}
         onLeaderboard={() => setView('leaderboard')}
       />}
 
@@ -317,9 +351,11 @@ function ConnectedApp({ app }: { app: WebApp }) {
       {view === 'profile' && <ProfilePage
         profileData={profileData}
         lifetimeData={lifetime}
+        monthly={monthly}
         pending={pending}
         error={error}
         app={app}
+        {...activities}
         onProfileChange={setProfileData}
         onError={setError}
         onPending={setPending}
@@ -331,6 +367,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
       {view !== 'contest' && <BottomNav
         currentView={view === 'scores' ? scoreReturn : view}
         onHome={() => { setError(''); setView('home'); }}
+        onPredictions={activities.onPredictions}
         onInvites={() => setView('invites')}
         onLeaderboard={() => setView('leaderboard')}
         onProfile={loadProfile}

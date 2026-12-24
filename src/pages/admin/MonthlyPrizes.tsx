@@ -145,7 +145,7 @@ export function MonthlyPrizes({ app }: { app: WebApp }) {
         {confirmFinal && <button onClick={() => setConfirmFinal(false)}>انصراف</button>}
       </>}
     </div>}
-    {busy && <p role="status">در حال انجام…</p>}
+    {busy && <p className="inline-loading" role="status">در حال انجام…</p>}
     {status && <p role="status">{status}</p>}
     {!busy && status && <button type="button" onClick={() => load(month?.start)}>بارگذاری دوباره</button>}
   </details>;

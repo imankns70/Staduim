@@ -5,7 +5,7 @@ import { clockParts } from '../tgcloud/lib/application/championshipPublication.j
 import { referralChannel } from '../tgcloud/lib/invites.js';
 import { competitionPolicy, predictionPolicies, syncFixtures, trackMissingFixtures } from './fixtures.js';
 import { databaseClock, withLease } from './lease.js';
-import { publishChampionships } from './publication.js';
+import { publishChampionships, publishEveningMatch } from './publication.js';
 import { evaluateShadow } from './shadow.js';
 import { settleFixtures } from './settleFixtures.js';
 import { refreshCalendar } from './calendar.js';
@@ -70,11 +70,18 @@ export async function runScheduled(db, bot, env, event, fetchImpl = fetch) {
     if (local.hour === 3 && [10,40].includes(local.minute)) {
       tasks.push(['question_bank', lease => refreshQuestions(db, competitionPolicy(env.VARZESH3_COMPETITIONS), event.scheduledTime, lease)]);
     }
-    if (clockParts(event.scheduledTime).hour === 9) {
+    if (local.hour === 9 && referralChannel(env.TELEGRAM_CHANNEL_ID)) {
       const image = env.LEADERBOARD_IMAGE === 'true' && env.BROWSER
-        ? async html => {
+        ? async (html, height) => {
+          const { default: font } = await import('../node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2');
+          const bytes = new Uint8Array(font);
+          let binary = '';
+          for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          const encoded = btoa(binary);
+          const css = '<style>@font-face{font-family:Vazirmatn;font-weight:100 900;src:url(data:font/woff2;base64,' + encoded + ')}</style>';
           const response = await env.BROWSER.quickAction('screenshot', {
-            html, viewport: { width: 1080, height: 1350 }, screenshotOptions: { fullPage: true, type: 'png' },
+            html: html.replace('<body', css + '<body'), viewport: { width: 1080, height },
+            screenshotOptions: { fullPage: true, type: 'png' },
           });
           if (!response.ok) throw new Error('Screenshot unavailable');
           return response.blob();
@@ -83,8 +90,12 @@ export async function runScheduled(db, bot, env, event, fetchImpl = fetch) {
         db, bot, referralChannel(env.TELEGRAM_CHANNEL_ID), event.scheduledTime, lease, { image, botName: env.TELEGRAM_BOT_USERNAME?.replace(/^@/, '') },
       )]);
     }
+    if (local.hour === 18 && local.minute % 5 === 0 && referralChannel(env.TELEGRAM_CHANNEL_ID)) {
+      tasks.push(['evening_match', lease => publishEveningMatch(db, bot, referralChannel(env.TELEGRAM_CHANNEL_ID),
+        event.scheduledTime, lease, { botName: env.TELEGRAM_BOT_USERNAME?.replace(/^@/, '') })]);
+    }
     // Telegram only retains pending updates for up to 24 hours. Keep receipts for seven days.
-    if (clockParts(event.scheduledTime).hour === 4 && clockParts(event.scheduledTime).minute === 0) {
+    if (local.hour === 4 && local.minute === 0) {
       tasks.push(['webhook_prune', () => db.run('DELETE FROM worker_telegram_updates WHERE received_at < :cutoff',
         { ':cutoff': event.scheduledTime - 7 * 86400000 })]);
     }

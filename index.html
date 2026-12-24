@@ -3,12 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b1019" />
+    <meta name="theme-color" content="#0d1126" />
+    <link rel="icon" type="image/svg+xml" href="/stadium.svg" />
+    <link rel="stylesheet" href="/src/splash.css" />
     <meta name="referrer" content="no-referrer" />
     <title>استادیوم | مسابقه و پیش‌بینی فوتبال</title>
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" role="status">
+      <div class="kickoff">
+        <img src="/stadium.svg" alt="" width="140" height="140" fetchpriority="high" />
+        <strong>استادیوم</strong>
+        <span>زمین بازی تو</span>
+        <div class="kickoff-track" aria-hidden="true"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

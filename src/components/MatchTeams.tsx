@@ -9,7 +9,9 @@ export function TeamLogo({ url }: { url: string | null }) {
     referrerPolicy="no-referrer" onError={() => setFailed(url)}/>;
 }
 
-export function MatchTeams({ match, children = 'مقابل' }: { match: ScheduledPrediction; children?: ReactNode }) {
+export function MatchTeams({ match, children = 'مقابل' }: {
+  match: Pick<ScheduledPrediction, 'homeTeam' | 'awayTeam' | 'homeLogo' | 'awayLogo'>; children?: ReactNode;
+}) {
   return <strong className="teams">
     <span><TeamLogo url={match.homeLogo}/>{match.homeTeam}</span>
     {children}

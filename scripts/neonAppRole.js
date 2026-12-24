@@ -50,6 +50,8 @@ if (current) {
     { sql: 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE payout_accounts TO stadium_app' },
     { sql: 'GRANT INSERT ON TABLE prediction_matches, prediction_rounds TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT ON TABLE prediction_results TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE channel_posts, channel_digest_settings, evening_channel_publications TO stadium_app' },
+    { sql: 'GRANT SELECT, INSERT ON TABLE prediction_result_views TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE worker_job_leases, worker_fixture_observations, worker_shadow_reviews, worker_shadow_scores TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, DELETE ON TABLE worker_telegram_updates TO stadium_app' },
     { sql: 'GRANT SELECT, INSERT, UPDATE ON TABLE worker_bot_chats, worker_bot_deliveries TO stadium_app' },

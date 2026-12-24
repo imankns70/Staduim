@@ -5,7 +5,8 @@ import { getDatabase } from '../lib/storage.js';
 
 export default async function (input = {}, ctx) {
   const now = Date.now();
-  const mode = ctx?.task?.schedule ? 'publish' : input.mode ?? 'audit';
+  if (ctx?.task?.schedule) return { status: 'disabled' };
+  const mode = input.mode ?? 'audit';
   if (!['audit', 'stage', 'publish'].includes(mode)) throw new Error('Choose audit, stage or publish');
   const approved = mode === 'publish' ? await kv.get(API_FOOTBALL_APPROVED, { consistent: true }) : [];
   if (mode === 'publish' && (!Array.isArray(approved) || approved.length === 0)) {
