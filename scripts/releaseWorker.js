@@ -192,14 +192,17 @@ async function finishRound(player, { attempt, item }, version) {
 }
 
 async function smoke(origin, assets, version) {
+  // Validate the candidate explicitly. A request without an override can still
+  // reach an edge whose 100% deployment update has not propagated yet.
   for (const path of ['/healthz', '/readyz']) {
-    const response = await get(origin, path);
+    const response = await get(origin, path, version);
     if (!response.ok || response.headers.get('X-Stadium-Worker-Version') !== version ||
         (await response.json()).ok !== true) throw new Error('Release check failed: ' + path);
   }
-  const page = await get(origin, '/');
-  if (!page.ok || !assetLinks(await page.text()).some(path => assets.current.includes(path) && path.endsWith('.js'))) {
-    throw new Error('The start page does not load the current build.');
+  const page = await get(origin, '/', version);
+  if (!page.ok || page.headers.get('X-Stadium-Worker-Version') !== version ||
+      !assetLinks(await page.text()).some(path => assets.current.includes(path) && path.endsWith('.js'))) {
+    throw new Error('The start page does not load the current build from the candidate Worker.');
   }
   await Promise.all([...new Set([...assets.current, ...assets.retained])].map(async path => {
     const response = await get(origin, path);
