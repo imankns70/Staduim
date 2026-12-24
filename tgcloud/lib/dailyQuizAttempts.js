@@ -1,6 +1,7 @@
 import { RequestError, requireId } from './auth.js';
 import { options } from './questions.js';
 import { DAY } from './tehranTime.js';
+import { questionFamilySql } from './questionSelection.js';
 
 export const QUIZ_DURATION_SECONDS = 90;
 const clock = `WITH clock AS MATERIALIZED (
@@ -37,17 +38,27 @@ export async function startDailyQuiz(db, userId, contestId, key) {
       sql: `WITH seen AS (
           SELECT i.question_id, MAX(r.run_id) AS last_seen FROM quiz_cards i JOIN quiz_runs r ON r.run_id = i.run_id
           WHERE r.user_id = :user GROUP BY i.question_id
-        ), ranked AS (
-          SELECT a.run_id, q.question_id, v.version_id, q.difficulty, COALESCE(s.last_seen, 0) AS last_seen,
-            ROW_NUMBER() OVER (PARTITION BY q.difficulty ORDER BY COALESCE(s.last_seen, 0), RANDOM()) AS pos
+        ), candidates AS (
+          SELECT a.run_id, q.question_id, v.version_id, q.difficulty, q.bank_template,
+            COALESCE(s.last_seen, 0) AS last_seen,
+            ${questionFamilySql('q')} AS family
           FROM ${bank} JOIN daily_contests c ON q.category = c.category JOIN quiz_runs a ON a.contest_id = c.contest_id
           LEFT JOIN seen s ON s.question_id = q.question_id
           WHERE a.user_id = :user AND a.request_key = :key AND a.finished_at IS NULL
             AND NOT EXISTS (SELECT 1 FROM quiz_cards i WHERE i.run_id = a.run_id)
+        ), ranked AS (
+          SELECT *, ROW_NUMBER() OVER (
+            PARTITION BY family ORDER BY last_seen, RANDOM()
+          ) AS family_pos,
+          ROW_NUMBER() OVER (
+            PARTITION BY difficulty ORDER BY last_seen, RANDOM()
+          ) AS difficulty_pos
+          FROM candidates
         ), chosen AS (
           SELECT * FROM ranked ORDER BY
-            CASE WHEN pos <= CASE difficulty WHEN 'hard' THEN 1 ELSE 2 END THEN 0 ELSE 1 END,
-            pos, difficulty, last_seen, RANDOM() LIMIT 5
+            family_pos,
+            CASE WHEN difficulty_pos <= CASE difficulty WHEN 'hard' THEN 1 ELSE 2 END THEN 0 ELSE 1 END,
+            difficulty_pos, difficulty, last_seen, RANDOM() LIMIT 5
         ), shuffled AS (SELECT *, ROW_NUMBER() OVER (ORDER BY RANDOM()) AS n FROM chosen)
         INSERT INTO quiz_cards (run_id, question_id, version_id, position, points, permutation)
         SELECT run_id, question_id, version_id, n,
