@@ -192,24 +192,34 @@ async function finishRound(player, { attempt, item }, version) {
 }
 
 async function smoke(origin, assets, version) {
-  // Validate the candidate explicitly. A request without an override can still
-  // reach an edge whose 100% deployment update has not propagated yet.
+  // Health endpoints execute Worker code, so their version header proves that
+  // Version Overrides selected the candidate.
   for (const path of ['/healthz', '/readyz']) {
     const response = await get(origin, path, version);
     if (!response.ok || response.headers.get('X-Stadium-Worker-Version') !== version ||
         (await response.json()).ok !== true) throw new Error('Release check failed: ' + path);
   }
+
+  // Static assets normally bypass Worker code. Their responses therefore do
+  // not carry X-Stadium-Worker-Version; verify the candidate HTML by its
+  // content-hashed entrypoint, then request assets with the same version
+  // override so Cloudflare selects the matching version's asset manifest.
   const page = await get(origin, '/', version);
-  if (!page.ok || page.headers.get('X-Stadium-Worker-Version') !== version ||
-      !assetLinks(await page.text()).some(path => assets.current.includes(path) && path.endsWith('.js'))) {
-    throw new Error('The start page does not load the current build from the candidate Worker.');
+  if (!page.ok) throw new Error('Release start page returned HTTP ' + page.status + '.');
+  const html = await page.text();
+  const entrypoints = assetLinks(html);
+  const currentEntrypoint = entrypoints.find(path => assets.current.includes(path) && path.endsWith('.js'));
+  if (!currentEntrypoint) {
+    throw new Error('Release start page does not reference a current JavaScript asset. Found: ' +
+      (entrypoints.join(', ') || 'no asset paths'));
   }
+
   await Promise.all([...new Set([...assets.current, ...assets.retained])].map(async path => {
-    const response = await get(origin, path);
+    const response = await get(origin, path, version);
     const contentType = response.headers.get('Content-Type');
     await response.body?.cancel();
     if (!response.ok || !contentType || contentType.includes('text/html')) {
-      throw new Error('Release asset check failed: ' + path);
+      throw new Error('Release asset check failed for candidate ' + path + ' (HTTP ' + response.status + ').');
     }
   }));
 }
