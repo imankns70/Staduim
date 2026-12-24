@@ -159,6 +159,20 @@ function stagingPlayer() {
   };
 }
 
+async function waitForPlayerVersion(player, version, deadline) {
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      return await player('daily_quiz', {}, version);
+    } catch (error) {
+      if (error.message !== 'Staging player check did not reach the new Worker.') throw error;
+      lastError = error;
+      await wait(1000);
+    }
+  }
+  throw lastError ?? new Error('The staging player endpoint did not reach the candidate Worker version.');
+}
+
 async function startRound(player) {
   const now = Date.now();
   const untilMidnight = tehranDayStart(now) + DAY - now;
@@ -174,9 +188,9 @@ async function startRound(player) {
   return { attempt, item };
 }
 
-async function finishRound(player, { attempt, item }, version) {
+async function finishRound(player, { attempt, item }, version, daily) {
   const { runId, deadlineAt } = attempt;
-  const { attempt: resumed } = await player('daily_quiz', {}, version);
+  const resumed = daily?.attempt;
   if (resumed?.runId !== runId || resumed.deadlineAt !== deadlineAt) {
     throw new Error('Staging changed the active round during publication.');
   }
@@ -257,7 +271,10 @@ async function main() {
         ? Math.min(Date.now() + 90_000, round.attempt.deadlineAt - 12_000)
         : Date.now() + 90_000;
       await waitForVersionOverride(origin, version, overrideDeadline);
-      if (round) await finishRound(player, round, version);
+      if (round) {
+        const daily = await waitForPlayerVersion(player, version, overrideDeadline);
+        await finishRound(player, round, version, daily);
+      }
 
       // Promote only after the version-specific application smoke test succeeds.
       wrangler(['versions', 'deploy', version + '@100%', '--yes']);
