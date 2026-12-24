@@ -37,7 +37,7 @@ test('daily quiz selection ranks one question from each available family before 
   assert.match(selectionSql, /'players'/);
   assert.match(selectionSql, /'coaches'/);
   assert.match(selectionSql, /'match_results'/);
-  assert.match(selectionSql, /q\.difficulty IN \('easy', 'medium'\)/);
+  assert.match(selectionSql, /q\.bank_template NOT LIKE 'pair-%'/);
   assert.match(selectionSql, /difficulty <> 'hard' OR difficulty_pos = 1/);
   assert.match(selectionSql, /CASE difficulty WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END/);
 });
