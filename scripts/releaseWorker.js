@@ -28,21 +28,41 @@ function wrangler(args, options) {
   });
 }
 
-function activeVersion() {
+function deploymentVersions() {
   const { versions } = JSON.parse(wrangler(['deployments', 'status', '--json'], { capture: true }));
+  if (!Array.isArray(versions) || !versions.length ||
+      versions.some(item => !uuid.test(item.version_id) || !Number.isFinite(item.percentage))) {
+    throw new Error('Cannot identify the active Worker deployment.');
+  }
+  return versions;
+}
+
+function activeVersion() {
+  const versions = deploymentVersions();
   const [active] = versions;
-  if (versions.length !== 1 || active.percentage !== 100 || !uuid.test(active.version_id)) {
+  if (versions.length !== 1 || active.percentage !== 100) {
     throw new Error('Expected one active Worker version at 100%.');
   }
   return active.version_id;
 }
 
-function get(origin, path) {
-  return fetch(origin + path, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(6000) });
+function isReleaseDeployment(previous, candidate) {
+  const versions = deploymentVersions();
+  return versions.some(item => item.version_id === candidate) &&
+    versions.every(item => item.version_id === previous || item.version_id === candidate);
 }
 
-async function manifest(origin) {
-  const response = await get(origin, '/release.json');
+function get(origin, path, version) {
+  return fetch(origin + path, {
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(6000),
+    ...(version && { headers: { 'Cloudflare-Workers-Version-Overrides': 'stadium-staging="' + version + '"' } }),
+  });
+}
+
+async function manifest(origin, version) {
+  const response = await get(origin, '/release.json', version);
   // The initial release can return the old SPA HTML for this path.
   if (response.status === 404 || (response.ok && response.headers.get('Content-Type')?.includes('text/html'))) {
     return null;
@@ -85,6 +105,19 @@ async function prepareAssets(origin) {
   }
   await writeFile('dist/release.json', JSON.stringify({ id: releaseId, assets: current }));
   return { current, retained };
+}
+
+async function waitForVersionOverride(origin, version, deadline = Date.now() + 90_000) {
+  while (Date.now() < deadline) {
+    try {
+      const health = await get(origin, '/healthz', version);
+      await health.body?.cancel();
+      if (health.ok && health.headers.get('X-Stadium-Worker-Version') === version &&
+          (await manifest(origin, version))?.id === releaseId) return;
+    } catch { /* Wait until this edge has the candidate in its active deployment. */ }
+    await wait(1000);
+  }
+  throw new Error('The candidate version did not become available through Version Overrides.');
 }
 
 async function waitForRelease(origin, version, deadline = Date.now() + 60_000) {
@@ -204,13 +237,23 @@ async function main() {
     if (activeVersion() !== previous) throw new Error('The active Worker changed during release preparation.');
     const round = player ? await startRound(player) : null;
     try {
-      wrangler(['versions', 'deploy', version + '@100%', '--yes']);
-      await waitForRelease(origin, version, round ? round.attempt.deadlineAt - 12_000 : undefined);
+      // Add the candidate to the active deployment at 0%: users remain on the
+      // previous version while Version Overrides can explicitly select the candidate.
+      wrangler(['versions', 'deploy', previous + '@100%', version + '@0%', '--yes']);
+      const overrideDeadline = round
+        ? Math.min(Date.now() + 90_000, round.attempt.deadlineAt - 12_000)
+        : Date.now() + 90_000;
+      await waitForVersionOverride(origin, version, overrideDeadline);
       if (round) await finishRound(player, round, version);
+
+      // Promote only after the version-specific application smoke test succeeds.
+      wrangler(['versions', 'deploy', version + '@100%', '--yes']);
+      await waitForRelease(origin, version);
       await smoke(origin, assets, version);
     } catch (error) {
-      // Only roll back this release. An independent deployment can have happened meanwhile.
-      if (activeVersion() === version) {
+      // Roll back only while the active deployment contains this candidate and
+      // no unrelated version. This also cleans up a failed 100%/0% test split.
+      if (isReleaseDeployment(previous, version)) {
         wrangler(['rollback', previous, '--message', 'Stadium release check failed']);
         console.error('Restored the previous Worker version.');
       }
