@@ -45,19 +45,26 @@ export async function startDailyQuiz(db, userId, contestId, key) {
           FROM ${bank} JOIN daily_contests c ON q.category = c.category JOIN quiz_runs a ON a.contest_id = c.contest_id
           LEFT JOIN seen s ON s.question_id = q.question_id
           WHERE a.user_id = :user AND a.request_key = :key AND a.finished_at IS NULL
+            AND q.bank_template NOT LIKE 'pair-%'
             AND NOT EXISTS (SELECT 1 FROM quiz_cards i WHERE i.run_id = a.run_id)
         ), ranked AS (
           SELECT *, ROW_NUMBER() OVER (
-            PARTITION BY family ORDER BY last_seen, RANDOM()
+            PARTITION BY family ORDER BY CASE WHEN difficulty = 'hard' THEN 1 ELSE 0 END,
+              last_seen, RANDOM()
           ) AS family_pos,
           ROW_NUMBER() OVER (
             PARTITION BY difficulty ORDER BY last_seen, RANDOM()
-          ) AS difficulty_pos
+          ) AS difficulty_pos,
+          ROW_NUMBER() OVER (
+            PARTITION BY (difficulty = 'hard') ORDER BY last_seen, RANDOM()
+          ) AS hard_pos
           FROM candidates
         ), chosen AS (
-          SELECT * FROM ranked ORDER BY
+          SELECT * FROM ranked
+          WHERE difficulty <> 'hard' OR hard_pos = 1
+          ORDER BY
             family_pos,
-            CASE WHEN difficulty_pos <= CASE difficulty WHEN 'hard' THEN 1 ELSE 2 END THEN 0 ELSE 1 END,
+            CASE WHEN difficulty = 'hard' THEN 1 ELSE 0 END,
             difficulty_pos, difficulty, last_seen, RANDOM() LIMIT 5
         ), shuffled AS (SELECT *, ROW_NUMBER() OVER (ORDER BY RANDOM()) AS n FROM chosen)
         INSERT INTO quiz_cards (run_id, question_id, version_id, position, points, permutation)
