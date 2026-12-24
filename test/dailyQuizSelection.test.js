@@ -31,7 +31,9 @@ test('daily quiz selection ranks one question from each available family before 
 
   assert.match(selectionSql, /ROW_NUMBER\(\) OVER \(\s*PARTITION BY family ORDER BY/);
   assert.match(selectionSql, /ORDER BY\s+family_pos,/);
-  assert.match(selectionSql, /q\.bank_template/);
+  assert.match(selectionSql, /q\.bank_template NOT LIKE 'pair-%'/);
+  assert.match(selectionSql, /PARTITION BY \(difficulty = 'hard'\)/);
+  assert.match(selectionSql, /difficulty <> 'hard' OR hard_pos = 1/);
   assert.match(selectionSql, /league_stats/);
   assert.match(selectionSql, /head_to_head/);
   assert.match(selectionSql, /'players'/);
