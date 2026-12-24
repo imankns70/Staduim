@@ -29,7 +29,7 @@ test('daily quiz selection ranks one question from each available family before 
 
   await startDailyQuiz(db, 17, 23, 'request-key-123');
 
-  assert.match(selectionSql, /ROW_NUMBER\(\) OVER \(PARTITION BY family ORDER BY/);
+  assert.match(selectionSql, /ROW_NUMBER\(\) OVER \(\s*PARTITION BY family ORDER BY/);
   assert.match(selectionSql, /ORDER BY\s+family_pos,/);
   assert.match(selectionSql, /q\.bank_template/);
   assert.match(selectionSql, /league_stats/);
