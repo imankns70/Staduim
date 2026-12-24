@@ -260,3 +260,8 @@ button[aria-busy=true] { opacity: .9; cursor: progress; }
   }
   @keyframes load-route { from { transform: scaleX(.18); } to { transform: scaleX(.9); } }
 }
+
+
+/* Compact list of upcoming matches on the home screen */
+.home-match-list { display: grid; gap: 10px; }
+.home-match-list .spotlight { width: 100%; }
