@@ -6,7 +6,7 @@ import { NewResults } from './PredictionHistory';
 import { MatchTeams } from '../components/MatchTeams';
 import { LeagueLogo, leagueName } from '../components/LeagueGroups';
 import { dailyStars } from './gameplay';
-import { opportunities } from './opportunities';
+import { homeOpenMatches, opportunities } from './opportunities';
 import type { ChampionshipData, ScheduledPrediction } from '../api/contracts';
 import type { WebApp } from '../telegram';
 import { api } from '../api/stadium';
@@ -78,17 +78,18 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
   const stats = daily && !dailyFailed ? opportunities(daily, matches ?? []) : null;
   const [upcoming, setUpcoming] = useState<ScheduledPrediction>();
   const todayOpen = stats?.open[0];
+  const todayOpenMatches = homeOpenMatches(stats?.open ?? []);
   useEffect(() => {
     let active = true;
     setUpcoming(undefined);
-    if (matches && !todayOpen && day != null) {
+    if (matches && todayOpenMatches.length === 0 && day != null) {
       void api.predictions.calendar(app).then(data => {
         if (active) setUpcoming(data.matches.find(row => row.status === 'open' && !row.prediction && row.scheduledKickoffAt >= day));
       }).catch(() => { /* Keep today's opportunities available offline. */ });
     }
     return () => { active = false; };
   }, [app, matches, todayOpen, day]);
-  const next = todayOpen ?? upcoming;
+  const next = todayOpenMatches.length ? todayOpenMatches : upcoming ? [upcoming] : [];
   const full = daily?.dailyScore === 100;
   const active = !!daily?.attempt;
   const canPlay = active || daily?.categories.some(row => row.questionCount && row.contest?.status === 'published');
@@ -120,11 +121,12 @@ export function ActivityHome({ app, daily, deadline, onDaily, onPredictions, onI
       </div>
       {dailyFailed || failed ? <button onClick={onRefresh}>دریافت بازی‌ها ناموفق بود · تلاش دوباره</button>
         : !matches ? <p className="inline-loading" role="status">در حال دریافت بازی‌ها…</p>
-        : next ? <button className="spotlight" onClick={() => onMatch(next.scheduledKickoffAt, next.roundId)}>
-          <span className="league-caption"><LeagueLogo match={next}/>{leagueName(next)}</span>
-          <MatchTeams match={next}><b>{kickoff.format(next.scheduledKickoffAt)}</b></MatchTeams>
+        : next.length ? <div className="home-match-list">{next.map(match => <button key={match.roundId} className="spotlight"
+          onClick={() => onMatch(match.scheduledKickoffAt, match.roundId)}>
+          <span className="league-caption"><LeagueLogo match={match}/>{leagueName(match)}</span>
+          <MatchTeams match={match}><b>{kickoff.format(match.scheduledKickoffAt)}</b></MatchTeams>
           <span className="predict-action"><Crosshair size={18}/> نتیجه رو حدس بزن <ChevronLeft size={17}/></span>
-        </button> : <button className="spotlight" onClick={onPredictions}>
+        </button>)}</div> : <button className="spotlight" onClick={onPredictions}>
           <Crosshair size={36}/>
           {stats?.submitted ? 'پیش‌بینی‌هات رو ببین' : 'تقویم بازی‌ها و نتایج'}
         </button>}
