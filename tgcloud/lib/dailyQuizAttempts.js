@@ -46,7 +46,7 @@ export async function startDailyQuiz(db, userId, contestId, key) {
           LEFT JOIN seen s ON s.question_id = q.question_id
           WHERE a.user_id = :user AND a.request_key = :key AND a.finished_at IS NULL
             AND NOT EXISTS (SELECT 1 FROM quiz_cards i WHERE i.run_id = a.run_id)
-            AND q.bank_template NOT LIKE 'pair-%'
+            AND (q.bank_template IS NULL OR q.bank_template NOT LIKE 'pair-%')
         ), ranked AS (
           SELECT *, ROW_NUMBER() OVER (
             PARTITION BY family ORDER BY last_seen, RANDOM()
