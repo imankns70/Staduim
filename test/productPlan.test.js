@@ -175,7 +175,7 @@ test('private draws, locked answers, stable reloads, replay and one daily best a
 
 test('unseen questions precede repeats and delayed requests cannot close a new round', async t => {
   const db = await open(t);
-  for (let i = 0; i < 10; i++) await seedQuestion(db, 'iran_football', 'hard');
+  for (let i = 0; i < 10; i++) await seedQuestion(db, 'iran_football', 'medium');
   const [round] = (await daily(user)).categories;
   const first = await startQuiz(round, user, 'attempt-1');
   const { runId } = first.attempt;
@@ -363,7 +363,7 @@ test('staged fixtures remain private and an imported prediction is rejected exac
 
 test('Telegram channel joins award each referral milestone once and sponsor totals exclude unrelated members', async t => {
   const db = await open(t);
-  await seedQuestion(db, 'iran_football', 'hard');
+  await seedQuestion(db, 'iran_football', 'medium');
   const admin = ctx(11);
   await getOrCreateUser(db, 11);
   await db.run('UPDATE users SET is_admin = 1 WHERE user_id = 11');
@@ -407,7 +407,7 @@ test('Telegram channel joins award each referral milestone once and sponsor tota
 
 test('monthly invite slots protect both milestones and renew without erasing lifetime scores', async t => {
   const db = await open(t);
-  await seedQuestion(db, 'iran_football', 'hard');
+  await seedQuestion(db, 'iran_football', 'medium');
   const { url } = await invites({ action: 'get_link' }, user);
   const join = (id, time = Date.now()) => chatMember({
     chat: { id: channelId, type: 'channel' }, date: time / 1000, invite_link: { invite_link: url },
@@ -588,7 +588,7 @@ test('private payout accounts validate, encrypt and restrict access to unpaid fi
 
 test('championship uses Solar Hijri months and preserves weekly and lifetime totals', async t => {
   const db = await open(t);
-  await seedQuestion(db, 'iran_football', 'hard');
+  await seedQuestion(db, 'iran_football', 'medium');
   const month = (await board(user, 'monthly')).start;
   for (const offset of [0, 1, 2, 3, 4, 5, 6, 7, 14, 21, 28]) {
     t.mock.timers.setTime(month + offset * DAY + 120_000);
@@ -605,7 +605,7 @@ test('championship uses Solar Hijri months and preserves weekly and lifetime tot
 
 test('weekly and Solar Hijri championships combine all three sources only when visible', async t => {
   const db = await open(t);
-  await seedQuestion(db, 'iran_football', 'hard');
+  await seedQuestion(db, 'iran_football', 'medium');
   await answer((await daily(user)).categories[0], user);
   const { url } = await invites({ action: 'get_link' }, user);
   await chatMember({
