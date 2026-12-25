@@ -21,7 +21,7 @@
     "seed": "node scripts/seed.js",
     "neon:migrate": "node scripts/neonAdmin.js",
     "neon:app-role": "node scripts/neonAppRole.js",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && wrangler deploy --env production",
     "worker:dev": "npm run build && wrangler dev --local --test-scheduled",
     "worker:webhook": "node scripts/workerWebhook.js"
   },
