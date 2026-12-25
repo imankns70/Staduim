@@ -75,7 +75,7 @@ jobs:
 
   production:
     needs: staging
-    if: vars.RELEASE_PRODUCTION_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && inputs.target == 'production'
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
