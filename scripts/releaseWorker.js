@@ -1,4 +1,3 @@
-import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,12 +5,11 @@ import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { DAY, tehranDayStart } from '../tgcloud/lib/tehranTime.js';
 
-const stagingOrigin = 'https://stadium-staging.cafegharardad.ir';
+const productionOrigin = 'https://stadium.cafegharardad.ir';
 const assetPath = /^\/assets\/[\w-][\w.-]*$/;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const releaseId = process.env.VITE_RELEASE_ID;
-const staging = process.argv[2] === 'staging';
-const envArgs = staging ? ['--env', 'staging'] : [];
+const envArgs = ['--env', 'production'];
 
 function command(script, args, { capture = false, ...extraEnv } = {}) {
   const result = spawnSync(process.execPath, [script, ...args], {
@@ -57,7 +55,7 @@ function get(origin, path, version) {
     redirect: 'error',
     cache: 'no-store',
     signal: AbortSignal.timeout(6000),
-    ...(version && { headers: { 'Cloudflare-Workers-Version-Overrides': 'stadium-staging="' + version + '"' } }),
+    ...(version && { headers: { 'Cloudflare-Workers-Version-Overrides': 'stadium-production="' + version + '"' } }),
   });
 }
 
@@ -133,78 +131,6 @@ async function waitForRelease(origin, version, deadline = Date.now() + 60_000) {
   throw new Error('The new release did not become visible.');
 }
 
-function stagingPlayer() {
-  const token = process.env.RELEASE_SMOKE_BOT_TOKEN;
-  if (!token) throw new Error('Set RELEASE_SMOKE_BOT_TOKEN to the staging bot token.');
-  // Use a separate synthetic account for each staging release.
-  const user = JSON.stringify({ id: randomInt(2 ** 47, 2 ** 48 - 1), first_name: 'Release Test' });
-  const key = createHmac('sha256', 'WebAppData').update(token).digest();
-  return async (action, input = {}, version) => {
-    const auth_date = String(Math.floor(Date.now() / 1000));
-    const hash = createHmac('sha256', key).update('auth_date=' + auth_date + '\nuser=' + user).digest('hex');
-    const signed = new URLSearchParams({ auth_date, user, hash }).toString();
-    const response = await fetch(stagingOrigin + '/api/player', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(7000),
-      headers: {
-        'Content-Type': 'application/json', 'X-Telegram-Init-Data': signed,
-        ...(version && { 'Cloudflare-Workers-Version-Overrides': 'stadium-staging="' + version + '"' }),
-      },
-      body: JSON.stringify({ action, ...input }),
-    });
-    if (!response.ok) throw new Error('Staging player check failed: ' + action + ' (HTTP ' + response.status + ')');
-    if (version && response.headers.get('X-Stadium-Worker-Version') !== version) {
-      throw new Error('Staging player check did not reach the new Worker.');
-    }
-    return response.json();
-  };
-}
-
-async function waitForPlayerVersion(player, version, deadline) {
-  let lastError;
-  while (Date.now() < deadline) {
-    try {
-      return await player('daily_quiz', {}, version);
-    } catch (error) {
-      if (error.message !== 'Staging player check did not reach the new Worker.') throw error;
-      lastError = error;
-      await wait(1000);
-    }
-  }
-  throw lastError ?? new Error('The staging player endpoint did not reach the candidate Worker version.');
-}
-
-async function startRound(player) {
-  const now = Date.now();
-  const untilMidnight = tehranDayStart(now) + DAY - now;
-  if (untilMidnight < 95_000) await wait(untilMidnight + 2000);
-  const daily = await player('daily_quiz');
-  const category = daily.categories.find(row => row.contest?.status === 'published' && row.questionCount > 0);
-  if (!category) throw new Error('Staging needs a published daily quiz with questions.');
-  const { attempt, categories } = await player('quiz_start', {
-    contestId: category.contest.contestId, requestKey: randomUUID(),
-  });
-  const item = categories.find(row => row.contest?.contestId === attempt?.contestId)?.items[0];
-  if (!attempt || !item) throw new Error('Staging could not start a smoke-test round.');
-  return { attempt, item };
-}
-
-async function finishRound(player, { attempt, item }, version, daily) {
-  const { runId, deadlineAt } = attempt;
-  const resumed = daily?.attempt;
-  if (resumed?.runId !== runId || resumed.deadlineAt !== deadlineAt) {
-    throw new Error('Staging changed the active round during publication.');
-  }
-  const answer = { runId, itemId: item.itemId, option: 'A' };
-  await player('quiz_save', answer, version);
-  const receipt = await player('quiz_finish', { runId }, version);
-  const replay = await player('quiz_result', { runId }, version);
-  if (receipt.items?.find(row => row.itemId === item.itemId)?.userAnswer !== answer.option ||
-      JSON.stringify(receipt) !== JSON.stringify(replay)) {
-    throw new Error('Staging did not return the saved answer in the same round receipt.');
-  }
-  console.log('The staging round opened before publication and returned its receipt after publication.');
-}
-
 async function smoke(origin, assets, version) {
   // Health endpoints execute Worker code, so their version header proves that
   // Version Overrides selected the candidate.
@@ -240,13 +166,12 @@ async function smoke(origin, assets, version) {
 
 async function main() {
   const target = process.argv[2];
-  if (!['staging', 'production'].includes(target)) throw new Error('Expected staging or production.');
+  if (target !== 'production') throw new Error('Expected production.');
   if (!/^[0-9a-f]{40}$/.test(releaseId)) throw new Error('Expected the commit SHA in VITE_RELEASE_ID.');
-  const origin = staging ? stagingOrigin : process.env.RELEASE_ORIGIN;
+  const origin = process.env.RELEASE_ORIGIN || productionOrigin;
   if (!origin || new URL(origin).origin !== origin || !origin.startsWith('https://') ||
-      (!staging && origin === stagingOrigin)) throw new Error('Set an HTTPS origin for this environment.');
+      origin !== productionOrigin) throw new Error('Set an HTTPS origin for this environment.');
   if (!process.env.DATABASE_URL?.trim()) throw new Error('Set the environment migration database secret.');
-  const player = staging ? stagingPlayer() : null;
   const previous = activeVersion();
   const assets = await prepareAssets(origin);
 
@@ -258,23 +183,14 @@ async function main() {
     const version = events.find(record => record.type === 'version-upload')?.version_id;
     if (!uuid.test(version)) throw new Error('Cannot identify the uploaded Worker version.');
 
-    command('scripts/neonAdmin.js', staging ? [] : ['--online'], {
+    command('scripts/neonAdmin.js', ['--online'], {
       CLOUDFLARE_API_TOKEN: '', RELEASE_SMOKE_BOT_TOKEN: '',
     });
     if (activeVersion() !== previous) throw new Error('The active Worker changed during release preparation.');
     try {
-      // Add the candidate at 0% first. The smoke-test round is then opened on
-      // the previous 100% version, giving it a fresh deadline for the cross-version check.
+      // Add the candidate at 0% first and verify it through version overrides.
       wrangler(['versions', 'deploy', previous + '@100%', version + '@0%', '--yes']);
-      const round = player ? await startRound(player) : null;
-      const overrideDeadline = round
-        ? Math.min(Date.now() + 90_000, round.attempt.deadlineAt - 12_000)
-        : Date.now() + 90_000;
-      await waitForVersionOverride(origin, version, overrideDeadline);
-      if (round) {
-        const daily = await waitForPlayerVersion(player, version, overrideDeadline);
-        await finishRound(player, round, version, daily);
-      }
+      await waitForVersionOverride(origin, version);
 
       // Promote only after the version-specific application smoke test succeeds.
       wrangler(['versions', 'deploy', version + '@100%', '--yes']);
