@@ -50,9 +50,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Reuse the existing protected credential scope; it contains the currently
-    # configured Neon and Cloudflare release credentials.
-    environment: staging
+    # Production credentials are scoped to the production environment.
+    environment: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
