@@ -4,6 +4,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      action:
+        description: Run validation only or publish the production Worker
+        type: choice
+        required: true
+        default: validate
+        options:
+          - validate
+          - production
 
 permissions:
   contents: read
@@ -37,7 +46,7 @@ jobs:
           if-no-files-found: error
 
   production:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'production'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
