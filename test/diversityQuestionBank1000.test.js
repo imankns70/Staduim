@@ -7,7 +7,7 @@ const cards = readFileSync(new URL('../data/questions/diversity-1000-batch-01.js
   .trim().split(/\r?\n/).map(line => JSON.parse(line));
 const trusted = new Set(['fifa.com', 'the-afc.com', 'assets.the-afc.com', 'theifab.com', 'uefa.com']);
 
-test('first 1000-bank segment contains valid men's football questions only', () => {
+test("first 1000-bank segment contains valid men's football questions only", () => {
   assert.equal(cards.length, 38);
   assert.doesNotThrow(() => validateBatch(cards));
   assert.equal(cards.filter(q => q.category === 'iran_football').length, 20);
