@@ -8,13 +8,16 @@ const cards = readFileSync(new URL('../data/questions/diversity-1000-batch-01.js
 const trusted = new Set(['fifa.com', 'the-afc.com', 'assets.the-afc.com', 'theifab.com', 'uefa.com']);
 
 test("first 1000-bank segment contains valid men's football questions only", () => {
-  assert.equal(cards.length, 38);
+  assert.equal(cards.length, 100);
   assert.doesNotThrow(() => validateBatch(cards));
-  assert.equal(cards.filter(q => q.category === 'iran_football').length, 20);
-  assert.equal(cards.filter(q => q.category === 'europe_football').length, 18);
-  assert.equal(cards.filter(q => q.difficulty === 'easy').length, 17);
-  assert.equal(cards.filter(q => q.difficulty === 'medium').length, 16);
-  assert.equal(cards.filter(q => q.difficulty === 'hard').length, 5);
+  assert.equal(cards.filter(q => q.category === 'iran_football').length, 50);
+  assert.equal(cards.filter(q => q.category === 'europe_football').length, 50);
+  assert.equal(cards.filter(q => q.difficulty === 'easy').length, 50);
+  assert.equal(cards.filter(q => q.difficulty === 'medium').length, 40);
+  assert.equal(cards.filter(q => q.difficulty === 'hard').length, 10);
+  assert.equal(new Set(cards.map(q => q.key)).size, cards.length);
+  const normalize = value => value.normalize('NFKC').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/[\\s\\u200c]/g, '').toLowerCase();
+  assert.equal(new Set(cards.map(q => normalize(q.questionText))).size, cards.length);
   assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\./, ''))));
   assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options).size === 4));
   assert.ok(cards.every(q => ['A', 'B', 'C', 'D'].includes(q.correctOption)));
