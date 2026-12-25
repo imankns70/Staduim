@@ -4,6 +4,11 @@ export function questionFamily(template) {
   if (template.startsWith('pair-')) return 'head_to_head';
   if (/^(player|position|shirt|squad|scorer-)/.test(template) || template === 'scorers') return 'players';
   if (['coach-player', 'manager', 'national'].includes(template)) return 'coaches';
+  if (/^club-/.test(template)) return 'clubs';
+  if (/^national-/.test(template)) return 'national_teams';
+  if (/^tournament-/.test(template)) return 'tournaments';
+  if (/^history-/.test(template)) return 'football_history';
+  if (/^law-/.test(template)) return 'football_laws';
   return 'match_results';
 }
 
@@ -16,6 +21,11 @@ export function questionFamilySql(alias = 'q') {
     WHEN ${alias}.bank_template IN ('player', 'position', 'shirt', 'squad', 'scorers')
       OR ${alias}.bank_template LIKE 'scorer-%' THEN 'players'
     WHEN ${alias}.bank_template IN ('coach-player', 'manager', 'national') THEN 'coaches'
+    WHEN ${alias}.bank_template LIKE 'club-%' THEN 'clubs'
+    WHEN ${alias}.bank_template LIKE 'national-%' THEN 'national_teams'
+    WHEN ${alias}.bank_template LIKE 'tournament-%' THEN 'tournaments'
+    WHEN ${alias}.bank_template LIKE 'history-%' THEN 'football_history'
+    WHEN ${alias}.bank_template LIKE 'law-%' THEN 'football_laws'
     ELSE 'match_results'
   END`;
 }
