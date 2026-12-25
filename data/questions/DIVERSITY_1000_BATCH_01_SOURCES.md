@@ -56,3 +56,73 @@ This is a research ledger, not an importable question file. Each fact is a candi
 - All items above are men's association football facts; no women's football or futsal material is included.
 - These facts are research candidates only. Before converting them into questions, compare against the complete Production prompt/key set and the earlier 150-question diversity batches.
 - Do not turn multiple facts about the same player into repetitive variants unless they test genuinely different knowledge.
+
+
+## Completed batch 01 — additional 62 questions
+
+The first 100-question segment is now complete. The 62 added facts below are mapped to their direct official source URLs in the question records. The batch remains separate from the live bank.
+
+| Key | Question topic | Official source |
+|---|---|---|
+| `ir-asian-cup-first-title` | ایران نخستین قهرمانی خود در جام ملت‌های آسیا را در چه سالی به دست آورد؟ | https://www.the-afc.com/en/national/afc_asian_cup.html/news/know-your-team-ir-iran |
+| `ir-asian-cup-1972-title` | قهرمانی ایران در جام ملت‌های آسیا ۱۹۷۲، دومین قهرمانی پیاپی این تیم در کدام رقابت بود؟ | https://www.the-afc.com/en/more/news/moments_and_milestones_the_1976_afc_asian_cup.html |
+| `ir-asian-cup-1972-final-opponent` | ایران در فینال جام ملت‌های آسیا ۱۹۷۲ برابر کدام تیم ملی قهرمان شد؟ | https://www.the-afc.com/en/more/news/moments_and_milestones_the_1976_afc_asian_cup.html |
+| `ir-asian-cup-1976-final-opponent` | حریف ایران در فینال جام ملت‌های آسیا ۱۹۷۶ کدام تیم ملی بود؟ | https://assets.the-afc.com/Corporate_Page/Technical/Post-Tournament-Report/AFC-Asian-Cup-Qatar-2023%E2%84%A2-Post-Tournament-Report.pdf#page=22 |
+| `ir-asian-cup-1976-final-score` | ایران فینال جام ملت‌های آسیا ۱۹۷۶ را با چه نتیجه‌ای برد؟ | https://assets.the-afc.com/Corporate_Page/Technical/Post-Tournament-Report/AFC-Asian-Cup-Qatar-2023%E2%84%A2-Post-Tournament-Report.pdf#page=22 |
+| `ir-iran-hosted-asian-cup-twice` | ایران تنها تیمی است که چند بار به‌عنوان میزبان قهرمان جام ملت‌های آسیا شده است؟ | https://www.the-afc.com/en/national/afc_asian_cup.html/news/asiancup2027-final-draw-facts-figures |
+| `ir-asian-cup-1976-goals-scored` | تیم ملی ایران در مسیر قهرمانی جام ملت‌های آسیا ۱۹۷۶ چند گل به ثمر رساند؟ | https://www.the-afc.com/en/more/news/afcs_63rd_anniversary_seven_events_that_shaped_asian_football.html |
+| `ir-asian-cup-1976-clean-sheet-record` | کدام تیم ملی تنها تیمی است که یک دوره کامل جام ملت‌های آسیا را بدون دریافت گل به پایان رسانده است؟ | https://www.the-afc.com/en/national/afc_asian_cup.html/news/asiancup2027-final-draw-facts-figures |
+| `ir-world-cup-debut-year` | تیم ملی ایران نخستین بار در چه سالی در مرحله نهایی جام جهانی فوتبال حضور یافت؟ | https://www.fifa.com/en/articles/ir-iran-team-profile-history |
+| `ir-world-cup-first-scorer` | نخستین گل ایران در تاریخ جام جهانی را کدام بازیکن به ثمر رساند؟ | https://www.fifa.com/en/articles/every-country-nation-first-goalscorer |
+| `ir-world-cup-first-opponent` | نخستین حریف ایران در تاریخ جام جهانی، در سال ۱۹۷۸، کدام تیم ملی بود؟ | https://www.fifa.com/en/articles/ir-iran-team-profile-history |
+| `ir-world-cup-first-win-opponent` | ایران نخستین پیروزی خود در تاریخ جام جهانی را برابر کدام تیم ملی به دست آورد؟ | https://www.fifa.com/en/articles/ir-iran-team-profile-history |
+| `ir-daei-asian-cup-record` | علی دایی با چند گل، رکورددار گلزنی تاریخ جام ملت‌های آسیاست؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-daei-asian-cup-1996` | علی دایی در جام ملت‌های آسیا ۱۹۹۶ چند گل به ثمر رساند و آقای گل شد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-esteghlal-1970-name` | استقلال هنگام قهرمانی در رقابت باشگاه‌های آسیا در سال ۱۹۷۰ با چه نامی شناخته می‌شد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-esteghlal-first-iranian-asian-title` | کدام باشگاه نخستین تیم ایرانی شد که یک رقابت قهرمانی باشگاهی قاره‌ای را فتح کرد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-esteghlal-1970-final-opponent` | تاج تهران در فینال رقابت باشگاه‌های آسیا در سال ۱۹۷۰ برابر کدام باشگاه قهرمان شد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-esteghlal-1991-final-opponent` | استقلال در مسیر دومین قهرمانی آسیایی خود در سال ۱۹۹۱، در فینال برابر کدام باشگاه قرار گرفت؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-esteghlal-founded` | باشگاه استقلال تهران در چه سالی تأسیس شد؟ | https://www.the-afc.com/en/more/news/esteghlal_irn_1.html |
+| `ir-sepahan-first-outside-tehran` | سپاهان در فصل ۲۰۰۲/۰۳ چه عنوان تاریخی‌ای در لیگ برتر ایران به دست آورد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-sepahan-acl-debut` | سپاهان نخستین بار در چه سالی در لیگ قهرمانان آسیا شرکت کرد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-sepahan-2007-final-opponent` | سپاهان در فینال لیگ قهرمانان آسیا ۲۰۰۷ برابر کدام باشگاه قرار گرفت؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-persepolis-red-army-nickname` | باشگاه پرسپولیس در معرفی کنفدراسیون فوتبال آسیا با چه لقب شناخته‌شده‌ای توصیف شده است؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
+| `ir-law-match-halves` | طبق قوانین فوتبال، زمان عادی مسابقه به چند نیمه تقسیم می‌شود؟ | https://www.theifab.com/laws/latest/the-duration-of-the-match/ |
+| `ir-law-halftime-interval` | طبق قانون فوتبال، زمان استراحت بین دو نیمه حداکثر چقدر می‌تواند باشد؟ | https://www.theifab.com/laws/latest/the-duration-of-the-match/ |
+| `ir-law-corner-arc-radius` | شعاع قوس کرنر در زمین فوتبال چند متر است؟ | https://www.theifab.com/laws/latest/the-field-of-play/ |
+| `ir-law-goal-width` | عرض دروازه فوتبال، از فاصله داخلی دو تیرک، چند متر است؟ | https://www.theifab.com/laws/latest/the-field-of-play/ |
+| `ir-law-goal-height` | ارتفاع دروازه فوتبال از زمین تا زیر تیر افقی چند متر است؟ | https://www.theifab.com/laws/latest/the-field-of-play/ |
+| `ir-law-minimum-players` | طبق قوانین فوتبال، اگر تعداد بازیکنان یک تیم به کمتر از چند نفر برسد، مسابقه نمی‌تواند آغاز یا ادامه پیدا کند؟ | https://www.theifab.com/laws/latest/the-players/ |
+| `ir-law-ball-circumference` | محیط توپ استاندارد فوتبال در شروع مسابقه باید در چه بازه‌ای باشد؟ | https://www.theifab.com/laws/latest/the-ball/ |
+| `eu-euro-1960-champion` | نخستین قهرمان جام ملت‌های اروپا در سال ۱۹۶۰ کدام تیم ملی بود؟ | https://www.uefa.com/uefaeuro/history/news/025a-0eb0ecf360cc-a9532565e049-1000--uie/ |
+| `eu-euro-1980-champion` | قهرمان جام ملت‌های اروپا در سال ۱۹۸۰ کدام تیم ملی بود؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-1996-champion` | قهرمان جام ملت‌های اروپا در سال ۱۹۹۶ کدام تیم ملی بود؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-2000-champion` | کدام تیم ملی قهرمان جام ملت‌های اروپا در سال ۲۰۰۰ شد؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-2000-golden-goal` | گل طلایی قهرمانی فرانسه در فینال یورو ۲۰۰۰ را کدام بازیکن به ثمر رساند؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-2016-champion` | قهرمان جام ملت‌های اروپا در سال ۲۰۱۶ کدام تیم ملی بود؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-2020-champion` | کدام تیم ملی قهرمان جام ملت‌های اروپا ۲۰۲۰ شد؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-2024-champion` | قهرمان جام ملت‌های اروپا در سال ۲۰۲۴ کدام تیم ملی بود؟ | https://www.uefa.com/uefaeuro/history/news/0259-0e5e039dd8b6-ac24fc62a240-1000/ |
+| `eu-euro-1960-inaugural` | نخستین دوره نهایی جام ملت‌های اروپا در چه سالی برگزار شد؟ | https://www.uefa.com/uefaeuro/history/news/025a-0eb0ecf360cc-a9532565e049-1000--uie/ |
+| `eu-euro-1996-final-opponent` | آلمان در فینال یورو ۱۹۹۶ برابر کدام تیم ملی قهرمان شد؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-1996-golden-goal` | گل طلایی قهرمانی آلمان در فینال یورو ۱۹۹۶ را چه کسی به ثمر رساند؟ | https://www.uefa.com/news/0253-0d81c56ff408-45bf000cd5b6-1000--euro-roll-of-honour/ |
+| `eu-euro-1960-extra-time` | فینال نخستین دوره جام ملت‌های اروپا در سال ۱۹۶۰ چگونه به پایان رسید؟ | https://www.uefa.com/uefaeuro/history/news/025a-0eb0ecf360cc-a9532565e049-1000--uie/ |
+| `eu-euro-1980-eight-teams` | از کدام دوره، مرحله نهایی جام ملت‌های اروپا برای نخستین بار با هشت تیم برگزار شد؟ | https://www.uefa.com/MultimediaFiles/Download/competitions/General/02/27/07/32/2270732_DOWNLOAD.pdf#page=4 |
+| `eu-euro-1996-sixteen-teams` | مرحله نهایی جام ملت‌های اروپا از کدام دوره با ۱۶ تیم برگزار شد؟ | https://www.uefa.com/MultimediaFiles/Download/competitions/General/02/27/07/32/2270732_DOWNLOAD.pdf#page=4 |
+| `eu-european-cup-first-winner` | نخستین قهرمان جام باشگاه‌های اروپا در فصل ۱۹۵۵/۵۶ کدام باشگاه بود؟ | https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-european-cup-honours-board/ |
+| `eu-european-cup-inaugural-season` | نخستین فصل برگزاری جام باشگاه‌های اروپا کدام بود؟ | https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-european-cup-honours-board/ |
+| `eu-champions-league-renamed` | جام باشگاه‌های اروپا از فصل ۱۹۹۲/۹۳ با چه نامی ادامه یافت؟ | https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-european-cup-honours-board/ |
+| `eu-real-madrid-european-cups` | رئال مادرید تا پایان فصل ۲۰۲۵/۲۶ چند بار قهرمان جام باشگاه‌های اروپا یا لیگ قهرمانان شده است؟ | https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-european-cup-honours-board/ |
+| `eu-real-five-consecutive` | رئال مادرید چند دوره پیاپی در آغاز تاریخ جام باشگاه‌های اروپا قهرمان شد؟ | https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-european-cup-honours-board/ |
+| `eu-milan-seven-european-cups` | میلان چند بار قهرمان جام باشگاه‌های اروپا یا لیگ قهرمانان شده است؟ | https://www.uefa.com/uefachampionsleague/history/winners/ |
+| `eu-liverpool-six-european-cups` | لیورپول چند بار قهرمان جام باشگاه‌های اروپا یا لیگ قهرمانان شده است؟ | https://www.uefa.com/uefachampionsleague/history/winners/ |
+| `eu-bayern-six-european-cups` | بایرن مونیخ چند بار قهرمان جام باشگاه‌های اروپا یا لیگ قهرمانان شده است؟ | https://www.uefa.com/uefachampionsleague/history/winners/ |
+| `eu-barcelona-five-european-cups` | بارسلونا چند بار قهرمان جام باشگاه‌های اروپا یا لیگ قهرمانان شده است؟ | https://www.uefa.com/uefachampionsleague/history/winners/ |
+| `eu-ucl-clubs-and-countries` | تا پایان فصل ۲۰۲۵/۲۶ چند باشگاه از چند کشور مختلف قهرمان جام باشگاه‌های اروپا یا لیگ قهرمانان شده‌اند؟ | https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--all-time-european-cup-honours-board/ |
+| `eu-world-cup-1930-host` | نخستین دوره جام جهانی فوتبال در سال ۱۹۳۰ به میزبانی کدام کشور برگزار شد؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
+| `eu-world-cup-1930-champion` | نخستین قهرمان تاریخ جام جهانی فوتبال کدام تیم ملی بود؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
+| `eu-italy-back-to-back-world-cups` | کدام تیم ملی نخستین بار دو دوره پیاپی قهرمان جام جهانی شد؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
+| `eu-brazil-first-world-cup-title` | برزیل نخستین قهرمانی خود در جام جهانی را در چه سالی به دست آورد؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
+| `eu-england-world-cup-title` | تیم ملی انگلستان تنها قهرمانی خود در جام جهانی را در چه سالی به دست آورد؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
+| `eu-world-cup-1950-champion` | قهرمان جام جهانی ۱۹۵۰ که در برزیل برگزار شد کدام تیم ملی بود؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
+| `eu-law-penalty-shootout-five` | در ضربات پنالتی تعیین برنده مسابقه، هر تیم در مرحله نخست چند ضربه دارد؟ | https://www.theifab.com/laws/latest/determining-the-outcome-of-a-match/ |
+| `eu-law-penalty-distance` | هنگام زدن ضربه پنالتی، سایر بازیکنان باید دست‌کم چند متر از نقطه پنالتی فاصله داشته باشند؟ | https://www.theifab.com/laws/2025-26/the-penalty-kick/ |
