@@ -31,7 +31,7 @@
       "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
       "vars": {
         "LEADERBOARD_IMAGE": "true",
-        "MINI_APP_URL": "https://stadium-staging.cafegharardad.ir/",
+        "MINI_APP_URL": "https://stadium.cafegharardad.ir/",
         // Verified against the live feed. Super Cup matches may include extra time.
         "VARZESH3_DISCOVERY": "true",
         "VARZESH3_COMPETITIONS": "{\"2\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"3\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"6\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"24\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"35\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"47\":{\"title\":\"سوپرکاپ ایتالیا\",\"region\":\"europe_football\",\"regulationOnly\":false},\"55\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"369\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"372\":{\"region\":\"europe_football\",\"regulationOnly\":true}}"
