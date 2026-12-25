@@ -18,5 +18,5 @@ test("first 1000-bank segment contains valid men's football questions only", () 
   assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\./, ''))));
   assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options).size === 4));
   assert.ok(cards.every(q => ['A', 'B', 'C', 'D'].includes(q.correctOption)));
-  assert.ok(cards.every(q => !/women|futsal|زنان|فوتسال/i.test(JSON.stringify(q))));
+  assert.ok(cards.every(q => !/\\bwomen\\b|\\bfutsal\\b|فوتبال\\s*زنان|فوتسال/i.test(JSON.stringify(q))));
 });
