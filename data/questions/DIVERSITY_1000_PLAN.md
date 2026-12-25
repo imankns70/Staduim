@@ -24,6 +24,12 @@
 - Medium: 400
 - Hard: 100
 
+## Progress
+- Batch 01 is complete: 100 questions (50 Iran, 50 Europe; 50 easy, 40 medium, 10 hard).
+- Batch 01 has a dedicated source ledger and automated validation.
+- Exact key/prompt checks against Production and the earlier 150-question diversity packages found no collisions.
+- No women's football or futsal content is permitted.
+
 ## Production method
 - Ten reviewable sub-batches of 100 questions.
 - Each sub-batch targets 50 Iran and 50 Europe questions.
