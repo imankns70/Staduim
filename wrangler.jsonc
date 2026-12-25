@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "stadium",
+  "name": "stadium-production",
   "rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
   "main": "./worker/index.js",
   "version_metadata": { "binding": "WORKER_VERSION" },
@@ -21,17 +21,20 @@
   },
   "observability": { "enabled": true },
   "env": {
-    "staging": {
-      "name": "stadium-staging",
+    "production": {
+      "name": "stadium-production",
       "version_metadata": { "binding": "WORKER_VERSION" },
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [{ "pattern": "stadium-staging.cafegharardad.ir", "custom_domain": true }],
+      "routes": [
+        { "pattern": "stadium.cafegharardad.ir", "custom_domain": true },
+        { "pattern": "stadium-staging.cafegharardad.ir", "custom_domain": true }
+      ],
       "browser": { "binding": "BROWSER" },
       "triggers": { "crons": ["* * * * *", "*/5 * * * *"] },
       "vars": {
         "LEADERBOARD_IMAGE": "true",
-        "MINI_APP_URL": "https://stadium-staging.cafegharardad.ir/",
+        "MINI_APP_URL": "https://stadium.cafegharardad.ir/",
         // Verified against the live feed. Super Cup matches may include extra time.
         "VARZESH3_DISCOVERY": "true",
         "VARZESH3_COMPETITIONS": "{\"2\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"3\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"6\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"24\":{\"region\":\"iran_football\",\"regulationOnly\":true},\"35\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"47\":{\"title\":\"سوپرکاپ ایتالیا\",\"region\":\"europe_football\",\"regulationOnly\":false},\"55\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"369\":{\"region\":\"europe_football\",\"regulationOnly\":true},\"372\":{\"region\":\"europe_football\",\"regulationOnly\":true}}"
