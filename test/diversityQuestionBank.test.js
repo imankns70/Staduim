@@ -19,7 +19,7 @@ test('diversity pilot contains 100 valid, unique, source-backed questions', () =
   assert.equal(cards.filter(q => q.difficulty === 'medium').length, 40);
   assert.equal(cards.filter(q => q.difficulty === 'hard').length, 10);
   assert.ok(cards.every(q => !q.template.startsWith('pair-')));
-  assert.equal(cards.filter(q => q.template.startsWith('club-')).length, 20);
+  assert.equal(cards.filter(q => q.template.startsWith('club-')).length, 21);
   assert.equal(cards.filter(q => q.template.startsWith('tournament-')).length, 13);
   assert.ok(cards.every(q => trustedHosts.has(new URL(q.source).hostname.replace(/^www\./, ''))));
   assert.ok(cards.filter(q => /علی دایی/.test(q.questionText) || /علی دایی/.test(q.explanation)).length <= 4);
