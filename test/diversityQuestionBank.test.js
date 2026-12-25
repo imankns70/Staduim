@@ -8,6 +8,7 @@ const files = [
   new URL('../data/questions/diversity-sample-v1-part2.jsonl', import.meta.url),
 ];
 const cards = files.flatMap(file => readFileSync(file, 'utf8').trim().split(/\r?\n/).map(line => JSON.parse(line)));
+const trustedHosts = new Set(['fifa.com', 'inside.fifa.com', 'the-afc.com', 'uefa.com', 'theifab.com']);
 
 test('diversity pilot contains 100 valid, unique, source-backed questions', () => {
   assert.equal(cards.length, 100);
@@ -18,7 +19,7 @@ test('diversity pilot contains 100 valid, unique, source-backed questions', () =
   assert.equal(cards.filter(q => q.difficulty === 'medium').length, 40);
   assert.equal(cards.filter(q => q.difficulty === 'hard').length, 10);
   assert.ok(cards.every(q => !q.template.startsWith('pair-')));
-  assert.ok(cards.every(q => /^https:\/\//.test(q.source)));
+  assert.ok(cards.every(q => trustedHosts.has(new URL(q.source).hostname.replace(/^www\./, ''))));
   assert.ok(cards.filter(q => /علی دایی/.test(q.questionText) || /علی دایی/.test(q.explanation)).length <= 4);
   assert.ok(cards.every(q => !/نتیجه.*(رویارویی|بازی).*گذشته/.test(q.questionText)));
 });
