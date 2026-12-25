@@ -11,7 +11,9 @@ const assetPath = /^\/assets\/[\w-][\w.-]*$/;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const releaseId = process.env.VITE_RELEASE_ID;
 const staging = process.argv[2] === 'staging';
-const envArgs = staging ? ['--env', 'staging'] : [];
+// Both release targets deploy the same Cloudflare Worker. Production is a
+// manually approved release to the primary hostname, not a separate Worker.
+const envArgs = ['--env', 'staging'];
 
 function command(script, args, { capture = false, ...extraEnv } = {}) {
   const result = spawnSync(process.execPath, [script, ...args], {
