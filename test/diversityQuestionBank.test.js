@@ -12,8 +12,13 @@ const cards = files.flatMap(file => readFileSync(file, 'utf8').trim().split(/\r?
 test('diversity pilot contains 100 valid, unique, source-backed questions', () => {
   assert.equal(cards.length, 100);
   assert.doesNotThrow(() => validateBatch(cards));
-  assert.equal(cards.filter(q => q.category === 'iran_football').length, 51);
-  assert.equal(cards.filter(q => q.category === 'europe_football').length, 49);
+  assert.equal(cards.filter(q => q.category === 'iran_football').length, 49);
+  assert.equal(cards.filter(q => q.category === 'europe_football').length, 51);
+  assert.equal(cards.filter(q => q.difficulty === 'easy').length, 50);
+  assert.equal(cards.filter(q => q.difficulty === 'medium').length, 40);
+  assert.equal(cards.filter(q => q.difficulty === 'hard').length, 10);
   assert.ok(cards.every(q => !q.template.startsWith('pair-')));
   assert.ok(cards.every(q => /^https:\/\//.test(q.source)));
+  assert.ok(cards.filter(q => /علی دایی/.test(q.questionText) || /علی دایی/.test(q.explanation)).length <= 4);
+  assert.ok(cards.every(q => !/نتیجه.*(رویارویی|بازی).*گذشته/.test(q.questionText)));
 });
