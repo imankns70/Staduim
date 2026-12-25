@@ -1,4 +1,4 @@
-import { Plus, Minus, Search, Star, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, Plus, Minus, Search, Star, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import { category, compareCategories, FavoriteStar, includesQuery, isFavorite, LeagueGroups, LeagueLogo, leagueName } from '../components/LeagueGroups';
 import { outcomes, selectedOutcome } from './gameplay';
 import { MatchTeams, TeamLogo } from '../components/MatchTeams';
@@ -201,6 +201,13 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
     <section>
       <div className="row">
         <h2>پیش‌بینی بازی‌ها</h2>
+        {!history && !match && !byLeague && <label className="calendar archive-picker"><CalendarDays size={17}/>تاریخ
+          <input aria-label="روز بازی" type="date" disabled={busy} value={date} max={tehranDay.format(today + 6 * dayMs)}
+            onChange={event => {
+              if (!event.target.value) return;
+              setDate(event.target.value); setRoundId(null); setNotice(''); setError('');
+            }} />
+        </label>}
       </div>
       {!match && <div className="league-tabs">
         <button aria-pressed={!history} onClick={() => setHistory(null)}>بازی‌ها</button>
