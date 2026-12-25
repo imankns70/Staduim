@@ -11,6 +11,11 @@ test('question templates are grouped by their actual subject, not wording alone'
   assert.equal(questionFamily('scorer-goals'), 'players');
   assert.equal(questionFamily('manager'), 'coaches');
   assert.equal(questionFamily('coach-player'), 'coaches');
+  assert.equal(questionFamily('club-stadium'), 'clubs');
+  assert.equal(questionFamily('national-honours'), 'national_teams');
+  assert.equal(questionFamily('tournament-format'), 'tournaments');
+  assert.equal(questionFamily('history-milestone'), 'football_history');
+  assert.equal(questionFamily('law-offside'), 'football_laws');
   assert.equal(questionFamily('outcome'), 'match_results');
   assert.equal(questionFamily('score'), 'match_results');
 });
@@ -32,11 +37,9 @@ test('daily quiz selection ranks one question from each available family before 
   assert.match(selectionSql, /ROW_NUMBER\(\) OVER \(\s*PARTITION BY family ORDER BY/);
   assert.match(selectionSql, /ORDER BY\s+family_pos,/);
   assert.match(selectionSql, /q\.bank_template/);
-  assert.match(selectionSql, /league_stats/);
-  assert.match(selectionSql, /head_to_head/);
-  assert.match(selectionSql, /'players'/);
-  assert.match(selectionSql, /'coaches'/);
-  assert.match(selectionSql, /'match_results'/);
+  for (const family of ['league_stats','head_to_head','players','coaches','clubs','national_teams','tournaments','football_history','football_laws','match_results']) {
+    assert.ok(selectionSql.includes("'" + family + "'"), 'missing family ' + family);
+  }
   assert.match(selectionSql, /q\.bank_template IS NULL OR q\.bank_template NOT LIKE 'pair-%'/);
   assert.match(selectionSql, /difficulty <> 'hard' OR difficulty_pos = 1/);
   assert.match(selectionSql, /CASE difficulty WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END/);
