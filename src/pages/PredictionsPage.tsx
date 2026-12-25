@@ -67,6 +67,7 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
     (!unplayed || (row.status === 'open' && row.closesAt > now)));
   const forDay = (day: number) => filtered.filter(row => row.scheduledKickoffAt >= day && row.scheduledKickoffAt < day + dayMs);
   const matches = byLeague ? filtered : forDay(dateEpoch);
+  const days = Array.from({ length: 8 }, (_, i) => today + (i - 1) * dayMs);
   const controls = { favorites, saving, toggle: async (round: number, key: string) => {
     if (saving) return;
     setSaving(true);
@@ -212,12 +213,19 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
       {!match && (
         <>
           <div className="league-tabs">
-            {['بازی‌ها', 'لیگ‌ها'].map((label, index) =>
+            {['تقویم', 'لیگ‌ها'].map((label, index) =>
               <button key={label} aria-pressed={byLeague === Boolean(index)} onClick={() => {
                 if (archive !== null) setDate(tehranDay.format(today));
                 setByLeague(Boolean(index)); setNotice(''); setCountry('');
               }}>{label}</button>)}
           </div>
+          {!byLeague && <div className="prediction-days" aria-label="تقویم بازی‌ها">
+            {days.map((day, i) => <button key={day} aria-pressed={day === dateEpoch} disabled={busy}
+              onClick={() => { setDate(tehranDay.format(day)); setRoundId(null); setNotice(''); setError(''); }}>
+              <strong>{['دیروز', 'امروز', 'فردا'][i] ?? weekday.format(day)}</strong>
+              <span>{shortDate.format(day)}</span>
+            </button>)}
+          </div>}
           <button className="filter-switch" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
             <SlidersHorizontal size={17}/> جست‌وجو و فیلتر
             {(country || query || unplayed || favoritesOnly || region !== 'all') && <small>فعال</small>}
