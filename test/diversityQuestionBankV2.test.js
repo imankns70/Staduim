@@ -15,4 +15,5 @@ test('second diversity batch contains 50 valid unique official-source questions'
   assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\./, ''))));
   assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options).size === 4));
   assert.ok(cards.every(q => ['A','B','C','D'].includes(q.correctOption)));
+  assert.ok(cards.every(q => !/women|futsal|زنان|فوتسال/i.test(JSON.stringify(q))));
 });
