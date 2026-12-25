@@ -1,4 +1,4 @@
-import { CalendarDays, Plus, Minus, Search, Star, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
+import { Plus, Minus, Search, Star, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
 import { category, compareCategories, FavoriteStar, includesQuery, isFavorite, LeagueGroups, LeagueLogo, leagueName } from '../components/LeagueGroups';
 import { outcomes, selectedOutcome } from './gameplay';
 import { MatchTeams, TeamLogo } from '../components/MatchTeams';
@@ -81,7 +81,6 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
       setError((cause as Error).message);
     } finally { setSaving(false); }
   } };
-  const days = Array.from({ length: 8 }, (_, i) => today + (i - 1) * dayMs);
   const draft = roundId === null ? emptyDraft : drafts[roundId] ?? emptyDraft;
   const outcome = selectedOutcome(draft);
   const changeGoals = (key: keyof typeof emptyDraft, value: string) => {
@@ -202,13 +201,6 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
     <section>
       <div className="row">
         <h2>پیش‌بینی بازی‌ها</h2>
-        {!history && !match && !byLeague && <label className="calendar archive-picker"><CalendarDays size={17}/>تاریخ
-          <input aria-label="روز بازی" type="date" disabled={busy} value={date} max={tehranDay.format(today + 6 * dayMs)}
-            onChange={event => {
-              if (!event.target.value) return;
-              setDate(event.target.value); setRoundId(null); setNotice(''); setError('');
-            }} />
-        </label>}
       </div>
       {!match && <div className="league-tabs">
         <button aria-pressed={!history} onClick={() => setHistory(null)}>بازی‌ها</button>
@@ -220,19 +212,12 @@ export function PredictionsPage({ app, target }: { app: WebApp; target?: { day: 
       {!match && (
         <>
           <div className="league-tabs">
-            {['تقویم', 'لیگ‌ها'].map((label, index) =>
+            {['بازی‌ها', 'لیگ‌ها'].map((label, index) =>
               <button key={label} aria-pressed={byLeague === Boolean(index)} onClick={() => {
                 if (archive !== null) setDate(tehranDay.format(today));
                 setByLeague(Boolean(index)); setNotice(''); setCountry('');
               }}>{label}</button>)}
           </div>
-          {!byLeague && <div className="prediction-days" aria-label="تقویم بازی‌ها">
-            {days.map((day, i) => <button key={day} aria-pressed={day === dateEpoch} disabled={busy}
-              onClick={() => { setDate(tehranDay.format(day)); setRoundId(null); setNotice(''); setError(''); }}>
-              <strong>{['دیروز', 'امروز', 'فردا'][i] ?? weekday.format(day)}</strong>
-              <span>{shortDate.format(day)}</span>
-            </button>)}
-          </div>}
           <button className="filter-switch" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
             <SlidersHorizontal size={17}/> جست‌وجو و فیلتر
             {(country || query || unplayed || favoritesOnly || region !== 'all') && <small>فعال</small>}
