@@ -34,3 +34,14 @@ test('all five diversity files contain 250 unique question keys and normalized p
   assert.equal(new Set(all.map(q => q.key)).size, 250);
   assert.equal(new Set(all.map(q => promptKey(q.questionText))).size, 250);
 });
+
+
+test('the consolidated 250-question file exactly matches the five source batches', () => {
+  const consolidated = readFileSync(new URL('../data/questions/diversity-sample-all-250.jsonl', import.meta.url), 'utf8')
+    .trim().split(/\r?\n/).map(line => JSON.parse(line));
+  assert.equal(consolidated.length, 250);
+  assert.deepEqual(consolidated.map(q => q.key), all.map(q => q.key));
+  assert.equal(new Set(consolidated.map(q => q.key)).size, 250);
+  assert.equal(new Set(consolidated.map(q => promptKey(q.questionText))).size, 250);
+  assert.doesNotThrow(() => validateBatch(consolidated));
+});
