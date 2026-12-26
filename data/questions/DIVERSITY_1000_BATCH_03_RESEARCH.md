@@ -78,3 +78,19 @@ This file is a research ledger, not an importable question batch. Each candidate
 | Iran's 2027 AFC Asian Cup group is Group C, alongside Syria, Kyrgyz Republic and China PR. | Current tournament group | https://www.the-afc.com/en/national/afc_asian_cup.html/news/asiancup2027-road-to-glory-paved | Current fact, but the tournament schedule was postponed; only use if a draw/group question adds value. |
 | The AFC confirmed the 2027 Asian Cup was rescheduled to 23 December 2027–21 January 2028. | Current tournament scheduling | https://www.the-afc.com/en/national/afc_asian_cup.html/news/important-update-afc-asian-cup-saudi-arabia-2027%E2%84%A2%EF%B8%8F | Time-sensitive and likely poor evergreen question; do not prioritize. |
 
+
+
+## Additional UEFA club-history candidates
+
+| Candidate fact | Potential question angle | Official source | Caution |
+|---|---|---|---|
+| Ajax were formed in 1900 and are nicknamed Godenzonen. | Club history/identity | https://www.uefa.com/uefachampionsleague/news/0254-0d7cc63cf43b-49c9448da9f2-1000--club-facts-ajax/ | Batch 02 already has Ajax title-count coverage; identity is distinct. |
+| Juventus were formed in 1897 and are nicknamed Bianconeri or Vecchia Signora. | Club history/identity | https://www.uefa.com/uefachampionsleague/news/0252-0e72cb887337-bdda7e2297e1-1000--juventus-club-facts/ | New club; avoid match-result trivia. |
+| AC Milan were formed in 1899 and are nicknamed Rossoneri. | Club history/identity | https://www.uefa.com/uefachampionsleague/news/0254-0d7cc63cf7d8-ebc8f6f2888c-1000--club-facts-ac-milan/ | Existing batch covers Milan's European Cup count; identity is distinct. |
+| Inter were formed in 1908 and are nicknamed Nerazzurri. | Club history/identity | https://www.uefa.com/uefachampionsleague/news/0252-0e99c037d894-27478e5934a8-1000--inter-facts/ | New club identity fact. |
+| Barcelona were formed in 1899 and are known as Blaugrana. | Club history/identity | https://www.uefa.com/uefachampionsleague/news/0252-0e751c35b866-a5ff52197a9f-1000--club-facts-barcelona/ | Existing batch includes Barcelona title count; identity is distinct. |
+| Chelsea were formed in 1905 and are nicknamed The Blues. | Club history/identity | https://www.uefa.com/uefaeuropaleague/news/0246-0e98ddf5d85d-e94f92760cc6-1000--club-facts-chelsea/ | New club identity fact. |
+| Juventus have won the European Cup/UEFA Champions League twice, in 1985 and 1996. | European club competition history | https://www.uefa.com/uefachampionsleague/news/0252-0e72cb887337-bdda7e2297e1-1000--juventus-club-facts/ | Could be too close to generic title-count questions; compare bank. |
+| AC Milan have won the European Cup/UEFA Champions League seven times. | European club competition history | https://www.uefa.com/uefachampionsleague/news/0254-0d7cc63cf7d8-ebc8f6f2888c-1000--club-facts-ac-milan/ | Current batch already asks seven European cups for Milan; do not use. |
+| Inter won the European Cup/UEFA Champions League in 1964, 1965 and 2010. | European club competition history | https://www.uefa.com/uefachampionsleague/news/0252-0e99c037d894-27478e5934a8-1000--inter-facts/ | New title fact, but check if Inter titles already appear in Production. |
+| Chelsea won the UEFA Cup Winners' Cup in 1971 and 1998. | European club competition history | https://www.uefa.com/uefaeuropaleague/news/0246-0e98ddf5d85d-e94f92760cc6-1000--club-facts-chelsea/ | Distinct competition family; check existing coverage. |
