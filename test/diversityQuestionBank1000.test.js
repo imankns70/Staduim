@@ -26,6 +26,13 @@ function assertBatch(cards) {
   assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options.map(normalize)).size === 4));
   assert.ok(cards.every(q => ['A', 'B', 'C', 'D'].includes(q.correctOption)));
   assert.ok(cards.every(q => !/women|futsal|فوتبال\s+زنان|فوتسال/i.test(JSON.stringify(q))));
+  const prohibitedKeys = new Set([
+    'ir-pas-garousi-goal', 'ir-asian-cup-1972-final-opponent', 'ir-asian-cup-1976-final-score',
+    'ir-esteghlal-1970-final-opponent', 'ir-esteghlal-1991-final-opponent', 'ir-sepahan-2007-final-opponent',
+    'eu-euro-2000-golden-goal', 'eu-euro-1996-final-opponent', 'eu-euro-1996-golden-goal', 'eu-euro-1960-extra-time'
+  ]);
+  assert.ok(cards.every(q => !prohibitedKeys.has(q.key)), 'historical final-opponent, final-score and decisive-goal prompts are excluded');
+  assert.ok(cards.every(q => !/فینال.{0,45}(برابر کدام|با چه نتیجه|گل طلایی|گل قهرمانی)/.test(q.questionText)), 'historical final-result and decisive-goal prompts are excluded');
 }
 
 test("both 100-question segments contain valid men's football questions only", () => {
