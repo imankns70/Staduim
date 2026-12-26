@@ -6,11 +6,11 @@ import { validateBatch } from '../tgcloud/lib/questionBank.js';
 const dataDir = new URL('../data/questions/', import.meta.url);
 const readCards = name => readFileSync(new URL(name, dataDir), 'utf8')
   .trim().split(/\r?\n/).map(line => JSON.parse(line));
-const batchFiles = readdirSync(dataDir).filter(name => /^diversity-1000-batch-\\d{2}\\.jsonl$/.test(name)).sort();
+const batchFiles = readdirSync(dataDir).filter(name => /^diversity-1000-batch-\d{2}\.jsonl$/.test(name)).sort();
 const batches = batchFiles.map(name => ({ name, cards: readCards(name) }));
 const priorCards = readCards('diversity-sample-all-250.jsonl');
 const trusted = new Set(['fifa.com', 'the-afc.com', 'assets.the-afc.com', 'theifab.com', 'uefa.com', 'documents.uefa.com']);
-const normalize = value => value.normalize('NFKC').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/[\\s\\u200c]/g, '').toLowerCase();
+const normalize = value => value.normalize('NFKC').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/[\s\u200c]/g, '').toLowerCase();
 const prohibitedKeys = new Set([
   'ir-pas-garousi-goal', 'ir-asian-cup-1972-final-opponent', 'ir-asian-cup-1976-final-score',
   'ir-esteghlal-1970-final-opponent', 'ir-esteghlal-1991-final-opponent', 'ir-sepahan-2007-final-opponent',
@@ -27,11 +27,11 @@ function assertBatch(cards, name) {
   assert.equal(cards.filter(q => q.difficulty === 'hard').length, 10, name + ' hard distribution');
   assert.equal(new Set(cards.map(q => q.key)).size, cards.length, name + ' unique keys');
   assert.equal(new Set(cards.map(q => normalize(q.questionText))).size, cards.length, name + ' unique prompts');
-  assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\\./, ''))), name + ' trusted HTTPS sources');
+  assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\./, ''))), name + ' trusted HTTPS sources');
   assert.ok(cards.every(q => q.source.startsWith('https://')), name + ' HTTPS sources');
   assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options.map(normalize)).size === 4), name + ' distinct options');
   assert.ok(cards.every(q => ['A', 'B', 'C', 'D'].includes(q.correctOption)), name + ' valid answer key');
-  assert.ok(cards.every(q => !/women|futsal|فوتبال\\s+زنان|فوتسال/i.test(JSON.stringify(q))), name + ' excludes women and futsal');
+  assert.ok(cards.every(q => !/women|futsal|فوتبال\s+زنان|فوتسال/i.test(JSON.stringify(q))), name + ' excludes women and futsal');
   assert.ok(cards.every(q => !prohibitedKeys.has(q.key)), name + ' excludes prohibited historical final prompts');
   assert.ok(cards.every(q => !/فینال.{0,45}(برابر کدام|با چه نتیجه|گل طلایی|گل قهرمانی)/.test(q.questionText)), name + ' excludes historical final-result and decisive-goal prompts');
 }
