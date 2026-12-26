@@ -9,9 +9,9 @@ This ledger maps every question in `diversity-1000-batch-02.jsonl` to its offici
 | `ir-azmoun-youth-sport` | سردار آزمون در نوجوانی پیش از تمرکز بر فوتبال، در کدام رشته ورزشی فعالیت می‌کرد؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
 | `ir-azmoun-first-russian-club` | سردار آزمون پس از حضور در سپاهان به کدام باشگاه روسی پیوست؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
 | `ir-azmoun-cis-top-scorer` | سردار آزمون در جام کشورهای مستقل مشترک‌المنافع ۲۰۱۲ با چند گل آقای گل شد؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
-| `ir-daei-first-club-europe` | علی دایی در نخستین تجربه باشگاهی خود در آلمان به کدام تیم پیوست؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-bayern` | علی دایی در کدام باشگاه آلمانی پس از آرمینیا بیله‌فلد بازی کرد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-persepolis-year` | علی دایی در چه سالی به پرسپولیس پیوست؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-karimi-first-senior-club` | علی کریمی نخستین بازی بزرگسالان خود را در کدام باشگاه انجام داد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_karimi.html |
+| `ir-taremi-porto-club` | مهدی طارمی در سال ۲۰۲۰ به کدام باشگاه پرتغالی پیوست؟ | https://www.the-afc.com/en/more/news/team_melli%E2%80%99s_taremi_signs_with_fc_porto.html |
+| `ir-karimi-persepolis-year` | علی کریمی در چه سالی به پرسپولیس پیوست؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_karimi.html |
 | `ir-zobahan-city` | باشگاه ذوب‌آهن در کدام شهر ایران مستقر است؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
 | `ir-zobahan-stadium` | ورزشگاه خانگی ذوب‌آهن طبق معرفی AFC چه نام دارد؟ | https://www.the-afc.com/en/club/afc_champions_league/news/afc_champions_league_meet_the_teams_group_c.html |
 | `ir-tractor-city` | باشگاه تراکتور متعلق به کدام شهر ایران است؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
@@ -27,22 +27,22 @@ This ledger maps every question in `diversity-1000-batch-02.jsonl` to its offici
 | `ir-persepolis-asian-cup-winners` | پرسپولیس در سال ۱۹۹۱ قهرمان کدام رقابت باشگاهی آسیایی شد؟ | https://www.the-afc.com/en/club/afc_champions_league/news/great_asian_derbies_esteghlal_vs_persepolis_tehran.html |
 | `ir-shahin-founded` | باشگاه شاهین تهران که بخشی از تاریخ شکل‌گیری پرسپولیس به آن پیوند خورده، در چه سالی تأسیس شد؟ | https://www.the-afc.com/en/club/afc_champions_league/news/great_asian_derbies_esteghlal_vs_persepolis_tehran.html |
 | `ir-azadi-shared-national` | ورزشگاه آزادی علاوه بر باشگاه‌های تهرانی، میزبان بازی‌های کدام تیم نیز بوده است؟ | https://www.the-afc.com/en/club/afc_champions_league/news/great_asian_derbies_esteghlal_vs_persepolis_tehran.html |
-| `ir-daei-first-century-goals` | علی دایی نخستین بازیکن مردی شد که برای تیم ملی کشورش به چه رکوردی رسید؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-bagheri-first-german-club` | کریم باقری پس از جام ملت‌های آسیا ۱۹۹۶ به کدام باشگاه آلمانی پیوست؟ | https://www.the-afc.com/en/more/news/asian_cup_launch_pad_for_iran_superstars.html |
 | `ir-daei-hall-fame` | علی دایی در چه سالی به تالار مشاهیر کنفدراسیون فوتبال آسیا راه یافت؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
 | `ir-nekounam-debut-year` | جواد نکونام نخستین بازی ملی خود را در چه سالی انجام داد؟ | https://www.the-afc.com/en/more/news/iran_legend_javad_nekounam_announces_retirement.html |
 | `ir-nekounam-worldcups` | جواد نکونام در چند دوره جام جهانی فوتبال برای ایران به میدان رفت؟ | https://www.the-afc.com/en/more/news/iran_legend_javad_nekounam_announces_retirement.html |
 | `ir-nekounam-asian-cups` | جواد نکونام در چند دوره جام ملت‌های آسیا برای ایران بازی کرد؟ | https://www.the-afc.com/en/more/news/iran_legend_javad_nekounam_announces_retirement.html |
 | `ir-nekounam-osasuna-return` | جواد نکونام پس از یک دوره بازی در استقلال و الکویت، برای فصل ۲۰۱۴/۱۵ به کدام باشگاه بازگشت؟ | https://www.the-afc.com/en/more/news/iran_legend_javad_nekounam_announces_retirement.html |
-| `ir-azmoun-first-rubin-goal-competition` | سردار آزمون در فهرست اولیه ایران برای کدام تورنمنت بزرگ قرار گرفت، اما در فهرست نهایی اعزامی نبود؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
+| `ir-azmoun-2014-provisional-squad` | سردار آزمون در فهرست اولیه ایران برای کدام تورنمنت بزرگ قرار گرفت، اما در فهرست نهایی اعزامی نبود؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
 | `ir-azmoun-reserve-season` | سردار آزمون در فصل نخست حضورش در روبین کازان، ۲۰۱۲/۱۳، بیشتر در کدام تیم بازی می‌کرد؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
 | `ir-azmoun-first-international-goal-opponent` | سردار آزمون نخستین گل خود برای تیم ملی بزرگسالان را برابر کدام تیم به ثمر رساند؟ | https://www.the-afc.com/en/more/news/afc_asian_cup_player_in_focus_irans_sardar_azmoun.html |
 | `ir-daei-career-start-year` | علی دایی طبق پروفایل AFC فوتبال حرفه‌ای خود را در چه سالی آغاز کرد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-first-bundesliga-club` | علی دایی در دوران حضور در بایرن مونیخ قهرمان کدام لیگ داخلی شد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-bundesliga-title` | علی دایی در زمان حضورش در کدام باشگاه آلمانی قهرمان بوندس‌لیگا شد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-azizi-german-club` | خداداد عزیزی پس از جام ملت‌های آسیا ۱۹۹۶ به کدام باشگاه آلمانی پیوست؟ | https://www.the-afc.com/en/more/news/asian_cup_launch_pad_for_iran_superstars.html |
+| `ir-karimi-bayern-duration` | علی کریمی در مجموع چند سال برای بایرن مونیخ بازی کرد؟ | https://www.the-afc.com/en/more/news/afc_60th_anniversary_ali_karimi_a_true_asian_icon.html |
 | `ir-daei-first-iranian-ucl` | علی دایی در کدام باشگاه به نخستین بازیکن ایرانی حاضر در لیگ قهرمانان اروپا تبدیل شد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-hertha-years` | علی دایی چند سال برای هرتابرلین بازی کرد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-2000-international-goals` | علی دایی در سال ۲۰۰۰ چند گل ملی به ثمر رساند؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
-| `ir-daei-2002-qualifying-goals` | علی دایی در مسیر انتخابی جام جهانی ۲۰۰۲ چند گل برای ایران به ثمر رساند؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-karimi-world-cup-debut` | علی کریمی نخستین بار در کدام دوره جام جهانی فوتبال به میدان رفت؟ | https://www.the-afc.com/en/more/news/afc_60th_anniversary_ali_karimi_a_true_asian_icon.html |
+| `ir-taremi-rio-ave-goals` | مهدی طارمی پیش از انتقال به پورتو، در آخرین فصل حضورش در ریو آوه چند گل لیگ به ثمر رساند؟ | https://www.the-afc.com/en/more/news/team_melli%E2%80%99s_taremi_signs_with_fc_porto.html |
+| `ir-karimi-last-club` | علی کریمی آخرین فصل دوران بازی خود را در کدام باشگاه ایرانی گذراند؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_karimi.html |
 | `ir-taremi-acl-2017-goals` | مهدی طارمی در مرحله گروهی و یک‌هشتم نهایی لیگ قهرمانان آسیا ۲۰۱۷ چند گل در هشت مسابقه زد؟ | https://www.the-afc.com/en/club/afc_champions_league/news/afc_champions_league_quarter-finals_focus_on_persepolis.html |
 | `ir-zobahan-acl-final-year` | ذوب‌آهن در چه سالی به فینال لیگ قهرمانان آسیا رسید؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
 | `ir-zobahan-acl-first-appearance` | ذوب‌آهن نخستین حضور خود در لیگ قهرمانان آسیا را در کدام سال تجربه کرد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
@@ -50,7 +50,7 @@ This ledger maps every question in `diversity-1000-batch-02.jsonl` to its offici
 | `ir-tractor-acl-appearances` | AFC در گزارش فصل ۲۰۲۰/۲۱، تعداد حضورهای تراکتور در لیگ قهرمانان آسیا طی هفت فصل اخیر را چند بار اعلام کرد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
 | `ir-persepolis-consecutive-league-titles` | طبق گزارش AFC در سال ۲۰۲۰، پرسپولیس چند قهرمانی پیاپی لیگ ایران به دست آورده بود؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
 | `ir-nekounam-esteghlal-league-title` | جواد نکونام در کدام فصل به قهرمانی لیگ ایران با استقلال کمک کرد؟ | https://www.the-afc.com/en/national/fifa_world_cup/news/one_to_watch_javad_nekonam_irn.html |
-| `ir-daei-100-goals-laos` | علی دایی با زدن چند گل برابر لائوس در سال ۲۰۰۴ از مرز ۱۰۰ گل ملی عبور کرد؟ | https://www.the-afc.com/en/more/news/asian_icons_ali_daei_iran.html |
+| `ir-karimi-bayern-double` | علی کریمی در فصل ۲۰۰۵/۰۶ با بایرن مونیخ کدام دو جام داخلی آلمان را به دست آورد؟ | https://www.the-afc.com/en/more/news/afc_60th_anniversary_ali_karimi_a_true_asian_icon.html |
 | `ir-zobahan-club-legend-career` | کدام دروازه‌بان طبق گزارش AFC تمام دوران بازی باشگاهی خود را در ذوب‌آهن سپری کرد؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
 | `ir-ostadi-zobahan-years` | علی‌اکبر استاداسدی طبق معرفی AFC چند سال پیراهن ذوب‌آهن را بر تن داشت؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
 | `ir-tractor-best-acl-run-year` | بهترین عملکرد تراکتور در لیگ قهرمانان آسیا طبق گزارش AFC مربوط به کدام سال بود؟ | https://www.the-afc.com/en/more/news/the_most_popular_football_clubs_ir_iran.html |
@@ -85,7 +85,7 @@ This ledger maps every question in `diversity-1000-batch-02.jsonl` to its offici
 | `eu-ucl-eliminated-ranks` | در مرحله لیگ جدید لیگ قهرمانان اروپا، تیم‌های رتبه ۲۵ به بعد چه وضعیتی دارند؟ | https://www.uefa.com/uefachampionsleague/news/0290-1b9c211303c8-e419a4471514-1000--new-champions-league-format-getting-to-grips-with-the-maths/ |
 | `eu-ucl-playoff-leg-count` | پلی‌آف صعود به یک‌هشتم نهایی لیگ قهرمانان اروپا در قالب جدید در چند بازی برگزار می‌شود؟ | https://www.uefa.com/uefachampionsleague/news/0290-1b9c211303c8-e419a4471514-1000--new-champions-league-format-getting-to-grips-with-the-maths/ |
 | `eu-euro-2024-group-qualifiers` | در یورو ۲۰۲۴، از هر گروه چند تیم به‌طور مستقیم و بدون احتساب تیم‌های سوم صعود می‌کردند؟ | https://www.uefa.com/uefaeuro/history/news/029d-1ea26cbbd142-eb93419779ba-1000--euro-2024-all-you-need-to-know/ |
-| `eu-euro-2024-matches` | مرحله نهایی یورو ۲۰۲۴ در مجموع چند مسابقه داشت؟ | https://www.uefa.com/uefaeuro/history/news/029d-1ea26cbbd142-eb93419779ba-1000--euro-2024-all-you-need-to-know/ |
+| `eu-euro-2024-matches` | مرحله نهایی یورو ۲۰۲۴ در مجموع چند مسابقه داشت؟ | https://www.uefa.com/multimediafiles/download/pressrelease/uefa/uefamedia/75/42/19/754219_download.pdf#page=1 |
 | `eu-nations-league-groups-total` | در ساختار لیگ ملت‌های اروپا ۲۰۲۶/۲۷، مرحله لیگ شامل چند گروه است؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-Nations-League-2026/27/Article-12-Competition-stages-Online |
 | `eu-nations-league-league-a-groups` | لیگ A در مرحله لیگ ملت‌های اروپا ۲۰۲۶/۲۷ از چند گروه تشکیل شده است؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-Nations-League-2026/27/Article-12-Competition-stages-Online |
 | `eu-nations-league-league-d-groups` | لیگ D در ساختار لیگ ملت‌های اروپا ۲۰۲۶/۲۷ چند گروه دارد؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-Nations-League-2026/27/Article-12-Competition-stages-Online |
@@ -100,7 +100,7 @@ This ledger maps every question in `diversity-1000-batch-02.jsonl` to its offici
 | `eu-ifab-throw-in-feet` | هنگام اجرای صحیح پرتاب اوت، وضعیت پاهای پرتاب‌کننده چگونه باید باشد؟ | https://theifab.com/laws/latest/the-throw-in/ |
 | `eu-ifab-throw-in-hands` | بازیکن هنگام اجرای پرتاب اوت باید توپ را با چه روشی پرتاب کند؟ | https://theifab.com/laws/latest/the-throw-in/ |
 | `eu-ucl-league-phase-opponents-math` | در مرحله لیگ لیگ قهرمانان اروپا، تیمی که هشت مسابقه دارد، در هر مسابقه با چند حریف متفاوت روبه‌رو می‌شود؟ | https://www.uefa.com/uefachampionsleague/news/0290-1b9c211303c8-e419a4471514-1000--new-champions-league-format-getting-to-grips-with-the-maths/ |
-| `eu-nations-league-group-points` | طبق مقررات یورو و لیگ ملت‌های اروپا، در مرحله گروهی برای تساوی چند امتیاز در نظر گرفته می‌شود؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-19-Match-system-final-tournament-group-stage-Online |
+| `eu-nations-league-group-points` | طبق مقررات یورو، در مرحله گروهی برای تساوی چند امتیاز در نظر گرفته می‌شود؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-19-Match-system-final-tournament-group-stage-Online |
 | `eu-euro-third-place-discipline` | در رتبه‌بندی تیم‌های سوم هم‌امتیاز یورو، کارت زرد در معیار انضباطی چند امتیاز منفی دارد؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-19-Match-system-final-tournament-group-stage-Online |
 | `eu-euro-third-place-red-card` | در معیار انضباطی تعیین تیم‌های سوم برتر یورو، کارت قرمز مستقیم چند امتیاز دارد؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-19-Match-system-final-tournament-group-stage-Online |
 | `eu-ifab-throw-in-second-touch` | پس از اجرای صحیح پرتاب اوت، پرتاب‌کننده چه زمانی مجاز است دوباره توپ را لمس کند؟ | https://theifab.com/laws/latest/the-throw-in/ |
