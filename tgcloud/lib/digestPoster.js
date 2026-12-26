@@ -48,6 +48,6 @@ export function digestPoster({ heading, title, subtitle, board, positions, asOf 
     ${line(685, 365, positions.length ? board : 'ستاره‌های استادیوم', 38, 657, '#cbe4ef')}
     ${positions.length ? line(187, 365, 'امتیاز', 35, 200, '#cbe4ef') : ''}
     ${rows}
-    ${line(540, height - 34, 'استادیوم  •  صبح ' + asOf, 30, 920, '#b6d1dd')}
+    ${line(540, height - 34, 'گزارش استادیوم  |  تاریخ انتشار: ' + asOf, 30, 920, '#b6d1dd')}
   </svg>`;
 }
