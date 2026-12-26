@@ -19,7 +19,7 @@ async function standings(db, start, now) {
     SELECT a.user_id, ${displayNameSql()} AS alias, SUM(points) AS score,
       DENSE_RANK() OVER (ORDER BY SUM(points) DESC) AS place
     FROM activity a JOIN users u ON u.user_id = a.user_id
-    GROUP BY a.user_id, u.display_name HAVING SUM(points) > 0`),
+    GROUP BY a.user_id, u.display_name, u.username, u.first_name, u.last_name HAVING SUM(points) > 0`),
   { ':start': start, ':end': now + 1, ':now': now, ':day': DAY });
 }
 
