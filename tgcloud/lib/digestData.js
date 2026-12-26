@@ -47,8 +47,13 @@ function recentOrder(recent) {
   };
 }
 
-async function predictions(db, period, recent) {
+async function predictions(db, period, recent, recentMatches = new Set()) {
   const order = recentOrder(recent);
+  const matchParams = Array.from(recentMatches, (_, i) => ':match' + i);
+  const matchFilter = matchParams.length
+    ? `AND (m.home_team || '|' || m.away_team || '|' || v.home_goals || '|' || v.away_goals) NOT IN (${matchParams.join(',')})`
+    : '';
+  const matchBindings = Object.fromEntries(Array.from(recentMatches, (value, i) => [matchParams[i], value]));
   const rows = await db.all(`WITH entries AS (
       SELECT p.round_id, p.user_id, CASE WHEN p.home_goals = v.home_goals AND p.away_goals = v.away_goals
         THEN 1 ELSE 0 END AS hit, m.home_team, m.away_team, v.home_goals, v.away_goals ${confirmed}
@@ -138,12 +143,15 @@ export async function buildDigest(db, now, settings) {
   const start = day - (weekly ? WEEK : DAY);
   const period = { ':start': start, ':end': day, ':now': now };
   const recent = new Set();
+  const recentMatches = new Set();
   for (const row of await db.all(`SELECT snapshot FROM daily_channel_publications
     WHERE status = 'sent' AND tehran_day >= :week AND tehran_day < :day AND snapshot IS NOT NULL`,
   { ':week': day - WEEK, ':day': day })) {
-    for (const name of JSON.parse(row.snapshot).featured ?? []) recent.add(name);
+    const snapshot = JSON.parse(row.snapshot);
+    for (const name of snapshot.featured ?? []) recent.add(name);
+    for (const key of snapshot.featuredMatches ?? []) recentMatches.add(key);
   }
-  const match = !final && settings.predictions && await predictions(db, period, recent);
+  const match = !final && settings.predictions && await predictions(db, period, recent, recentMatches);
   const stars = !final && settings.quiz && await quiz(db, period, recent);
   const boardStart = final ? final.start : weekly ? 0 : tehranSolarMonthStart(now);
   const rows = final ? final.rows : await standings(db, boardStart, now);
