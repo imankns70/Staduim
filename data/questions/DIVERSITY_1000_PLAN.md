@@ -51,3 +51,9 @@
 - Keep all ten batches separate from the live bank until review and explicit import approval.
 - Never delete, reset, truncate or overwrite existing questions or baseline records.
 - This branch must not perform Production database writes or Worker deployments.
+
+
+## Final preflight after batch 02
+- All 200 records were checked against the live Production key and normalized-prompt columns after the batch 01 duplicate was replaced.
+- Result: zero key collisions and zero prompt collisions.
+- These 200 records remain in this repository branch only; they have not been imported into Production.
