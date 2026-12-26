@@ -67,6 +67,7 @@ function ConnectedApp({ app }: { app: WebApp }) {
   const viaReport = launch.report;
   const [view, setView] = useState<View>(viaReport ? 'profile' : launch.match ? 'predictions' : 'home');
   const [monthly, setMonthly] = useState<ChampionshipData | null>(null);
+  const [weekly, setWeekly] = useState<ChampionshipData | null>(null);
   const [daily, setDaily] = useState<DailyQuiz | null>(null);
   const [category, setCategory] = useState<FootballCategory | null>(null);
   const [resultData, setResultData] = useState<QuizResult | null>(null);
@@ -197,14 +198,16 @@ function ConnectedApp({ app }: { app: WebApp }) {
     setPending(true);
     setError('');
     try {
-      const [data, currentMonth, standings] = await Promise.all([
+      const [data, currentMonth, standings, currentWeek] = await Promise.all([
         api.player.getProfile(app, true),
         api.leaderboard.getChampionship(app, 'monthly'),
         api.leaderboard.getChampionship(app, 'lifetime'),
+        api.leaderboard.getChampionship(app, 'weekly'),
       ]);
       setProfileData(data);
       setLifetime(standings);
       setMonthly(currentMonth);
+      setWeekly(currentWeek);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'بارگیری پروفایل ناموفق بود.');
     } finally {
@@ -352,6 +355,8 @@ function ConnectedApp({ app }: { app: WebApp }) {
         profileData={profileData}
         lifetimeData={lifetime}
         monthly={monthly}
+        weekly={weekly}
+        onLeaderboard={() => setView('leaderboard')}
         pending={pending}
         error={error}
         app={app}
