@@ -126,3 +126,8 @@ The first 100-question segment is now complete. The 62 added facts below are map
 | `eu-world-cup-1950-champion` | قهرمان جام جهانی ۱۹۵۰ که در برزیل برگزار شد کدام تیم ملی بود؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
 | `eu-law-penalty-shootout-five` | در ضربات پنالتی تعیین برنده مسابقه، هر تیم در مرحله نخست چند ضربه دارد؟ | https://www.theifab.com/laws/latest/determining-the-outcome-of-a-match/ |
 | `eu-law-penalty-distance` | هنگام زدن ضربه پنالتی، سایر بازیکنان باید دست‌کم چند متر از نقطه پنالتی فاصله داشته باشند؟ | https://www.theifab.com/laws/2025-26/the-penalty-kick/ |
+
+
+## Quality correction log — 2026-12-26
+
+The importable JSONL batch was corrected after the final-content review. The previous historical final-opponent, final-score and Golden Goal prompts were replaced with official-source facts. Additional semantic overlaps with the approved Production bank were also removed. The corrected batch retains 100 rows and the required 50 Iran / 50 Europe and 50 easy / 40 medium / 10 hard distribution. Refer to the JSONL records for the current keys and final wording; obsolete candidate prompts in earlier research notes are not importable.
