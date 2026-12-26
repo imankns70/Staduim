@@ -104,3 +104,8 @@ This ledger maps every question in `diversity-1000-batch-02.jsonl` to its offici
 | `eu-euro-third-place-discipline` | در رتبه‌بندی تیم‌های سوم هم‌امتیاز یورو، کارت زرد در معیار انضباطی چند امتیاز منفی دارد؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-19-Match-system-final-tournament-group-stage-Online |
 | `eu-euro-third-place-red-card` | در معیار انضباطی تعیین تیم‌های سوم برتر یورو، کارت قرمز مستقیم چند امتیاز دارد؟ | https://documents.uefa.com/r/Regulations-of-the-UEFA-European-Football-Championship-2026-28/Article-19-Match-system-final-tournament-group-stage-Online |
 | `eu-ifab-throw-in-second-touch` | پس از اجرای صحیح پرتاب اوت، پرتاب‌کننده چه زمانی مجاز است دوباره توپ را لمس کند؟ | https://theifab.com/laws/latest/the-throw-in/ |
+
+
+## Quality correction log — 2026-12-26
+
+The importable JSONL batch was corrected after the final-content review. The previous historical final-opponent, final-score and Golden Goal prompts were replaced with official-source facts. Additional semantic overlaps with the approved Production bank were also removed. The corrected batch retains 100 rows and the required 50 Iran / 50 Europe and 50 easy / 40 medium / 10 hard distribution. Refer to the JSONL records for the current keys and final wording; obsolete candidate prompts in earlier research notes are not importable.
