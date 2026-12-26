@@ -13,6 +13,8 @@ test('leaderboard display-name fallback keeps the agreed priority', () => {
   assert.ok(profile >= 0 && profile < username);
   assert.ok(username < firstName && firstName < lastName && lastName < shortId);
   assert.match(sql, /بازیکن-/);
+  assert.match(sql, /CAST\\(u\\.user_id AS TEXT\\)/);
+  assert.doesNotMatch(sql, /::text|BTRIM|CONCAT_WS|RIGHT\\(/);
 });
 
 test('Telegram usernames remain visible with the @ prefix in channel posters', () => {
