@@ -31,6 +31,19 @@ function assertBatch(cards) {
 test("both 100-question segments contain valid men's football questions only", () => {
   assertBatch(batch01);
   assertBatch(batch02);
+  const historicalMatchDetailKeys = new Set([
+    'ir-pas-garousi-goal',
+    'ir-asian-cup-1972-final-opponent',
+    'ir-asian-cup-1976-final-score',
+    'ir-esteghlal-1970-final-opponent',
+    'ir-esteghlal-1991-final-opponent',
+    'ir-sepahan-2007-final-opponent',
+    'eu-euro-2000-golden-goal',
+    'eu-euro-1996-final-opponent',
+    'eu-euro-1996-golden-goal'
+  ]);
+  assert.ok([...batch01, ...batch02].every(q => !historicalMatchDetailKeys.has(q.key)));
+  assert.ok([...batch01, ...batch02].every(q => !/با چه نتیجه|فینال.*برابر کدام|حریف.*فینال|گل قهرمانی.*فینال|گل طلایی.*فینال/.test(q.questionText)));
 
   const priorKeys = new Set(priorCards.map(q => q.key));
   const priorPrompts = new Set(priorCards.map(q => normalize(q.questionText)));
