@@ -8,6 +8,7 @@ const join = names => names.length > 1 ? names.slice(0, -1).join('، ') + ' و '
 const clean = text => (text ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, c => c === '‌' ? c : ' ').replace(/\s+/g, ' ').trim();
 export function publicName(alias) {
   const name = clean(alias);
+  if (/^@[A-Za-z0-9_]{5,32}$/.test(name)) return name;
   if (!/[\p{L}]/u.test(name) || /[@.:/\\#]|[\p{N}]{6}/u.test(name)) return '';
   const chars = Array.from(name);
   return chars.length > 20 ? chars.slice(0, 19).join('') + '…' : name;
