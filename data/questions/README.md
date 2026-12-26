@@ -4,7 +4,7 @@
 
 ## بسته‌های آزمایشی تنوع
 
-چهار فایل نمونهٔ جدا از بانک اصلی نگهداری می‌شوند: diversity-sample-v1.jsonl، diversity-sample-v1-part2.jsonl، diversity-sample-v2.jsonl و diversity-sample-v3.jsonl. مجموع آن‌ها ۲۰۰ سؤال است. این بسته‌ها فقط برای بازبینی و آزمون تنوع هستند و خودکار وارد بانک یا Production نمی‌شوند. آزمون test/diversityQuestionBankV3.test.js یکتایی کلید و متن سؤال را بین چهار فایل کنترل می‌کند.
+پنج فایل نمونهٔ جدا از بانک اصلی نگهداری می‌شوند: diversity-sample-v1.jsonl، diversity-sample-v1-part2.jsonl، diversity-sample-v2.jsonl، diversity-sample-v3.jsonl و diversity-sample-v4.jsonl. مجموع آن‌ها ۲۵۰ سؤال است. این بسته‌ها فقط برای بازبینی و آزمون تنوع هستند و خودکار وارد بانک یا Production نمی‌شوند. آزمون test/diversityQuestionBankV3.test.js یکتایی کلید و متن سؤال را بین چهار فایل کنترل می‌کند.
 
 ## تولید و نصب
 
