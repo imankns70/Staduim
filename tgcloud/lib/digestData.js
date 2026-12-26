@@ -2,6 +2,7 @@ import { championshipActivity } from './championship.js';
 import { predictionOnTime, predictionScore } from './predictionResults.js';
 import { DAY, WEEK, tehranDayStart, tehranSolarMonthStart, tehranWeekStart } from './tehranTime.js';
 import { composeDigest, publicName } from './digestCopy.js';
+import { displayNameSql } from './displayName.js';
 
 // Group the podium in SQL so even a very large tie fits in one row.
 function podium(source) {
@@ -15,7 +16,7 @@ function podium(source) {
 
 async function standings(db, start, now) {
   return db.all(podium(`${championshipActivity}
-    SELECT a.user_id, u.display_name AS alias, SUM(points) AS score,
+    SELECT a.user_id, ${displayNameSql()} AS alias, SUM(points) AS score,
       DENSE_RANK() OVER (ORDER BY SUM(points) DESC) AS place
     FROM activity a JOIN users u ON u.user_id = a.user_id
     GROUP BY a.user_id, u.display_name HAVING SUM(points) > 0`),
@@ -58,11 +59,11 @@ async function predictions(db, period, recent) {
     ), leaders AS (
       SELECT user_id, COUNT(*) AS hits FROM entries WHERE hit = 1 GROUP BY user_id
     ), best AS (
-      SELECT l.hits, COUNT(*) OVER () AS tied, u.display_name AS alias,
+      SELECT l.hits, COUNT(*) OVER () AS tied, ${displayNameSql()} AS alias,
         ROW_NUMBER() OVER (ORDER BY ${order.sql} l.user_id) AS seq
       FROM leaders l JOIN users u ON u.user_id = l.user_id WHERE l.hits = (SELECT MAX(hits) FROM leaders)
     ), winners AS (
-      SELECT e.home_team, e.away_team, e.home_goals, e.away_goals, f.hits, f.votes, u.display_name AS alias,
+      SELECT e.home_team, e.away_team, e.home_goals, e.away_goals, f.hits, f.votes, ${displayNameSql()} AS alias,
         ROW_NUMBER() OVER (ORDER BY ${order.sql} e.user_id) AS seq
       FROM entries e JOIN featured f ON f.round_id = e.round_id JOIN users u ON u.user_id = e.user_id WHERE e.hit = 1
     ) SELECT w.*, b.hits AS top_hits, b.tied, b.alias AS leader
@@ -83,7 +84,7 @@ async function quiz(db, period, recent) {
       CASE WHEN (SELECT COUNT(DISTINCT q.contest_date) FROM quiz_runs q WHERE q.user_id = p.user_id
         AND q.contest_date >= :week AND q.contest_date < :end AND q.score = 100 AND q.finished_at <= :now) = 7
         THEN 1 ELSE 0 END AS streak FROM perfect p
-  ) SELECT c.user_id, c.debut, c.streak, u.display_name AS alias, COUNT(*) OVER () AS total
+  ) SELECT c.user_id, c.debut, c.streak, ${displayNameSql()} AS alias, COUNT(*) OVER () AS total
     FROM candidates c JOIN users u ON u.user_id = c.user_id
     ORDER BY c.streak DESC, c.debut DESC, ${order.sql} c.user_id LIMIT 3`,
   { ...period, ':week': period[':end'] - WEEK, ...order.bindings });
@@ -114,7 +115,7 @@ async function monthlyClimb(db, start, end, now) {
     ), ranked AS (
       SELECT user_id, previous, DENSE_RANK() OVER (ORDER BY previous DESC) AS before_rank,
         DENSE_RANK() OVER (ORDER BY score DESC) AS after_rank FROM totals
-    ) SELECT before_rank, after_rank, u.display_name AS alias FROM ranked r JOIN users u ON u.user_id = r.user_id
+    ) SELECT before_rank, after_rank, ${displayNameSql()} AS alias FROM ranked r JOIN users u ON u.user_id = r.user_id
       WHERE previous > 0 AND before_rank > after_rank
       ORDER BY before_rank - after_rank DESC, after_rank, r.user_id LIMIT 1`,
     { ':start': month, ':cut': start, ':end': end, ':now': now, ':day': DAY });

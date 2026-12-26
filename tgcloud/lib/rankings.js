@@ -1,4 +1,5 @@
 import { RequestError } from './auth.js';
+import { displayNameSql } from './displayName.js';
 import { reconcileClosedSubmissions } from './scoreLedger.js';
 import { contestResultsVisible } from './contests.js';
 import { DAY, WEEK, tehranWeekStart, tehranSolarMonthStart, tehranSolarMonthEnd } from './tehranTime.js';
@@ -23,7 +24,7 @@ export async function sourceLeaderboard(db, userId, {
   if (source === 'daily_contest') {
     await reconcileClosedSubmissions(db, start, end, now);
     rows = await db.all(
-      `SELECT sl.user_id AS "userId", u.display_name AS alias, SUM(sl.raw_score) AS score
+      `SELECT sl.user_id AS "userId", ${displayNameSql()} AS alias, SUM(sl.raw_score) AS score
        FROM score_ledger sl
        JOIN daily_contests c ON c.contest_id = sl.contest_id
        JOIN final_submissions s ON s.submission_id = sl.submission_id
@@ -38,7 +39,7 @@ export async function sourceLeaderboard(db, userId, {
     );
   } else {
     rows = await db.all(
-      `SELECT sl.user_id AS "userId", u.display_name AS alias, SUM(sl.raw_score) AS score
+      `SELECT sl.user_id AS "userId", ${displayNameSql()} AS alias, SUM(sl.raw_score) AS score
        FROM score_ledger sl JOIN users u ON u.user_id = sl.user_id
        WHERE sl.source = 'prediction' AND sl.voided = 0 AND sl.raw_score > 0
          AND sl.effective_at >= :start AND sl.effective_at < :end AND sl.effective_at <= :now

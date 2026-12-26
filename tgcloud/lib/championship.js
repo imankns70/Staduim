@@ -1,4 +1,5 @@
 import { RequestError } from './auth.js';
+import { displayNameSql } from './displayName.js';
 import { monthlyPrize, allocatePrize } from './monthlyPrizes.js';
 import { reconcileInviteRewards } from './invites.js';
 import { predictionOnTime, predictionScore } from './predictionResults.js';
@@ -21,7 +22,7 @@ export async function championship(db, userId, { period = 'lifetime', start: req
   await reconcileInviteRewards(db, start, end, now);
   const totals = await db.all(
     `${championshipActivity}
-     SELECT a.user_id AS "userId", u.display_name AS alias,
+     SELECT a.user_id AS "userId", ${displayNameSql()} AS alias,
        SUM(CASE WHEN a.source = 'daily_contest' THEN a.points ELSE 0 END) AS daily,
        SUM(CASE WHEN a.source = 'prediction' THEN a.points ELSE 0 END) AS prediction,
        SUM(CASE WHEN a.source = 'invite' THEN a.points ELSE 0 END) AS invite,
