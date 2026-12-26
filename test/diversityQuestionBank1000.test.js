@@ -3,12 +3,16 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { validateBatch } from '../tgcloud/lib/questionBank.js';
 
-const cards = readFileSync(new URL('../data/questions/diversity-1000-batch-01.jsonl', import.meta.url), 'utf8')
+const readCards = name => readFileSync(new URL('../data/questions/' + name, import.meta.url), 'utf8')
   .trim().split(/\r?\n/).map(line => JSON.parse(line));
-const trusted = new Set(['fifa.com', 'the-afc.com', 'assets.the-afc.com', 'theifab.com', 'uefa.com']);
+const batch01 = readCards('diversity-1000-batch-01.jsonl');
+const batch02 = readCards('diversity-1000-batch-02.jsonl');
+const priorPaths = ['diversity-sample-v1.jsonl', 'diversity-sample-v1-part2.jsonl', 'diversity-sample-v2.jsonl'];
+const priorCards = priorPaths.flatMap(readCards);
+const trusted = new Set(['fifa.com', 'the-afc.com', 'assets.the-afc.com', 'theifab.com', 'uefa.com', 'documents.uefa.com']);
 const normalize = value => value.normalize('NFKC').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/[\s\u200c]/g, '').toLowerCase();
 
-test("first 1000-bank segment contains valid men's football questions only", () => {
+function assertBatch(cards) {
   assert.equal(cards.length, 100);
   assert.doesNotThrow(() => validateBatch(cards));
   assert.equal(cards.filter(q => q.category === 'iran_football').length, 50);
@@ -18,16 +22,22 @@ test("first 1000-bank segment contains valid men's football questions only", () 
   assert.equal(cards.filter(q => q.difficulty === 'hard').length, 10);
   assert.equal(new Set(cards.map(q => q.key)).size, cards.length);
   assert.equal(new Set(cards.map(q => normalize(q.questionText))).size, cards.length);
-
-  const priorPaths = ['diversity-sample-v1.jsonl', 'diversity-sample-v1-part2.jsonl', 'diversity-sample-v2.jsonl'];
-  const priorCards = priorPaths.flatMap(path => readFileSync(new URL('../data/questions/' + path, import.meta.url), 'utf8')
-    .trim().split(/\r?\n/).map(line => JSON.parse(line)));
-  const priorKeys = new Set(priorCards.map(q => q.key));
-  const priorPrompts = new Set(priorCards.map(q => normalize(q.questionText)));
-  assert.ok(cards.every(q => !priorKeys.has(q.key) && !priorPrompts.has(normalize(q.questionText))));
-
   assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\./, ''))));
-  assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options).size === 4));
+  assert.ok(cards.every(q => q.options.length === 4 && new Set(q.options.map(normalize)).size === 4));
   assert.ok(cards.every(q => ['A', 'B', 'C', 'D'].includes(q.correctOption)));
   assert.ok(cards.every(q => !/women|futsal|فوتبال\s+زنان|فوتسال/i.test(JSON.stringify(q))));
+}
+
+test("both 100-question segments contain valid men's football questions only", () => {
+  assertBatch(batch01);
+  assertBatch(batch02);
+
+  const priorKeys = new Set(priorCards.map(q => q.key));
+  const priorPrompts = new Set(priorCards.map(q => normalize(q.questionText)));
+  const batch01Keys = new Set(batch01.map(q => q.key));
+  const batch01Prompts = new Set(batch01.map(q => normalize(q.questionText)));
+
+  assert.ok(batch01.every(q => !priorKeys.has(q.key) && !priorPrompts.has(normalize(q.questionText))));
+  assert.ok(batch02.every(q => !priorKeys.has(q.key) && !priorPrompts.has(normalize(q.questionText))));
+  assert.ok(batch02.every(q => !batch01Keys.has(q.key) && !batch01Prompts.has(normalize(q.questionText))));
 });
