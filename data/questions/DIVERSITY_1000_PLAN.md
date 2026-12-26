@@ -27,7 +27,7 @@
 ## Progress
 - Batch 01 is complete: 100 questions (50 Iran, 50 Europe; 50 easy, 40 medium, 10 hard).
 - Batch 01 has a dedicated source ledger and automated validation.
-- Batch 02 research is underway; a separate verified-fact ledger is available at `data/questions/DIVERSITY_1000_BATCH_02_RESEARCH.md`. It is not an importable question batch and does not count toward the 1,000-question target.
+- Batch 02 is complete: `diversity-1000-batch-02.jsonl` contains 100 questions (50 Iran, 50 Europe; 50 easy, 40 medium, 10 hard), with a separate source ledger.
 - Exact key/prompt checks against Production and the earlier 150-question diversity packages found no collisions.
 - No women's football or futsal content is permitted.
 
