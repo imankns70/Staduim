@@ -66,3 +66,15 @@ This file is a research ledger, not an importable question batch. Each candidate
 - Reject any fact whose question wording overlaps a Production or earlier-batch item.
 - Do not use multiple rewordings of the same statistic family (for example, two separate questions on the same player's World Cup appearances).
 - Prefer broad football knowledge and accessible difficulty; avoid obscure capacities and single-match trivia unless needed for the hard quota.
+
+
+## Additional FIFA verification — Iran national-team records
+
+| Candidate fact | Potential question angle | Official source | Caution |
+|---|---|---|---|
+| Ehsan Hajsafi is Iran's record FIFA World Cup appearance maker with nine appearances across three tournaments. | Iran World Cup player record | https://www.fifa.com/en/articles/ir-iran-players-record-appearances-games | Check against existing Iran World Cup records; avoid asking both total appearances and number of tournaments for the same player. |
+| Alireza Jahanbakhsh has eight FIFA World Cup appearances for Iran. | Iran World Cup player record | https://www.fifa.com/en/articles/ir-iran-players-record-appearances-games | Distinct player statistic; compare against current bank. |
+| Only 11 Iranian players have scored at a FIFA World Cup, and Mehdi Taremi is the only one with more than one World Cup goal. | Iran World Cup scoring milestone | https://www.fifa.com/en/articles/ir-iran-team-profile-history | Candidate fact; Taremi already appears in the current batches, so avoid duplicating his goal count. |
+| Iran's 2027 AFC Asian Cup group is Group C, alongside Syria, Kyrgyz Republic and China PR. | Current tournament group | https://www.the-afc.com/en/national/afc_asian_cup.html/news/asiancup2027-road-to-glory-paved | Current fact, but the tournament schedule was postponed; only use if a draw/group question adds value. |
+| The AFC confirmed the 2027 Asian Cup was rescheduled to 23 December 2027–21 January 2028. | Current tournament scheduling | https://www.the-afc.com/en/national/afc_asian_cup.html/news/important-update-afc-asian-cup-saudi-arabia-2027%E2%84%A2%EF%B8%8F | Time-sensitive and likely poor evergreen question; do not prioritize. |
+
