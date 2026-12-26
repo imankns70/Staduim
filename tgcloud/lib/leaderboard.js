@@ -23,7 +23,7 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
      WHERE sl.source = 'daily_contest' AND sl.event_key IS NOT NULL AND sl.voided = 0 AND s.is_void = 0
        AND c.contest_date >= :start AND c.contest_date < :end
        AND ${contestResultsVisible}
-     GROUP BY sl.user_id, u.display_name, c.contest_date`,
+     GROUP BY sl.user_id, u.display_name, u.username, u.first_name, u.last_name, c.contest_date`,
     { ':start': start, ':end': end, ':now': now, ':day': DAY },
   );
   const predictionRows = await predictionWeeklyScores(db, start);
@@ -32,7 +32,7 @@ export async function weeklyLeaderboard(db, userId, requestedWeek, now = Date.no
      FROM score_ledger sl JOIN users u ON u.user_id = sl.user_id
      WHERE sl.source = 'invite' AND sl.voided = 0
        AND sl.effective_at >= :start AND sl.effective_at < :end AND sl.effective_at <= :now
-     GROUP BY sl.user_id, u.display_name`,
+     GROUP BY sl.user_id, u.display_name, u.username, u.first_name, u.last_name`,
     { ':start': start, ':end': end, ':now': now },
   );
   const byPlayer = new Map();
