@@ -28,7 +28,7 @@
 - Batch 01 is complete: 100 questions (50 Iran, 50 Europe; 50 easy, 40 medium, 10 hard).
 - Batch 01 has a dedicated source ledger and automated validation.
 - Batch 02 is complete: `diversity-1000-batch-02.jsonl` contains 100 questions (50 Iran, 50 Europe; 50 easy, 40 medium, 10 hard), with a separate source ledger.
-- Exact key/prompt checks against Production and the earlier 150-question diversity packages found no collisions.
+- Exact key/prompt checks against the consolidated 250-question pilot found one repeated prompt in batch 01; it was replaced with a distinct AFC-sourced stadium question. Both 100-question batches are now checked against all 250 pilot questions.
 - No women's football or futsal content is permitted.
 
 ## Production method
