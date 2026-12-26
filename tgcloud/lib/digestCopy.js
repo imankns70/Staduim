@@ -33,7 +33,7 @@ function football(m, pick) {
   const names = m.names;
   const who = join(names);
   const lead = m.hits === 1 ? 'فقط یه نفر' : (rare ? 'فقط ' : '') + fa(m.hits) + ' نفر';
-  const title = m.votes === 1 ? 'دقیقِ دقیق!' : rare || m.hits === 1 ? lead + '!' : fa(m.hits) + ' حدس دقیق';
+  const title = m.votes === 1 ? 'پیش‌بینی کاملاً دقیق' : rare || m.hits === 1 ? lead + '!' : fa(m.hits) + ' حدس دقیق';
   let text;
   if (m.hits === 1 && who) {
     text = m.votes === 1 ? who + '، نتیجهٔ بازی ' + home + ' و ' + away + ' رو درست زدی. دقیقِ دقیق، ' + score + '!'
@@ -62,7 +62,8 @@ function football(m, pick) {
   const leader = publicName(m.leader);
   const top = m.top_hits > 1 && m.tied === 1 && leader;
   if (top) text += '\n' + leader + ' نتیجهٔ ' + fa(m.top_hits) + ' بازی رو دقیق زد. کسی بهش نرسید!';
-  return { title, subtitle: result, text: '🎯 ' + text, featured: top ? [...names, leader] : names };
+  return { title, subtitle: result, text: '🎯 ' + text, featured: top ? [...names, leader] : names,
+    matchKey: [m.home_team, m.away_team, m.home_goals, m.away_goals].join('|') };
 }
 
 function challenge(q, pick) {
@@ -125,5 +126,6 @@ export function composeDigest({ now, start, boardStart, rows, match, stars, clim
   const list = positions.map(r => ['🥇','🥈','🥉'][r.rank - 1] + ' ' + r.alias + '  ·  ' + fa(r.score));
   const text = [caption, ...(list.length ? ['', board + ' تا صبح ' + date.format(now), ...list] : [])].join('\n');
   return { version: 4, heading, title, subtitle, positions, board, asOf: date.format(now),
-    featured: [...new Set([...(game?.featured ?? []), ...(quiz?.featured ?? []), ...(climb ? [climb.alias] : [])])], caption, text };
+    featured: [...new Set([...(game?.featured ?? []), ...(quiz?.featured ?? []), ...(climb ? [climb.alias] : [])])],
+    featuredMatches: game?.matchKey ? [game.matchKey] : [], caption, text };
 }

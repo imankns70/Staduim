@@ -48,13 +48,18 @@ function recentOrder(recent) {
   };
 }
 
-async function predictions(db, period, recent) {
+async function predictions(db, period, recent, recentMatches = new Set()) {
   const order = recentOrder(recent);
+  const matchParams = Array.from(recentMatches, (_, i) => ':match' + i);
+  const matchFilter = matchParams.length
+    ? `AND (home_team || '|' || away_team || '|' || home_goals || '|' || away_goals) NOT IN (${matchParams.join(',')})`
+    : '';
+  const matchBindings = Object.fromEntries(Array.from(recentMatches, (value, i) => [matchParams[i], value]));
   const rows = await db.all(`WITH entries AS (
       SELECT p.round_id, p.user_id, CASE WHEN p.home_goals = v.home_goals AND p.away_goals = v.away_goals
         THEN 1 ELSE 0 END AS hit, m.home_team, m.away_team, v.home_goals, v.away_goals ${confirmed}
     ), featured AS (
-      SELECT round_id, SUM(hit) AS hits, COUNT(*) AS votes FROM entries GROUP BY round_id HAVING SUM(hit) > 0
+      SELECT round_id, SUM(hit) AS hits, COUNT(*) AS votes FROM entries WHERE 1 = 1 ${matchFilter} GROUP BY round_id HAVING SUM(hit) > 0
       ORDER BY CASE WHEN SUM(hit) * 20 < COUNT(*) THEN 0 ELSE 1 END, COUNT(*) DESC, round_id LIMIT 1
     ), leaders AS (
       SELECT user_id, COUNT(*) AS hits FROM entries WHERE hit = 1 GROUP BY user_id
@@ -68,9 +73,10 @@ async function predictions(db, period, recent) {
       FROM entries e JOIN featured f ON f.round_id = e.round_id JOIN users u ON u.user_id = e.user_id WHERE e.hit = 1
     ) SELECT w.*, b.hits AS top_hits, b.tied, b.alias AS leader
       FROM winners w CROSS JOIN best b WHERE w.seq <= 3 AND b.seq = 1 ORDER BY w.seq`,
-  { ...period, ...order.bindings });
+  { ...period, ...order.bindings, ...matchBindings });
   if (!rows.length) return null;
-  return { ...rows[0], names: rows.map(r => publicName(r.alias)).filter(Boolean) };
+  return { ...rows[0], names: rows.map(r => publicName(r.alias)).filter(Boolean),
+    matchKey: [rows[0].home_team, rows[0].away_team, rows[0].home_goals, rows[0].away_goals].join('|') };
 }
 
 async function quiz(db, period, recent) {
@@ -139,12 +145,15 @@ export async function buildDigest(db, now, settings) {
   const start = day - (weekly ? WEEK : DAY);
   const period = { ':start': start, ':end': day, ':now': now };
   const recent = new Set();
+  const recentMatches = new Set();
   for (const row of await db.all(`SELECT snapshot FROM daily_channel_publications
     WHERE status = 'sent' AND tehran_day >= :week AND tehran_day < :day AND snapshot IS NOT NULL`,
   { ':week': day - WEEK, ':day': day })) {
-    for (const name of JSON.parse(row.snapshot).featured ?? []) recent.add(name);
+    const snapshot = JSON.parse(row.snapshot);
+    for (const name of snapshot.featured ?? []) recent.add(name);
+    for (const key of snapshot.featuredMatches ?? []) recentMatches.add(key);
   }
-  const match = !final && settings.predictions && await predictions(db, period, recent);
+  const match = !final && settings.predictions && await predictions(db, period, recent, recentMatches);
   const stars = !final && settings.quiz && await quiz(db, period, recent);
   const boardStart = final ? final.start : weekly ? 0 : tehranSolarMonthStart(now);
   const rows = final ? final.rows : await standings(db, boardStart, now);
