@@ -7,7 +7,7 @@ const readCards = name => readFileSync(new URL('../data/questions/' + name, impo
   .trim().split(/\r?\n/).map(line => JSON.parse(line));
 const batch01 = readCards('diversity-1000-batch-01.jsonl');
 const batch02 = readCards('diversity-1000-batch-02.jsonl');
-const priorPaths = ['diversity-sample-v1.jsonl', 'diversity-sample-v1-part2.jsonl', 'diversity-sample-v2.jsonl'];
+const priorPaths = ['diversity-sample-all-250.jsonl'];
 const priorCards = priorPaths.flatMap(readCards);
 const trusted = new Set(['fifa.com', 'the-afc.com', 'assets.the-afc.com', 'theifab.com', 'uefa.com', 'documents.uefa.com']);
 const normalize = value => value.normalize('NFKC').replaceAll('ي', 'ی').replaceAll('ك', 'ک').replace(/[\s\u200c]/g, '').toLowerCase();
