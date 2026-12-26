@@ -28,7 +28,7 @@ export async function championship(db, userId, { period = 'lifetime', start: req
        SUM(CASE WHEN a.source = 'invite' THEN a.points ELSE 0 END) AS invite,
        SUM(CASE WHEN a.earned >= :week THEN a.points ELSE 0 END) AS progress, SUM(a.points) AS score
      FROM activity a JOIN users u ON u.user_id = a.user_id
-     GROUP BY a.user_id, u.display_name HAVING SUM(a.points) > 0 ORDER BY score DESC, a.user_id`,
+     GROUP BY a.user_id, u.display_name, u.username, u.first_name, u.last_name HAVING SUM(a.points) > 0 ORDER BY score DESC, a.user_id`,
     { ':start': start, ':end': end, ':now': now, ':day': DAY, ':week': week },
   );
   const myScores = { daily_contest: 0, prediction: 0, invite: 0 };
