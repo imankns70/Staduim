@@ -72,9 +72,10 @@ async function predictions(db, period, recent, recentMatches = new Set()) {
       FROM entries e JOIN featured f ON f.round_id = e.round_id JOIN users u ON u.user_id = e.user_id WHERE e.hit = 1
     ) SELECT w.*, b.hits AS top_hits, b.tied, b.alias AS leader
       FROM winners w CROSS JOIN best b WHERE w.seq <= 3 AND b.seq = 1 ORDER BY w.seq`,
-  { ...period, ...order.bindings });
+  { ...period, ...order.bindings, ...matchBindings });
   if (!rows.length) return null;
-  return { ...rows[0], names: rows.map(r => publicName(r.alias)).filter(Boolean) };
+  return { ...rows[0], names: rows.map(r => publicName(r.alias)).filter(Boolean),
+    matchKey: [rows[0].home_team, rows[0].away_team, rows[0].home_goals, rows[0].away_goals].join('|') };
 }
 
 async function quiz(db, period, recent) {
