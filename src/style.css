@@ -60,7 +60,8 @@ body {
 main {
   max-width: 520px;
   margin: auto;
-  padding: calc(16px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));
+  /* Telegram fullscreen can extend behind its native header. Respect both device and Telegram content safe areas. */
+  padding: calc(16px + max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px))) 16px calc(100px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px)));
 }
 h1, h2 { font-size: 21px; font-weight: 850; }
 h3 { font-size: 17px; }
