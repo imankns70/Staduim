@@ -126,3 +126,16 @@ The first 100-question segment is now complete. The 62 added facts below are map
 | `eu-world-cup-1950-champion` | قهرمان جام جهانی ۱۹۵۰ که در برزیل برگزار شد کدام تیم ملی بود؟ | https://www.fifa.com/en/tournaments/mens/worldcup/articles/world-cup-champions-1930-1978-uruguay-italy-germany-brazil-england-argentina |
 | `eu-law-penalty-shootout-five` | در ضربات پنالتی تعیین برنده مسابقه، هر تیم در مرحله نخست چند ضربه دارد؟ | https://www.theifab.com/laws/latest/determining-the-outcome-of-a-match/ |
 | `eu-law-penalty-distance` | هنگام زدن ضربه پنالتی، سایر بازیکنان باید دست‌کم چند متر از نقطه پنالتی فاصله داشته باشند؟ | https://www.theifab.com/laws/2025-26/the-penalty-kick/ |
+
+
+## Replacements made before batch 03
+The following nine question records were replaced to remove historical final-opponent, score and decisive-goal trivia, while preserving the 100-question batch distribution:
+- `ir-pas-garousi-goal` → `ir-ali-jabbari-afc-golden-star`: Ali Jabbari's AFC Golden Star recognition.
+- `ir-asian-cup-1972-final-opponent` → `ir-asian-cup-titles-count`: Iran's three Asian Cup titles by 1976.
+- `ir-asian-cup-1976-final-score` → `ir-asian-cup-third-title-year`: year of Iran's third consecutive Asian Cup title.
+- `ir-esteghlal-1970-final-opponent` → `ir-esteghlal-original-name`: Esteghlal's original name.
+- `ir-esteghlal-1991-final-opponent` → `ir-esteghlal-current-name-year`: year the club adopted its current name.
+- `ir-sepahan-2007-final-opponent` → `ir-sepahan-nickname`: Sepahan's official nickname.
+- `eu-euro-2000-golden-goal` → `eu-euro-2000-final-city`: host city of the 2000 final.
+- `eu-euro-1996-final-opponent` → `eu-euro-1996-final-stadium`: venue of the 1996 final.
+- `eu-euro-1996-golden-goal` → `eu-euro-1996-player-of-tournament`: official Player of the Tournament.
