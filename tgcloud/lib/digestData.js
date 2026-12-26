@@ -51,14 +51,14 @@ async function predictions(db, period, recent, recentMatches = new Set()) {
   const order = recentOrder(recent);
   const matchParams = Array.from(recentMatches, (_, i) => ':match' + i);
   const matchFilter = matchParams.length
-    ? `AND (m.home_team || '|' || m.away_team || '|' || v.home_goals || '|' || v.away_goals) NOT IN (${matchParams.join(',')})`
+    ? `AND (home_team || '|' || away_team || '|' || home_goals || '|' || away_goals) NOT IN (${matchParams.join(',')})`
     : '';
   const matchBindings = Object.fromEntries(Array.from(recentMatches, (value, i) => [matchParams[i], value]));
   const rows = await db.all(`WITH entries AS (
       SELECT p.round_id, p.user_id, CASE WHEN p.home_goals = v.home_goals AND p.away_goals = v.away_goals
         THEN 1 ELSE 0 END AS hit, m.home_team, m.away_team, v.home_goals, v.away_goals ${confirmed}
     ), featured AS (
-      SELECT round_id, SUM(hit) AS hits, COUNT(*) AS votes FROM entries GROUP BY round_id HAVING SUM(hit) > 0
+      SELECT round_id, SUM(hit) AS hits, COUNT(*) AS votes FROM entries WHERE 1 = 1 ${matchFilter} GROUP BY round_id HAVING SUM(hit) > 0
       ORDER BY CASE WHEN SUM(hit) * 20 < COUNT(*) THEN 0 ELSE 1 END, COUNT(*) DESC, round_id LIMIT 1
     ), leaders AS (
       SELECT user_id, COUNT(*) AS hits FROM entries WHERE hit = 1 GROUP BY user_id
