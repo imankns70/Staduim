@@ -8,7 +8,7 @@ const files = [
   new URL('../data/questions/diversity-sample-v1-part2.jsonl', import.meta.url),
 ];
 const cards = files.flatMap(file => readFileSync(file, 'utf8').trim().split(/\r?\n/).map(line => JSON.parse(line)));
-const trustedHosts = new Set(['fifa.com', 'inside.fifa.com', 'the-afc.com', 'uefa.com', 'theifab.com']);
+const trustedHosts = new Set(['fifa.com', 'inside.fifa.com', 'the-afc.com', 'assets.the-afc.com', 'uefa.com', 'theifab.com']);
 
 test('diversity pilot contains 100 valid, unique, source-backed questions', () => {
   assert.equal(cards.length, 100);

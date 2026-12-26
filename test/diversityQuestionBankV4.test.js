@@ -33,6 +33,8 @@ test('all five diversity files contain 250 unique question keys and normalized p
   assert.equal(all.length, 250);
   assert.equal(new Set(all.map(q => q.key)).size, 250);
   assert.equal(new Set(all.map(q => promptKey(q.questionText))).size, 250);
+  const excludedHistoricalResultKeys = new Set(['iran-history-worldcup-biggest-win', 'europe-history-spain-euro-biggest-win', 'iran-taj-winning-goal-moeini', 'iran-asian-cup-1976-scorer', 'iran-asian-cup-1972-winner']);
+  assert.ok(all.every(q => !excludedHistoricalResultKeys.has(q.key)));
 });
 
 
