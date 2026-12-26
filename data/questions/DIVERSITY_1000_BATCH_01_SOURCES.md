@@ -131,3 +131,9 @@ The first 100-question segment is now complete. The 62 added facts below are map
 ## Quality correction log — 2026-12-26
 
 The importable JSONL batch was corrected after the final-content review. The previous historical final-opponent, final-score and Golden Goal prompts were replaced with official-source facts. Additional semantic overlaps with the approved Production bank were also removed. The corrected batch retains 100 rows and the required 50 Iran / 50 Europe and 50 easy / 40 medium / 10 hard distribution. Refer to the JSONL records for the current keys and final wording; obsolete candidate prompts in earlier research notes are not importable.
+
+
+### Additional fact verification
+
+- The tentative Tractor founding-year question was withdrawn because AFC publications conflict on the club's establishment year. It is not present in the current JSONL batch.
+- It was replaced with Javad Nekounam's 151 senior international appearances, verified against AFC's retirement profile: https://www.the-afc.com/en/more/news/iran_legend_javad_nekounam_announces_retirement.html
