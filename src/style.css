@@ -353,3 +353,38 @@ button.favorite-star[aria-pressed=true]:not(.option) { color: var(--gold); }
 .payout-settings .row > b { margin-inline-end: auto; }
 
 .payout-settings .row button { width: auto; }
+
+
+/* Profile rankings */
+.profile-rankings {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+}
+.profile-rankings h3 { font-size: 16px; }
+.profile-rank-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.profile-rank-card {
+  display: grid;
+  gap: 2px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: center;
+}
+.profile-rank-card span, .profile-rank-card small { color: var(--muted); font-size: 12px; }
+.profile-rank-card strong { color: var(--green); font-size: 25px; line-height: 1.4; }
+.profile-rank-card.monthly strong { color: var(--gold); }
+.profile-ranking-tabs { display: flex; gap: 7px; }
+.profile-ranking-tabs button { flex: 1; min-height: 39px; padding: 6px; font-size: 13px; }
+.profile-ranking-table-wrap { overflow-x: auto; }
+.profile-ranking-table { font-size: 13px; }
+.profile-ranking-table th:first-child, .profile-ranking-table td:first-child { width: 18%; }
+.profile-ranking-table th:last-child, .profile-ranking-table td:last-child { text-align: end; white-space: nowrap; }
+.profile-ranking-table tr.me { background: var(--highlight); color: var(--green); font-weight: 800; }
+.profile-ranking-note { font-size: 12px; }
+.profile-ranking-note b { color: var(--ink); }
+.profile-full-ranking { width: 100%; }
