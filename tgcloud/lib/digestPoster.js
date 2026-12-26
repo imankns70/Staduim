@@ -9,7 +9,7 @@ function line(x, y, text, size, width, color = '#fff', weight = 700) {
   const clipped = chars.length > length ? chars.slice(0, length - 1).join('') + '…' : text;
   const units = Array.from(clipped).reduce((sum, c) => sum + (/[a-zA-Z]/.test(c) ? 1 : 0.68), 0);
   const fit = Math.min(size, Math.floor(width / Math.max(1, units)));
-  return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fit}" font-family="Vazirmatn, Tahoma, sans-serif" font-weight="${weight}" fill="${color}">\\u200f${escape(clipped)}\\u200f</text>`;
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fit}" font-family="Vazirmatn, Tahoma, sans-serif" font-weight="${weight}" fill="${color}">‏${escape(clipped)}‏</text>`;
 }
 
 export const posterHeight = count => 190 + Math.max(1, count) * 99;
