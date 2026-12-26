@@ -32,7 +32,7 @@ export async function sourceLeaderboard(db, userId, {
        WHERE sl.source = 'daily_contest' AND sl.event_key IS NOT NULL AND sl.voided = 0 AND s.is_void = 0
          AND c.contest_date >= :start AND c.contest_date < :end
          AND ${contestResultsVisible}
-       GROUP BY sl.user_id, u.display_name, u.username, u.first_name, u.last_name
+       GROUP BY sl.user_id, u.user_id, u.display_name, u.username, u.first_name, u.last_name
        HAVING SUM(sl.raw_score) > 0
        ORDER BY score DESC, sl.user_id ASC`,
       { ':start': start, ':end': end, ':now': now, ':day': DAY },
@@ -43,7 +43,7 @@ export async function sourceLeaderboard(db, userId, {
        FROM score_ledger sl JOIN users u ON u.user_id = sl.user_id
        WHERE sl.source = 'prediction' AND sl.voided = 0 AND sl.raw_score > 0
          AND sl.effective_at >= :start AND sl.effective_at < :end AND sl.effective_at <= :now
-       GROUP BY sl.user_id, u.display_name, u.username, u.first_name, u.last_name
+       GROUP BY sl.user_id, u.user_id, u.display_name, u.username, u.first_name, u.last_name
        HAVING SUM(sl.raw_score) > 0
        ORDER BY score DESC, sl.user_id ASC`,
       { ':start': start, ':end': end, ':now': now },
