@@ -11,8 +11,6 @@ import { PageStatus } from '../components/PageStatus';
 interface ProfilePageProps {
   profileData: ProfileData | null;
   monthly?: ChampionshipData | null;
-  weekly?: ChampionshipData | null;
-  onLeaderboard: () => void;
   lifetimeData?: ChampionshipData | null;
   onDaily: () => void;
   onPredictions: () => void;
@@ -28,8 +26,8 @@ interface ProfilePageProps {
 
 export function ProfilePage({
   profileData,
-  lifetimeData, monthly, weekly,
-  onDaily, onPredictions, onInvites, onScores, onLeaderboard,
+  lifetimeData, monthly,
+  onDaily, onPredictions, onInvites, onScores,
   pending,
   error,
   app,
@@ -38,8 +36,6 @@ export function ProfilePage({
   onPending,
 }: ProfilePageProps) {
   const [alias, setAlias] = useState(profileData?.user.display_name ?? '');
-  const [rankingPeriod, setRankingPeriod] = useState<'weekly' | 'monthly'>('weekly');
-  const ranking = rankingPeriod === 'weekly' ? weekly : monthly;
 
   useEffect(() => setAlias(profileData?.user.display_name ?? ''), [profileData?.user.display_name]);
   const scores = lifetimeData?.myScores;
@@ -75,48 +71,6 @@ export function ProfilePage({
               <Jersey/><h2>{profileData.user.display_name || profileData.user.first_name || 'بازیکن'}</h2>
               {lifetimeData && <strong>{lifetimeData.myTotal.toLocaleString('fa-IR')} امتیاز کل</strong>}
             </div>
-            {weekly && monthly && (
-              <div className="profile-rankings">
-                <h3>جایگاه من در رقابت‌ها</h3>
-                <div className="profile-rank-cards">
-                  <div className="profile-rank-card">
-                    <span>رتبه این هفته</span>
-                    <strong>{weekly.myRank == null ? '—' : weekly.myRank.toLocaleString('fa-IR')}</strong>
-                    <small>{weekly.myTotal.toLocaleString('fa-IR')} امتیاز</small>
-                  </div>
-                  <div className="profile-rank-card monthly">
-                    <span>رتبه این ماه</span>
-                    <strong>{monthly.myRank == null ? '—' : monthly.myRank.toLocaleString('fa-IR')}</strong>
-                    <small>{monthly.myTotal.toLocaleString('fa-IR')} امتیاز</small>
-                  </div>
-                </div>
-                <div className="profile-ranking-tabs" role="group" aria-label="دوره جدول امتیازات">
-                  <button type="button" aria-pressed={rankingPeriod === 'weekly'} onClick={() => setRankingPeriod('weekly')}>این هفته</button>
-                  <button type="button" aria-pressed={rankingPeriod === 'monthly'} onClick={() => setRankingPeriod('monthly')}>این ماه</button>
-                </div>
-                {ranking && (
-                  <>
-                    <div className="profile-ranking-table-wrap">
-                      <table className="profile-ranking-table">
-                        <thead><tr><th>رتبه</th><th>بازیکن</th><th>امتیاز</th></tr></thead>
-                        <tbody>
-                          {ranking.leaderboard.map(entry => (
-                            <tr key={entry.place} className={entry.isMine ? 'me' : ''}>
-                              <td>{entry.rank.toLocaleString('fa-IR')}</td>
-                              <td>{entry.alias}{entry.isMine ? ' (شما)' : ''}</td>
-                              <td>{entry.score.toLocaleString('fa-IR')}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      {!ranking.leaderboard.length && <p>هنوز امتیازی در این دوره ثبت نشده است.</p>}
-                    </div>
-                    <p className="profile-ranking-note">رتبه شما: <b>{ranking.myRank == null ? '—' : ranking.myRank.toLocaleString('fa-IR')}</b> · امتیاز: <b>{ranking.myTotal.toLocaleString('fa-IR')}</b></p>
-                  </>
-                )}
-                <button type="button" className="profile-full-ranking" onClick={onLeaderboard}>مشاهده جدول کامل رتبه‌بندی</button>
-              </div>
-            )}
             {monthly && profileData.yesterday &&
               <PersonalReport result={profileData.yesterday} monthly={monthly} alias={profileData.user.display_name}/>}
 
