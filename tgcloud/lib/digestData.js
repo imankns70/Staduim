@@ -2,6 +2,7 @@ import { championshipActivity } from './championship.js';
 import { predictionOnTime, predictionScore } from './predictionResults.js';
 import { DAY, WEEK, tehranDayStart, tehranSolarMonthStart, tehranWeekStart } from './tehranTime.js';
 import { composeDigest, publicName } from './digestCopy.js';
+import { displayNameSql } from './displayName.js';
 
 // Group the podium in SQL so even a very large tie fits in one row.
 function podium(source) {
@@ -15,7 +16,7 @@ function podium(source) {
 
 async function standings(db, start, now) {
   return db.all(podium(`${championshipActivity}
-    SELECT a.user_id, u.display_name AS alias, SUM(points) AS score,
+    SELECT a.user_id, ${displayNameSql()} AS alias, SUM(points) AS score,
       DENSE_RANK() OVER (ORDER BY SUM(points) DESC) AS place
     FROM activity a JOIN users u ON u.user_id = a.user_id
     GROUP BY a.user_id, u.display_name HAVING SUM(points) > 0`),
