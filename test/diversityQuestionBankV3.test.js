@@ -10,7 +10,7 @@ const names = [
   'diversity-sample-v3.jsonl',
 ];
 const read = name => readFileSync(new URL('../data/questions/' + name, import.meta.url), 'utf8')
-  .trim().split(/\\r?\\n/).map(line => JSON.parse(line));
+  .trim().split(/\r?\n/).map(line => JSON.parse(line));
 const batches = names.map(read);
 const cards = batches[3];
 const trusted = new Set(['fifa.com', 'inside.fifa.com', 'the-afc.com', 'theifab.com', 'uefa.com']);
@@ -23,8 +23,8 @@ test('third diversity batch contains 50 valid, balanced, official-source questio
   assert.equal(cards.filter(q => q.difficulty === 'easy').length, 25);
   assert.equal(cards.filter(q => q.difficulty === 'medium').length, 20);
   assert.equal(cards.filter(q => q.difficulty === 'hard').length, 5);
-  assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\\./, ''))));
-  assert.ok(cards.every(q => !/\\b(?:women|futsal)\\b|(?:^|[\\s،؛])(?:زنان|فوتسال)(?:$|[\\s،؛])/i.test(JSON.stringify(q))));
+  assert.ok(cards.every(q => trusted.has(new URL(q.source).hostname.replace(/^www\./, ''))));
+  assert.ok(cards.every(q => !/\b(?:women|futsal)\b|(?:^|[\s،؛])(?:زنان|فوتسال)(?:$|[\s،؛])/i.test(JSON.stringify(q))));
   assert.ok(cards.every(q => !/نتیجه.*(رویارویی|بازی).*گذشته/.test(q.questionText)));
 });
 
