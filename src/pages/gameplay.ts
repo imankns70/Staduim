@@ -15,6 +15,20 @@ export function nextQuestion(
   };
 }
 
+export function nextDailyQuizQuestion(
+  items: Pick<ContestItem, 'itemId' | 'isChallenge'>[],
+  answers: Record<number, AnswerOption>,
+  current = -1,
+) {
+  const regular = items.filter(item => !item.isChallenge);
+  const required = nextQuestion(regular, answers, current);
+  const challenge = items.findIndex(item => item.isChallenge && !answers[item.itemId]);
+  return {
+    complete: required.complete,
+    next: required.next ?? (required.complete && challenge > current ? challenge : undefined),
+  };
+}
+
 export const outcomes = [
   { label: 'برد میزبان', home: '1', away: '0' },
   { label: 'مساوی', home: '0', away: '0' },
