@@ -149,7 +149,6 @@ export async function startDailyQuiz(db, userId, contestId, key) {
           FROM target t CROSS JOIN candidate c
           ON CONFLICT DO NOTHING
           RETURNING item_id, run_id, question_id, version_id
-        )
         ), inserted_challenge AS (
           INSERT INTO quiz_hard_challenges (
             user_id, contest_id, run_id, item_id, question_id, version_id, assigned_at
