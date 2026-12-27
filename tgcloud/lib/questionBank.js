@@ -45,10 +45,8 @@ async function installBatch(db, cards, now, options) {
   const strictNew = options.strictNew === true;
   const generation = options.generation ?? 'local-seed';
   const batchKey = cards[0].key + '|' + cards[cards.length - 1].key + '|' + cards.length;
-  const bindings = {
-    ':now': now, ':expected': cards.length, ':batchKey': batchKey,
-    ...guard?.bindings,
-  };
+  const bindings = { ':now': now, ...guard?.bindings };
+  const validationBindings = { ...bindings, ':expected': cards.length, ':batchKey': batchKey };
   const rows = cards.map((q,i) => {
     const values = [
       q.key, q.template, promptKey(q.questionText), q.category, q.difficulty, q.questionText,
@@ -114,7 +112,7 @@ async function installBatch(db, cards, now, options) {
             AND m.fact_key = i.fact_key AND m.topic_family = i.topic_family
             AND m.topic_tags = i.topic_tags AND m.generation = i.generation
         ))
-      ON CONFLICT (batch_key) DO UPDATE SET valid = excluded.valid`, bindings },
+      ON CONFLICT (batch_key) DO UPDATE SET valid = excluded.valid`, validationBindings },
     { sql: 'DELETE FROM question_bank_import_guard WHERE batch_key = :batchKey', bindings: { ':batchKey': batchKey } },
   ]);
   return results[3].rowsAffected;
