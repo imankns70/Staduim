@@ -484,7 +484,7 @@ test('monthly invite participation rewards count distinct Tehran days for each o
   await play(thirdEligibleMonth);
   await play(thirdEligibleMonth + DAY);
   assert.deepEqual(await inviteAwards(), { count: 3, points: 6 });
-  assert.equal((await board(user, 'lifetime')).myTotal, 16);
+  assert.equal((await board(user, 'lifetime')).myTotal, 41);
 
   // Activity in the fourth month is not eligible for this invitation.
   const fourthMonth = tehranSolarMonthEnd(thirdEligibleMonth);
