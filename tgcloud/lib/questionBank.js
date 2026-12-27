@@ -115,7 +115,7 @@ async function installBatch(db, cards, now, options) {
             AND m.topic_tags = i.topic_tags AND m.generation = i.generation
         ))
       ON CONFLICT (batch_key) DO UPDATE SET valid = excluded.valid`, bindings },
-    { sql: 'DELETE FROM question_bank_import_guard WHERE batch_key = :batchKey', bindings },
+    { sql: 'DELETE FROM question_bank_import_guard WHERE batch_key = :batchKey', bindings: { ':batchKey': batchKey } },
   ]);
   return results[3].rowsAffected;
 }
