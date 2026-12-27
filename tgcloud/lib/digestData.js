@@ -133,8 +133,13 @@ async function finalized(db, day) {
   const result = await db.get(`SELECT MAX(month_start) AS month FROM prize_finals
     WHERE finalized_at >= :from AND finalized_at < :day`, { ':from': day - DAY, ':day': day });
   if (!result?.month) return null;
-  const rows = await db.all(podium(`SELECT user_id, alias, place_rank AS place, score FROM prize_awards
-    WHERE month_start = :month`), { ':month': result.month });
+  // Award aliases are immutable settlement snapshots. Resolve the current public identity
+  // for channel output so finalized posters follow the same naming rules as live leaderboards.
+  const rows = await db.all(podium(`SELECT a.user_id,
+    CASE WHEN u.user_id IS NULL THEN a.alias ELSE ${displayNameSql()} END AS alias,
+    a.place_rank AS place, a.score
+    FROM prize_awards a LEFT JOIN users u ON u.user_id = a.user_id
+    WHERE a.month_start = :month`), { ':month': result.month });
   return rows.length ? { rows, start: result.month } : null;
 }
 
