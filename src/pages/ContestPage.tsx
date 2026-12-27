@@ -52,7 +52,11 @@ export function ContestPage({
   const saving = savingOption !== null;
   const canEdit = remaining > 0 && !saving && !submitting;
   const items = contestData?.items ?? [];
-  const { complete, next } = nextQuestion(items, selectedAnswers, localIndex);
+  const regularItems = items.filter(item => !item.isChallenge);
+  const required = nextQuestion(regularItems, selectedAnswers, localIndex);
+  const challengeIndex = items.findIndex(item => item.isChallenge && !selectedAnswers[item.itemId]);
+  const complete = required.complete;
+  const next = required.next ?? (required.complete && challengeIndex > localIndex ? challengeIndex : undefined);
 
   return (
     <PageStatus pending={pending} error={error}>
