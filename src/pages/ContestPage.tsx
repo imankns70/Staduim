@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { ArrowRight, ArrowLeft, Timer, Star, X, Check, Circle, Flag } from 'lucide-react';
 import type { AnswerOption, ContestData } from '../api/contracts';
-import { nextQuestion } from './gameplay';
+import { nextDailyQuizQuestion } from './gameplay';
 import { Ball } from '../components/GameArt';
 import { PageStatus } from '../components/PageStatus';
 
@@ -52,11 +52,7 @@ export function ContestPage({
   const saving = savingOption !== null;
   const canEdit = remaining > 0 && !saving && !submitting;
   const items = contestData?.items ?? [];
-  const regularItems = items.filter(item => !item.isChallenge);
-  const required = nextQuestion(regularItems, selectedAnswers, localIndex);
-  const challengeIndex = items.findIndex(item => item.isChallenge && !selectedAnswers[item.itemId]);
-  const complete = required.complete;
-  const next = required.next ?? (required.complete && challengeIndex > localIndex ? challengeIndex : undefined);
+  const { complete, next } = nextDailyQuizQuestion(items, selectedAnswers, localIndex);
 
   return (
     <PageStatus pending={pending} error={error}>
