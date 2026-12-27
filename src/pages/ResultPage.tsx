@@ -23,6 +23,8 @@ export function ResultPage({
   const fa = new Intl.NumberFormat('fa-IR');
   const items = resultData?.items ?? [];
   const full = resultData?.dailyScore === 100;
+  const normalQuestionCount = items.filter(item => !item.isChallenge).length;
+  const hardChallenge = items.find(item => item.isChallenge);
   return (
     <PageStatus pending={pending} error={error}>
       <section>
@@ -32,10 +34,13 @@ export function ResultPage({
               {resultData.totalScore ? <Cup/> : <Ball/>}
               <h2>{resultData.totalScore === 100 ? 'درخشیدی!' : resultData.added ? 'رکورد تازه!' :
                 resultData.totalScore ? 'خسته نباشی!' : 'یه دور دیگه امتحان کن'}</h2>
-              <Stars count={dailyStars(resultData.totalScore)} max={items.length}/>
+              <Stars count={dailyStars(resultData.totalScore)} max={normalQuestionCount}/>
               <p role="status">{resultData.added ? `${fa.format(resultData.added)} امتیاز به جدول ماهانه اضافه شد` :
                 'امتیاز جدول ماهانه تغییری نکرد'}</p>
               <small>{full ? 'رکورد این روز کامله. بازی بیشتر برای تمرینه.' : 'فقط بهترین دورِ روز به جدول می‌ره.'}</small>
+              {hardChallenge && <p className="challenge-result" role="status">{hardChallenge.isCorrect
+                ? 'چالش ویژه رو با موفقیت حل کردی؛ یک امتیاز مستقل گرفتی.'
+                : 'چالش ویژه این بار حل نشد؛ رکورد مسابقهٔ عادی‌ات محفوظ موند.'}</p>}
             </div>
             <button className="primary play" onClick={full ? onPredictions : onBack}>
               {full ? <><Crosshair size={19}/> بریم پیش‌بینی</> : <><RotateCcw size={19}/> دوباره بازی کن</>}
@@ -49,7 +54,7 @@ export function ResultPage({
               <p>این دور {fa.format(resultData.totalScore)} از {fa.format(resultData.maxScore)} · رکورد روز {fa.format(resultData.dailyScore)}</p>
               {resultData.items.map((item) => (
                 <div key={item.itemId} className={`result-item ${item.isCorrect ? 'correct' : 'incorrect'}`}>
-                  <h4>{item.questionText}</h4>
+                  <h4>{item.isChallenge && <span className="difficulty-badge">چالش ویژه · </span>}{item.questionText}</h4>
                   {item.voidReason ? (
                     <p>این سؤال باطل شد. {item.voidReason}</p>
                   ) : (
@@ -66,7 +71,9 @@ export function ResultPage({
                       </div>
                       {item.explanation && <p className="explanation">{item.explanation}</p>}
                       {item.source && <p className="source">{/^https?:\/\//i.test(item.source) ? <a href={item.source} target="_blank" rel="noopener noreferrer">مشاهدهٔ منبع پاسخ</a> : item.source}</p>}
-                      <p className="score">امتیاز {item.scoreAwarded.toLocaleString('fa-IR')} / {item.scoreValue.toLocaleString('fa-IR')}</p>
+                      {item.isChallenge
+                        ? <p className="score">امتیاز چالش: {fa.format(item.challengePoints ?? 0)} · خارج از جدول قهرمانی</p>
+                        : <p className="score">امتیاز {item.scoreAwarded.toLocaleString('fa-IR')} / {item.scoreValue.toLocaleString('fa-IR')}</p>}
                     </>
                   )}
                 </div>
