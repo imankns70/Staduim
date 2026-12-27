@@ -5,8 +5,8 @@ const [action, origin] = process.argv.slice(2);
 const { TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET } = process.env;
 
 try {
-  if (!['status', 'register'].includes(action) || !TELEGRAM_BOT_TOKEN || !TELEGRAM_BOT_USERNAME) {
-    throw new Error('Provide status or register and configure the intended bot credentials');
+  if (!['status', 'register', 'unregister'].includes(action) || !TELEGRAM_BOT_TOKEN || !TELEGRAM_BOT_USERNAME) {
+    throw new Error('Provide status, register or unregister and configure the intended bot credentials');
   }
   const bot = telegramBot(TELEGRAM_BOT_TOKEN);
   const identity = await bot.getMe();
@@ -31,6 +31,8 @@ try {
       url: expected, secret_token: TELEGRAM_WEBHOOK_SECRET,
       allowed_updates: ['message', 'callback_query', 'chat_member'], drop_pending_updates: false,
     });
+  } else if (action === 'unregister') {
+    await bot.deleteWebhook({ drop_pending_updates: false });
   }
 
   const info = await bot.getWebhookInfo();
