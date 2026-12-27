@@ -139,7 +139,8 @@ export async function startDailyQuiz(db, userId, contestId, key) {
             )
             AND NOT EXISTS (
               SELECT 1 FROM quiz_cards i
-              WHERE i.run_id = t.run_id AND i.question_id = q.question_id
+              JOIN quiz_runs seen_run ON seen_run.run_id = i.run_id
+              WHERE seen_run.user_id = :user AND i.question_id = q.question_id
             )
           ORDER BY RANDOM()
           LIMIT 1
