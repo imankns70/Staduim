@@ -128,7 +128,7 @@ export async function startDailyQuiz(db, userId, contestId, key) {
           FROM questions q JOIN question_versions v
             ON v.version_id = q.approved_version_id AND v.question_id = q.question_id
           JOIN target t ON t.category = q.category
-          WHERE q.status = 'approved'
+          WHERE q.status IN ('approved', 'retired')
             AND NOT EXISTS (
               SELECT 1 FROM question_bank_metadata m WHERE m.question_id = q.question_id
             )
