@@ -84,5 +84,6 @@ export function telegramBot(token, fetchImpl = fetch) {
     deleteWebhook: input => call('deleteWebhook', input),
     getWebhookInfo: () => call('getWebhookInfo'),
     getMe: () => call('getMe'),
+    getChatMember: input => call('getChatMember', input),
   };
 }
