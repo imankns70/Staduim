@@ -2,7 +2,7 @@ import { telegramBot } from '../worker/telegram.js';
 
 const { TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME } = process.env;
 const MINI_APP_URL = 'https://stadium.cafegharardad.ir/';
-const MENU_TEXT = 'ورود استادیوم';
+const MENU_TEXT = 'استادیوم';
 
 try {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_BOT_USERNAME) {
