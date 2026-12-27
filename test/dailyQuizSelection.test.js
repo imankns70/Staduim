@@ -22,12 +22,17 @@ test('question templates are grouped by their actual subject, not wording alone'
 
 test('daily quiz selection ranks one question from each available family before taking repeats', async () => {
   let selectionSql;
+  let challengeSql;
   let calls = 0;
   const db = {
     async transaction(statements) {
       calls++;
       if (calls === 1) return [{}, { rowsAffected: 0 }];
-      selectionSql = statements[3].sql;
+      if (calls === 2) {
+        selectionSql = statements[3].sql;
+        return [{}, {}, { rows: [] }];
+      }
+      challengeSql = statements[2].sql;
       return [{}, {}, { rows: [] }];
     },
   };
@@ -45,4 +50,8 @@ test('daily quiz selection ranks one question from each available family before 
   assert.match(selectionSql, /q\.bank_template IS NULL OR q\.bank_template NOT LIKE 'pair-%'/);
   assert.match(selectionSql, /difficulty <> 'hard' OR difficulty_pos = 1/);
   assert.match(selectionSql, /CASE difficulty WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END/);
+  assert.match(challengeSql, /question_bank_metadata/);
+  assert.match(challengeSql, /best_score = 100/);
+  assert.match(challengeSql, /LIMIT 5/);
+  assert.match(challengeSql, /quiz_hard_challenges/);
 });
