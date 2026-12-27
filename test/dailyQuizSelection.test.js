@@ -37,6 +37,8 @@ test('daily quiz selection ranks one question from each available family before 
   assert.match(selectionSql, /ROW_NUMBER\(\) OVER \(\s*PARTITION BY family ORDER BY/);
   assert.match(selectionSql, /ORDER BY\s+family_pos,/);
   assert.match(selectionSql, /q\.bank_template/);
+  assert.match(selectionSql, /LEFT JOIN question_bank_metadata m ON m\.question_id = q\.question_id/);
+  assert.match(selectionSql, /COALESCE\(m\.topic_family,/);
   for (const family of ['league_stats','head_to_head','players','coaches','clubs','national_teams','tournaments','football_history','football_laws','match_results']) {
     assert.ok(selectionSql.includes("'" + family + "'"), 'missing family ' + family);
   }
