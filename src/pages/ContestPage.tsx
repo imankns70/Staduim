@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { ArrowRight, ArrowLeft, Timer, Star, X, Check, Circle, Flag } from 'lucide-react';
 import type { AnswerOption, ContestData } from '../api/contracts';
-import { nextQuestion } from './gameplay';
+import { nextDailyQuizQuestion } from './gameplay';
 import { Ball } from '../components/GameArt';
 import { PageStatus } from '../components/PageStatus';
 
@@ -52,7 +52,7 @@ export function ContestPage({
   const saving = savingOption !== null;
   const canEdit = remaining > 0 && !saving && !submitting;
   const items = contestData?.items ?? [];
-  const { complete, next } = nextQuestion(items, selectedAnswers, localIndex);
+  const { complete, next } = nextDailyQuizQuestion(items, selectedAnswers, localIndex);
 
   return (
     <PageStatus pending={pending} error={error}>
@@ -71,7 +71,7 @@ export function ContestPage({
               {items.map((item, idx) => {
                 const answered = !!selectedAnswers[item.itemId];
                 return <button key={item.itemId} aria-current={idx === localIndex ? 'step' : undefined}
-                  aria-label={`سؤال ${fa.format(idx + 1)}، ${answered ? item.isCorrect ? 'درست' : 'اشتباه' : 'بی‌پاسخ'}`}
+                  aria-label={item.isChallenge ? `چالش ویژه، ${answered ? item.isCorrect ? 'درست' : 'اشتباه' : 'بی‌پاسخ'}` : `سؤال ${fa.format(idx + 1)}، ${answered ? item.isCorrect ? 'درست' : 'اشتباه' : 'بی‌پاسخ'}`}
                   className={answered ? item.isCorrect ? 'won' : 'missed' : ''} disabled={saving || submitting}
                   onClick={() => onNavigate(idx)}>
                   {answered ? item.isCorrect ? <Star fill="currentColor"/> : <X/> :
@@ -81,7 +81,7 @@ export function ContestPage({
             </div>
             {currentQuestion && (
               <div className="question-card">
-                <span className="difficulty-badge">{getDifficultyLabel(currentQuestion.difficulty)}</span>
+                <span className="difficulty-badge">{currentQuestion.isChallenge ? 'چالش ویژه' : getDifficultyLabel(currentQuestion.difficulty)}</span>
                 <h3 key={currentQuestion.itemId} aria-live="polite">{currentQuestion.questionText}</h3>
                 <div className="options">
                   {(['A', 'B', 'C', 'D'] as const).map(opt => (
@@ -99,8 +99,13 @@ export function ContestPage({
                   ))}
                 </div>
                 {currentQuestion.correctOption && <div className={currentQuestion.isCorrect ? 'notice feedback' : 'error feedback'} role="status">
-                  <strong>{currentQuestion.isCorrect ? <><Star size={20} fill="currentColor"/> گل زدی! یک ستاره گرفتی</> :
-                    <>جواب درست {currentQuestion[`option${currentQuestion.correctOption}`]} بود.</>}</strong>
+                  <strong>{currentQuestion.isChallenge
+                    ? currentQuestion.isCorrect
+                      ? <><Star size={20} fill="currentColor"/> چالش رو حل کردی! یک امتیاز چالش گرفتی</>
+                      : <>این بار چالش ویژه رو از دست دادی. جواب درست {currentQuestion[`option${currentQuestion.correctOption}`]} بود.</>
+                    : currentQuestion.isCorrect
+                      ? <><Star size={20} fill="currentColor"/> گل زدی! یک ستاره گرفتی</>
+                      : <>جواب درست {currentQuestion[`option${currentQuestion.correctOption}`]} بود.</>}</strong>
                   {currentQuestion.explanation && <div>{currentQuestion.explanation}</div>}
                 </div>}
                 <div className="navigation">

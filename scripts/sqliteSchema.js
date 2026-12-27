@@ -93,7 +93,7 @@ export const questions = table('questions', {
   questionId: integer('question_id').primaryKey(),
   category: text('category', { enum: ['iran_football', 'europe_football'] }).notNull(),
   difficulty: text('difficulty', { enum: ['easy', 'medium', 'hard'] }).notNull(),
-  status: text('status', { enum: ['draft', 'approved', 'rejected'] }).notNull().default('draft'),
+  status: text('status', { enum: ['draft', 'approved', 'rejected', 'retired'] }).notNull().default('draft'),
   approvedVersionId: integer('approved_version_id'),
   bankKey: text('bank_key'),
   bankTemplate: text('bank_template'),
@@ -106,6 +106,21 @@ export const questions = table('questions', {
   bankPrompt: unique('uq_bank_prompt').on(t.bankPrompt),
   active: index('idx_questions_active').on(t.category, t.status, t.difficulty),
   version: index('idx_bank_version').on(t.approvedVersionId),
+}));
+
+
+export const questionBankMetadata = table('question_bank_metadata', {
+  questionId: integer('question_id').primaryKey().references('questions', 'question_id'),
+  generation: text('generation').notNull(),
+  topicFamily: text('topic_family', { enum: [
+    'players', 'coaches', 'clubs', 'national_teams', 'tournaments', 'football_history', 'football_laws',
+  ] }).notNull(),
+  factKey: text('fact_key').notNull(),
+  topicTags: text('topic_tags').notNull().default('[]'),
+  createdAt: integer('created_at').notNull(),
+}, t => ({
+  factKey: unique('uq_question_bank_metadata_fact_key').on(t.factKey),
+  generationFamily: index('idx_question_bank_metadata_generation_family').on(t.generation, t.topicFamily),
 }));
 
 export const questionVersions = table('question_versions', {
