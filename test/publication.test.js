@@ -90,8 +90,18 @@ test('Saturday recap and confirmed winners replace the normal post and omit amou
     INSERT INTO prize_finals VALUES (${month},${yesterday},1,0);
     INSERT INTO prize_awards VALUES ('test',${month},1,'نام قطعی',1,140,987654)`);
   const final = await buildDigest(db, now, settings);
-  assert.equal(final.positions[0].alias,'نام قطعی');
-  assert.doesNotMatch(JSON.stringify(final),/987654|۹۸۷|award_id/);
+  // Settlement keeps its historical alias, but the channel poster must use the live profile name.
+  assert.equal(final.positions[0].alias, 'باران');
+  assert.match(digestPoster(final), /باران/);
+  assert.doesNotMatch(digestPoster(final), /نام قطعی/);
+  assert.doesNotMatch(JSON.stringify(final), /987654|۹۸۷|award_id/);
+
+  // The same finalized poster must fall back to the Telegram username when no nickname exists.
+  sqlite.exec("UPDATE users SET display_name = NULL, username = 'baran_player' WHERE user_id = 1");
+  const usernameFinal = await buildDigest(db, now, settings);
+  assert.equal(usernameFinal.positions[0].alias, '@baran_player');
+  assert.match(digestPoster(usernameFinal), /@baran_player/);
+  assert.doesNotMatch(digestPoster(usernameFinal), /نام قطعی/);
 });
 
 test('admin can preview without sending, change schedule once, and disable publication', async t => {
