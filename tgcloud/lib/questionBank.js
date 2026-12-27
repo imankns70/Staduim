@@ -101,7 +101,7 @@ async function installBatch(db, cards, now, options) {
       WHERE i.fact_key IS NOT NULL AND i.topic_family IS NOT NULL AND q.status = 'approved'
       ON CONFLICT (question_id) DO NOTHING`, bindings },
     { sql: input+`INSERT INTO question_bank_import_guard (batch_key, valid)
-      SELECT :batchKey, CASE WHEN COUNT(*) = :expected THEN 1 ELSE 0 END
+      SELECT :batchKey, CASE WHEN COUNT(*) IN (0, :expected) THEN 1 ELSE 0 END
       FROM incoming i
       JOIN questions q ON q.bank_key = i.k AND q.category = i.cat AND q.bank_prompt = i.prompt
       JOIN question_versions v ON v.version_id = q.approved_version_id AND v.question_id = q.question_id
