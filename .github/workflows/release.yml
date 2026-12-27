@@ -18,8 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: stadium-production-release
-  cancel-in-progress: false
+  # Keep PR validation independent from production releases; cancel stale PR runs.
+  group: ${{ github.event_name == 'pull_request' && format('stadium-pr-{0}', github.event.pull_request.number) || 'stadium-production-release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   VITE_RELEASE_ID: ${{ github.sha }}
