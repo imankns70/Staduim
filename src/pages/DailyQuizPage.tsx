@@ -160,7 +160,7 @@ export function DailyQuizPage({ data, category, pending, error, onRetry, onSelec
   return <PageStatus pending={pending} error={error}>
     {data && <section className="choose">
       <h2>کجا بازی می‌کنی؟</h2>
-      <p>هر جواب درست یک ستاره است.</p>
+      <p>هر پاسخ درست در سؤال‌های اصلی یک ستاره است؛ چالش ویژه امتیاز جداگانه دارد.</p>
       {data.categories.every(row => !row.questionCount || row.contest?.status !== 'published') &&
         <p role="status">هنوز سؤالی برای امروز آماده نشده است.</p>}
       <div className="categories">
