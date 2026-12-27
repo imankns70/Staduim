@@ -46,7 +46,6 @@ async function installBatch(db, cards, now, options) {
   const generation = options.generation ?? 'local-seed';
   const batchKey = cards[0].key + '|' + cards[cards.length - 1].key + '|' + cards.length;
   const bindings = { ':now': now, ...guard?.bindings };
-  const validationBindings = { ...bindings, ':expected': cards.length, ':batchKey': batchKey };
   const rows = cards.map((q,i) => {
     const values = [
       q.key, q.template, promptKey(q.questionText), q.category, q.difficulty, q.questionText,
@@ -60,6 +59,7 @@ async function installBatch(db, cards, now, options) {
     }).join(',')+')';
   });
   const input = 'WITH incoming(k, tpl, prompt, cat, level_name, body, a, b, c, d, answer, detail, url, fact_key, topic_family, topic_tags, generation) AS (VALUES '+rows.join(',')+') ';
+  const validationBindings = { ...bindings, ':expected': cards.length, ':batchKey': batchKey };
   const conflict = strictNew
     ? 'ON CONFLICT (bank_key) DO NOTHING'
     : `ON CONFLICT (bank_key) DO UPDATE SET bank_prompt = excluded.bank_prompt,
