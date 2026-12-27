@@ -4,6 +4,7 @@ import { DAY } from './tehranTime.js';
 import { questionFamilySql } from './questionSelection.js';
 
 export const QUIZ_DURATION_SECONDS = 90;
+export const HARD_CHALLENGE_EXTRA_SECONDS = 20;
 const clock = `WITH clock AS MATERIALIZED (
   SELECT CAST(FLOOR(EXTRACT(EPOCH FROM clock_timestamp()) * 1000) AS BIGINT) AS current_ms
 )`;
@@ -149,13 +150,21 @@ export async function startDailyQuiz(db, userId, contestId, key) {
           ON CONFLICT DO NOTHING
           RETURNING item_id, run_id, question_id, version_id
         )
-        INSERT INTO quiz_hard_challenges (
-          user_id, contest_id, run_id, item_id, question_id, version_id, assigned_at
+        ), inserted_challenge AS (
+          INSERT INTO quiz_hard_challenges (
+            user_id, contest_id, run_id, item_id, question_id, version_id, assigned_at
+          )
+          SELECT :user, t.contest_id, i.run_id, i.item_id, i.question_id, i.version_id, clock.current_ms
+          FROM inserted_card i JOIN target t ON t.run_id = i.run_id CROSS JOIN clock
+          ON CONFLICT DO NOTHING
+          RETURNING run_id
         )
-        SELECT :user, t.contest_id, i.run_id, i.item_id, i.question_id, i.version_id, clock.current_ms
-        FROM inserted_card i JOIN target t ON t.run_id = i.run_id CROSS JOIN clock
-        ON CONFLICT DO NOTHING`,
-      bindings: { ':user': userId, ':key': key, ':permutation': Math.floor(Math.random() * 24) },
+        UPDATE quiz_runs r
+        SET deadline_at = LEAST(r.deadline_at + :extra, r.contest_date + :day)
+        FROM inserted_challenge h
+        WHERE r.run_id = h.run_id`,
+      bindings: { ':user': userId, ':key': key, ':permutation': Math.floor(Math.random() * 24),
+        ':extra': HARD_CHALLENGE_EXTRA_SECONDS * 1000, ':day': DAY },
     },
   ]);
   return inserted.rows[0]?.deadline_at ?? null;
