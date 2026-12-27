@@ -60,6 +60,7 @@ async function installBatch(db, cards, now, options) {
   });
   const input = 'WITH incoming(k, tpl, prompt, cat, level_name, body, a, b, c, d, answer, detail, url, fact_key, topic_family, topic_tags, generation) AS (VALUES '+rows.join(',')+') ';
   const validationBindings = { ...bindings, ':expected': cards.length, ':batchKey': batchKey };
+  delete validationBindings[':now'];
   const conflict = strictNew
     ? 'ON CONFLICT (bank_key) DO NOTHING'
     : `ON CONFLICT (bank_key) DO UPDATE SET bank_prompt = excluded.bank_prompt,
