@@ -182,7 +182,7 @@ export function DailyQuizPage({ data, category, pending, error, onRetry, onSelec
           : `با ${fa.format(5 - data.perfectStreak)} مسابقهٔ کامل دیگه، چالش ویژه فعال می‌شه.`}</p>
       </div>
       <div className="round-rules">
-        <Timer size={22}/><strong>حداکثر ۹۰ ثانیه وقت داری</strong>
+        <Timer size={22}/><strong>{data.perfectStreak >= 5 ? 'حداکثر ۱۱۰ ثانیه وقت داری' : 'حداکثر ۹۰ ثانیه وقت داری'}</strong>
         <p>اولین انتخابت قفل می‌شه. با خروج، زمان ادامه داره و نیمه‌شب تهران بازی تموم می‌شه.</p>
       </div>
       <button className="primary play" disabled={selected?.contest?.status !== 'published' || !selected.questionCount}
