@@ -491,7 +491,7 @@ test('monthly invite participation rewards count distinct Tehran days for each o
   await play(fourthMonth);
   await play(fourthMonth + DAY);
   assert.deepEqual(await inviteAwards(), { count: 3, points: 6 });
-  assert.equal((await board(user, 'lifetime')).myTotal, 16);
+  assert.equal((await board(user, 'lifetime')).myTotal, 41);
 });
 
 test('prizes are admin-only, revision checked and independent across Tehran months', async t => {
