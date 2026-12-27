@@ -102,7 +102,7 @@ export function ContestPage({
                   <strong>{currentQuestion.isChallenge
                     ? currentQuestion.isCorrect
                       ? <><Star size={20} fill="currentColor"/> چالش رو حل کردی! یک امتیاز چالش گرفتی</>
-                      : <>این بار چالش ویژه رو از دست دادی.</>
+                      : <>این بار چالش ویژه رو از دست دادی. جواب درست {currentQuestion[`option${currentQuestion.correctOption}`]} بود.</>
                     : currentQuestion.isCorrect
                       ? <><Star size={20} fill="currentColor"/> گل زدی! یک ستاره گرفتی</>
                       : <>جواب درست {currentQuestion[`option${currentQuestion.correctOption}`]} بود.</>}</strong>
