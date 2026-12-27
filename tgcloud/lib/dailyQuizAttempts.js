@@ -41,8 +41,9 @@ export async function startDailyQuiz(db, userId, contestId, key) {
         ), candidates AS (
           SELECT a.run_id, q.question_id, v.version_id, q.difficulty, q.bank_template,
             COALESCE(s.last_seen, 0) AS last_seen,
-            ${questionFamilySql('q')} AS family
+            COALESCE(m.topic_family, ${questionFamilySql('q')}) AS family
           FROM ${bank} JOIN daily_contests c ON q.category = c.category JOIN quiz_runs a ON a.contest_id = c.contest_id
+          LEFT JOIN question_bank_metadata m ON m.question_id = q.question_id
           LEFT JOIN seen s ON s.question_id = q.question_id
           WHERE a.user_id = :user AND a.request_key = :key AND a.finished_at IS NULL
             AND NOT EXISTS (SELECT 1 FROM quiz_cards i WHERE i.run_id = a.run_id)
