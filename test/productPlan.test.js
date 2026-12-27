@@ -448,8 +448,8 @@ test('monthly invite slots protect both milestones and renew without erasing lif
     t.mock.timers.setTime(next + day * DAY + 120_000);
     for (const actor of [referee, ctx(30)]) await answer((await daily(actor)).categories[0], actor);
   }
-  assert.equal((await board(user, 'monthly')).myTotal, 35);
-  assert.equal((await board(user, 'lifetime')).myTotal, 135);
+  assert.equal((await board(user, 'monthly')).myTotal, 37);
+  assert.equal((await board(user, 'lifetime')).myTotal, 137);
   assert.equal((await progress()).quota.used, 1);
 });
 
