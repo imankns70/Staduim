@@ -1,9 +1,6 @@
 import { telegramBot } from '../worker/telegram.js';
 
 const { TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME } = process.env;
-const MINI_APP_URL = 'https://stadium.cafegharardad.ir/';
-// Prefix with RIGHT-TO-LEFT MARK so Telegram's mobile UI treats the label as RTL.
-const MENU_TEXT = '\u200Fاستادیوم';
 
 try {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_BOT_USERNAME) {
@@ -17,18 +14,12 @@ try {
     throw new Error('Bot identity does not match TELEGRAM_BOT_USERNAME');
   }
 
-  await bot.setChatMenuButton({
-    menu_button: {
-      type: 'web_app',
-      text: MENU_TEXT,
-      web_app: { url: MINI_APP_URL },
-    },
-  });
+  // Restore Telegram's native default Menu button instead of a custom Web App button.
+  await bot.setChatMenuButton({ menu_button: { type: 'default' } });
 
   const configured = await bot.getChatMenuButton();
-  if (configured.type !== 'web_app' || configured.text !== MENU_TEXT ||
-      configured.web_app?.url !== MINI_APP_URL) {
-    throw new Error('Telegram did not return the expected chat menu button configuration');
+  if (configured.type !== 'default') {
+    throw new Error('Telegram did not restore the default menu button');
   }
 
   console.log(JSON.stringify({
@@ -37,6 +28,6 @@ try {
     menuButton: configured,
   }, null, 2));
 } catch (error) {
-  console.error('Could not configure Telegram menu button:', error.message);
+  console.error('Could not restore Telegram default menu button:', error.message);
   process.exitCode = 1;
 }
