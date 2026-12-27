@@ -46,8 +46,8 @@ try {
         configured: true,
         status: member.status,
         isAdmin,
-        canInviteUsers: member.can_invite_users === true,
-        ready: isAdmin && member.can_invite_users === true,
+        canInviteUsers: member.status === 'creator' || member.can_invite_users === true,
+        ready: isAdmin && (member.status === 'creator' || member.can_invite_users === true),
       };
     } catch {
       channelAccess = { configured: true, ready: false, checkFailed: true };
