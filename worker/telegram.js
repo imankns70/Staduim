@@ -64,6 +64,8 @@ export function telegramBot(token, fetchImpl = fetch) {
   return {
     answerCallbackQuery: input => call('answerCallbackQuery', input),
     setMyCommands: input => call('setMyCommands', input),
+    setChatMenuButton: input => call('setChatMenuButton', input),
+    getChatMenuButton: input => call('getChatMenuButton', input),
     createChatInviteLink: input => call('createChatInviteLink', input),
     revokeChatInviteLink: input => call('revokeChatInviteLink', input),
     sendMessage: input => call('sendMessage', input),
