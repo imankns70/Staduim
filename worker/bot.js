@@ -27,7 +27,13 @@ export async function handleBotCommand(db, bot, env, channel, update, now = Date
   const message = cb ? cb.message : update.message;
   const user = cb ? cb.from : message?.from;
   if (message?.chat?.type !== 'private' || !Number.isSafeInteger(user?.id) ||
-      user.id <= 0 || user.is_bot || message.chat.id !== user.id) return;
+      user.id <= 0 || user.is_bot || message.chat.id !== user.id) {
+    console.info('Telegram bot update ignored', {
+      updateId: update.update_id,
+      reason: 'not_a_valid_private_user_message',
+    });
+    return;
+  }
   let action;
   if (cb) {
     if (typeof cb.id !== 'string') return;
@@ -36,13 +42,22 @@ export async function handleBotCommand(db, bot, env, channel, update, now = Date
     action = cb.data;
   } else {
     const match = /^\/(\w+)(?:@(\w+))?(?:\s|$)/.exec(message.text ?? '');
-    if (!match || (match[2] && match[2].toLowerCase() !== env.TELEGRAM_BOT_USERNAME?.replace(/^@/,'').toLowerCase())) return;
+    if (!match || (match[2] && match[2].toLowerCase() !== env.TELEGRAM_BOT_USERNAME?.replace(/^@/,'').toLowerCase())) {
+      console.info('Telegram bot command ignored', { updateId: update.update_id, reason: 'command_or_bot_username_mismatch' });
+      return;
+    }
     action = match[1].toLowerCase();
-    if (!commands.some(c => c.command === action)) return;
+    if (!commands.some(c => c.command === action)) {
+      console.info('Telegram bot command ignored', { updateId: update.update_id, reason: 'unsupported_command' });
+      return;
+    }
   }
-  await getOrCreateUser(db, user.id, user);
-  // The receipt and preference update commit together. Older callbacks cannot undo a newer opt-out.
-  const state = await db.get(`WITH accepted AS (
+  console.info('Telegram bot command accepted', { updateId: update.update_id, command: action });
+  let state;
+  try {
+    await getOrCreateUser(db, user.id, user);
+    // The receipt and preference update commit together. Older callbacks cannot undo a newer opt-out.
+    state = await db.get(`WITH accepted AS (
       INSERT INTO worker_telegram_updates (update_id, received_at) VALUES (:id,:now)
       ON CONFLICT DO NOTHING RETURNING update_id
     ) INSERT INTO worker_bot_chats AS c (user_id, active_since, remind_since, last_update, last_at)
@@ -57,8 +72,20 @@ export async function handleBotCommand(db, bot, env, channel, update, now = Date
       WHERE c.last_update < excluded.last_update OR c.last_at < excluded.last_at - 604800000
       RETURNING active_since, remind_since`, {
     ':user': user.id, ':now': now, ':id': update.update_id, ':action': action,
-  });
-  if (!state) return;
+    });
+  } catch (error) {
+    console.error('Telegram bot database step failed', {
+      updateId: update.update_id, command: action, errorName: error?.name ?? 'Error',
+    });
+    throw error;
+  }
+  if (!state) {
+    console.warn('Telegram bot command skipped', {
+      updateId: update.update_id, command: action, reason: 'duplicate_or_stale_update',
+    });
+    return;
+  }
+  console.info('Telegram bot command stored', { updateId: update.update_id, command: action });
   const enabled = state.remind_since != null;
   let text;
   try {
@@ -78,9 +105,22 @@ export async function handleBotCommand(db, bot, env, channel, update, now = Date
       text = enabled ? 'یادآوری فعاله. روزهایی که هنوز بازی نکردی، ساعت ۲۰ به وقت تهران بهت پیام می‌دیم.'
         : 'یادآوری خاموشه. اگر بخوای، روزهایی که بازی نکردی ساعت ۲۰ به وقت تهران بهت یادآوری می‌کنیم.';
     }
-  } catch {
+  } catch (error) {
+    console.error('Telegram bot command action failed', {
+      updateId: update.update_id, command: action, errorName: error?.name ?? 'Error',
+    });
     text = 'این درخواست انجام نشد. لطفاً چند لحظهٔ دیگه دوباره امتحان کن.';
   }
-  await bot.sendMessage({ chat_id: user.id, text, link_preview_options: { is_disabled: true },
-    ...(action === 'stop' ? {} : { reply_markup: keyboard(env, enabled) }) });
+  try {
+    await bot.sendMessage({ chat_id: user.id, text, link_preview_options: { is_disabled: true },
+      ...(action === 'stop' ? {} : { reply_markup: keyboard(env, enabled) }) });
+    console.info('Telegram bot reply sent', { updateId: update.update_id, command: action });
+  } catch (error) {
+    console.error('Telegram bot reply failed', {
+      updateId: update.update_id, command: action,
+      errorName: error?.name ?? 'Error',
+      ...(Number.isSafeInteger(error?.telegramCode) ? { telegramCode: error.telegramCode } : {}),
+    });
+    throw error;
+  }
 }

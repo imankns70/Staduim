@@ -97,6 +97,10 @@ export function createWorker({ database = createDatabase, bot = telegramBot, fet
                 Array.isArray(update.chat_member)))) throw new HttpError(400, 'INVALID_INPUT');
           const db = database(env.DATABASE_URL);
           if (update.message || update.callback_query) {
+            console.info('Telegram webhook update received', {
+              updateId: update.update_id,
+              kind: update.callback_query ? 'callback_query' : 'message',
+            });
             await handleBotCommand(db, bot(env.TELEGRAM_BOT_TOKEN), env, channel, update);
           } else {
             await recordUpdate(db, channel, update);
@@ -149,7 +153,11 @@ export function createWorker({ database = createDatabase, bot = telegramBot, fet
           const status = error.code === 'USER_REQUIRED' ? 401 : error.code === 'ADMIN_REQUIRED' ? 403 : 400;
           return json({ code: error.code }, status);
         }
-        console.error('Worker request failed');
+        console.error('Worker request failed', {
+          path: pathname,
+          errorName: error?.name ?? 'Error',
+          ...(Number.isSafeInteger(error?.telegramCode) ? { telegramCode: error.telegramCode } : {}),
+        });
         return json({ code: 'SERVER_ERROR' }, 500);
       }
     },
