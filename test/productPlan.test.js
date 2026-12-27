@@ -405,6 +405,25 @@ test('Telegram channel joins award each referral milestone once and sponsor tota
   assert.equal((await board(user, 'lifetime')).myTotal, 70);
 });
 
+test('leaving and rejoining never duplicate a previously attributed referral', async t => {
+  const db = await open(t);
+  const { url } = await invites({ action: 'get_link' }, user);
+  const memberEvent = (from, to, id = 24) => ({
+    chat: { id: channelId, type: 'channel' }, date: Date.now() / 1000,
+    old_chat_member: { status: from, user: { id } },
+    new_chat_member: { status: to, user: { id } },
+    ...(from === 'left' && to === 'member' ? { invite_link: { invite_link: url } } : {}),
+  });
+
+  assert.equal(await chatMember(memberEvent('left', 'member')), true);
+  assert.equal((await board(user, 'lifetime')).myTotal, 10);
+  assert.equal(await chatMember(memberEvent('member', 'left')), false);
+  assert.equal(await chatMember(memberEvent('left', 'member')), false);
+  assert.equal((await board(user, 'lifetime')).myTotal, 10);
+  assert.equal((await invites({ action: 'get_progress' }, user)).verifiedMembers, 1);
+  assert.equal((await db.get("SELECT COUNT(*) AS count FROM score_ledger WHERE source = 'invite' AND event_type = 'joined'")).count, 1);
+});
+
 test('monthly invite slots protect both milestones and renew without erasing lifetime scores', async t => {
   const db = await open(t);
   await seedQuestion(db, 'iran_football', 'medium');
