@@ -77,7 +77,7 @@ async function installBatch(db, cards, now, options) {
     { sql: `CREATE TEMP TABLE IF NOT EXISTS question_bank_import_guard (
         batch_key TEXT PRIMARY KEY, valid INTEGER NOT NULL CHECK (valid = 1)
       )` },
-    { sql: 'DELETE FROM question_bank_import_guard WHERE batch_key = :batchKey', bindings },
+    { sql: 'DELETE FROM question_bank_import_guard WHERE batch_key = :batchKey', bindings: { ':batchKey': batchKey } },
     { sql: input+`INSERT INTO questions (bank_key, bank_template, bank_prompt, category, difficulty, created_by, created_at, updated_at, status)
       SELECT k,tpl,prompt,cat,level_name,0,:now,:now,'draft' FROM incoming WHERE ${allowed}
         AND NOT EXISTS (SELECT 1 FROM questions other WHERE other.bank_prompt = incoming.prompt AND other.bank_key <> incoming.k)
