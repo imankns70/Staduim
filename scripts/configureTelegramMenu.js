@@ -14,18 +14,14 @@ try {
     throw new Error('Bot identity does not match TELEGRAM_BOT_USERNAME');
   }
 
-  // Restore Telegram's native default Menu button instead of a custom Web App button.
-  await bot.setChatMenuButton({ menu_button: { type: 'default' } });
-
+  const setResult = await bot.setChatMenuButton({ menu_button: { type: 'default' } });
   const configured = await bot.getChatMenuButton();
-  if (configured.type !== 'default') {
-    throw new Error('Telegram did not restore the default menu button');
-  }
 
   console.log(JSON.stringify({
-    configured: true,
     bot: identity.username,
+    setResult,
     menuButton: configured,
+    isDefault: configured.type === 'default',
   }, null, 2));
 } catch (error) {
   console.error('Could not restore Telegram default menu button:', error.message);
