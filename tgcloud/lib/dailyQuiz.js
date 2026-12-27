@@ -1,7 +1,7 @@
 import { contestSummary } from './contests.js';
 import { DAY, tehranDayStart } from './tehranTime.js';
 import { RequestError, requireId } from './auth.js';
-import { bank, finalizeDailyQuizzes, getCards } from './dailyQuizAttempts.js';
+import { bank, finalizeDailyQuizzes, getCards, getPerfectStreak } from './dailyQuizAttempts.js';
 
 const categories = ['iran_football', 'europe_football'];
 
@@ -23,7 +23,7 @@ export async function quizResult(db, userId, runId) {
   const dailyScore = Math.max(previous, run.score);
   return {
     contest: { contestDate: run.contest_date, contestId: run.contest_id, closesAt: run.deadline_at },
-    items, totalScore: run.score, maxScore: items.length * 20,
+    items, totalScore: run.score, maxScore: items.reduce((total, item) => total + item.scoreValue, 0),
     dailyScore, added: dailyScore - previous,
     elapsed: Math.ceil((run.finished_at - run.started_at) / 1000),
   };
@@ -33,7 +33,7 @@ export async function dailyQuizToday(db, userId, now = Date.now()) {
   const day = tehranDayStart(now);
   await finalizeDailyQuizzes(db, userId);
   const scope = { ':user': userId, ':day': day };
-  const [rounds, current, latest, dailyScore] = await Promise.all([
+  const [rounds, current, latest, dailyScore, perfectStreak] = await Promise.all([
     db.all(`SELECT c.*, (SELECT COUNT(*) FROM ${bank} WHERE q.category = c.category) AS question_count
       FROM daily_contests c WHERE c.contest_date = :day AND c.category <> 'legacy'`, { ':day': day }),
     db.get(`SELECT run_id AS "runId", contest_id AS "contestId", started_at AS "startedAt", deadline_at AS "deadlineAt",
@@ -42,12 +42,13 @@ export async function dailyQuizToday(db, userId, now = Date.now()) {
     db.get(`SELECT run_id AS "submissionId", finished_at AS "submittedAt", contest_date
       FROM quiz_runs WHERE user_id = :user AND finished_at IS NOT NULL ORDER BY run_id DESC LIMIT 1`, { ':user': userId }),
     bestScore(db, userId, day),
+    getPerfectStreak(db, userId),
   ]);
   const attempt = current ?? null;
   const items = attempt ? await getCards(db, attempt.runId) : [];
   if (attempt) attempt.answers = Object.fromEntries(items.filter(i => i.userAnswer).map(i => [i.itemId, i.userAnswer]));
   return {
-    day, attempt, dailyScore, latestRunId: latest?.submissionId ?? null,
+    day, attempt, dailyScore, perfectStreak, latestRunId: latest?.submissionId ?? null,
     submission: latest?.contest_date === day ? latest : null,
     categories: await Promise.all(categories.map(async category => {
       let round = rounds.find(row => row.category === category);
