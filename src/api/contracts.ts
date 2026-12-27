@@ -205,6 +205,8 @@ export interface ContestItem {
   explanation?: string | null;
   isCorrect?: boolean;
   scoreAwarded?: number;
+  isChallenge?: boolean;
+  challengePoints?: number;
   itemId: number;
   position: number;
   questionText: string;
@@ -237,6 +239,7 @@ export interface ContestData {
 
 export interface DailyQuiz {
   dailyScore: number;
+  perfectStreak: number;
   latestRunId: number | null;
   day: number;
   categories: Array<{ category: FootballCategory; contest: (Contest & { status: 'published' | 'closed' }) | null;
@@ -262,6 +265,8 @@ export interface ResultItem {
   userAnswer: 'A' | 'B' | 'C' | 'D' | null;
   isCorrect: boolean;
   scoreAwarded: number;
+  isChallenge?: boolean;
+  challengePoints?: number;
 }
 
 export interface ResultData {
