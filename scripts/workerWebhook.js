@@ -36,10 +36,27 @@ try {
   }
 
   const info = await bot.getWebhookInfo();
+  const channelId = process.env.TELEGRAM_REFERRAL_CHANNEL_ID ?? process.env.TELEGRAM_CHANNEL_ID;
+  let channelAccess = { configured: Boolean(channelId), ready: false };
+  if (channelId) {
+    try {
+      const member = await bot.getChatMember({ chat_id: channelId, user_id: identity.id });
+      const isAdmin = member.status === 'administrator' || member.status === 'creator';
+      channelAccess = {
+        configured: true,
+        status: member.status,
+        isAdmin,
+        canInviteUsers: member.can_invite_users === true,
+        ready: isAdmin && member.can_invite_users === true,
+      };
+    } catch {
+      channelAccess = { configured: true, ready: false, checkFailed: true };
+    }
+  }
   console.log(JSON.stringify({ bot: identity.username, configured: Boolean(info.url),
     matchesExpected: expected === undefined ? undefined : info.url === expected,
     pendingUpdates: info.pending_update_count, lastErrorAt: info.last_error_date,
-    allowedUpdates: info.allowed_updates }, null, 2));
+    allowedUpdates: info.allowed_updates, channelAccess }, null, 2));
 } catch {
   console.error('Webhook operation failed. Verify the bot identity, credentials and HTTPS origin.');
   process.exitCode = 1;
