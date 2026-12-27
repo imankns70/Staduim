@@ -8,5 +8,13 @@ const cards = body.startsWith('[') ? JSON.parse(body) : body.split(/\r?\n/).map(
 if (!Array.isArray(cards) || !cards.length) throw Error('Empty question bank');
 const url = process.env.DATABASE_URL;
 if (!url) throw Error('Set DATABASE_URL for the intended Neon database');
+
+const generation = process.env.QUESTION_BANK_GENERATION || 'rebuild-2026-12';
+const strictNew = process.env.QUESTION_BANK_STRICT === '1';
+const requireMetadata = strictNew || process.env.QUESTION_BANK_REQUIRE_METADATA === '1';
 const db = createNeonDatabase(fetch,()=>url);
-console.log('Published versions:',await publishCards(db,cards),'of',cards.length);
+const changed = await publishCards(db,cards,Date.now(),{
+  generation, strictNew, requireMetadata, batchSize: 200,
+});
+console.log('Published versions:',changed,'of',cards.length);
+console.log('Generation:',generation,'Strict additive import:',strictNew);
