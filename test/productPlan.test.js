@@ -434,6 +434,63 @@ test('monthly invite slots protect both milestones and renew without erasing lif
   assert.equal((await progress()).quota.used, 1);
 });
 
+
+test('monthly invite participation rewards count distinct Tehran days for each of the three eligible months only', async t => {
+  const db = await open(t);
+  for (const category of ['iran_football', 'europe_football']) {
+    await seedQuestion(db, category, 'medium');
+  }
+  const member = ctx(22);
+  const { url } = await invites({ action: 'get_link' }, user);
+  await chatMember({
+    chat: { id: channelId, type: 'channel' }, date: Date.now() / 1000,
+    old_chat_member: { status: 'left' }, new_chat_member: { status: 'member', user: { id: 22 } },
+    invite_link: { invite_link: url },
+  });
+
+  const firstEligibleMonth = tehranSolarMonthEnd(start);
+  const play = async (at, bothCategories = false) => {
+    t.mock.timers.setTime(at + 120_000);
+    const categories = (await daily(member)).categories;
+    await answer(categories[0], member);
+    if (bothCategories) await answer(categories[1], member);
+    await invites({ action: 'get_progress' }, user);
+  };
+  const inviteAwards = async () => db.get(
+    "SELECT COUNT(*) AS count, COALESCE(SUM(raw_score), 0) AS points FROM score_ledger WHERE user_id = 21 AND source = 'invite' AND event_type = 'active_month'"
+  );
+
+  // Two category plays on one Tehran day are still only one active day.
+  await play(firstEligibleMonth, true);
+  assert.equal((await inviteAwards()).count, 0);
+  await play(firstEligibleMonth + DAY);
+  assert.deepEqual(await inviteAwards(), { count: 1, points: 2 });
+  assert.equal((await board(user, 'monthly')).myScores.invite, 2);
+  await invites({ action: 'get_progress' }, user);
+  await invites({ action: 'get_progress' }, user);
+  assert.deepEqual(await inviteAwards(), { count: 1, points: 2 });
+
+  // The second and third Solar months after joining each earn one separate award.
+  const secondEligibleMonth = tehranSolarMonthEnd(firstEligibleMonth);
+  await play(secondEligibleMonth);
+  assert.equal((await inviteAwards()).count, 1);
+  await play(secondEligibleMonth + DAY);
+  assert.deepEqual(await inviteAwards(), { count: 2, points: 4 });
+
+  const thirdEligibleMonth = tehranSolarMonthEnd(secondEligibleMonth);
+  await play(thirdEligibleMonth);
+  await play(thirdEligibleMonth + DAY);
+  assert.deepEqual(await inviteAwards(), { count: 3, points: 6 });
+  assert.equal((await board(user, 'lifetime')).myTotal, 16);
+
+  // Activity in the fourth month is not eligible for this invitation.
+  const fourthMonth = tehranSolarMonthEnd(thirdEligibleMonth);
+  await play(fourthMonth);
+  await play(fourthMonth + DAY);
+  assert.deepEqual(await inviteAwards(), { count: 3, points: 6 });
+  assert.equal((await board(user, 'lifetime')).myTotal, 16);
+});
+
 test('prizes are admin-only, revision checked and independent across Tehran months', async t => {
   const db = await open(t);
   await getOrCreateUser(db, 11);
