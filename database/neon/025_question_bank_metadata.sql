@@ -1,9 +1,9 @@
 -- online-safe
-ALTER TABLE questions DROP CONSTRAINT questions_status_check;
+ALTER TABLE questions DROP CONSTRAINT IF EXISTS questions_status_check;
 ALTER TABLE questions ADD CONSTRAINT questions_status_check
   CHECK (status IN ('draft', 'approved', 'rejected', 'retired'));
 
-CREATE TABLE question_bank_metadata (
+CREATE TABLE IF NOT EXISTS question_bank_metadata (
   question_id BIGINT PRIMARY KEY REFERENCES questions(question_id),
   generation TEXT NOT NULL CHECK (generation ~ '^[a-z0-9][a-z0-9-]{1,63}$'),
   topic_family TEXT NOT NULL CHECK (topic_family IN (
@@ -14,7 +14,7 @@ CREATE TABLE question_bank_metadata (
   created_at BIGINT NOT NULL
 );
 
-CREATE INDEX idx_question_bank_metadata_generation_family
+CREATE INDEX IF NOT EXISTS idx_question_bank_metadata_generation_family
   ON question_bank_metadata(generation, topic_family);
 
 GRANT SELECT ON TABLE question_bank_metadata TO stadium_app;
