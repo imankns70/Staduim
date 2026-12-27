@@ -5,7 +5,7 @@ const topicFamilies = new Set([
 ]);
 
 export function promptKey(text) {
-  return text.normalize('NFKC').replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\\s\\u200c]/g,'').toLowerCase();
+  return text.normalize('NFKC').replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]/g,'').toLowerCase();
 }
 
 export function validateBatch(cards, { requireMetadata = false } = {}) {
