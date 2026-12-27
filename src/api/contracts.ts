@@ -196,7 +196,7 @@ export interface InviteReport {
 export interface InviteProgress extends InviteReport {
   quota: { used: number; limit: number };
   configured: boolean;
-  rewards: { membership: number; participation: number };
+  rewards: { membership: number; participation: number; monthlyParticipation: number; participationMonths: number };
 }
 
 export interface ContestItem {

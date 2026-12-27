@@ -56,8 +56,9 @@ export function InvitesPage({ app }: { app: WebApp }) {
             {!progress.configured ? <p>دعوت به کانال هنوز فعال نشده است.</p> :
               !link && <button className="primary play" type="button" onClick={() => void loadLink()}>دریافت لینک اختصاصی</button>}
             <details><summary>قوانین و آمار دعوت‌ها</summary>
-            <p>هر عضویت تأییدشده در سهمیه {progress.rewards.membership.toLocaleString('fa-IR')} امتیاز دارد. اگر همان دوست در سه روز متفاوت بازی کند، {progress.rewards.participation.toLocaleString('fa-IR')} امتیاز دیگر می‌گیری، حتی اگر ماه عوض شده باشد.</p>
-            <p>{progress.quota.used >= progress.quota.limit ? 'سهمیه‌ات کامل شده. ' : ''}دعوت‌های بیشتر فقط در آمار ثبت می‌شوند. سهمیه اول هر ماه شمسی به وقت تهران تازه می‌شود.</p>
+            <p>هر دوست تازه‌ای که با لینک تو عضو کانال شود، {progress.rewards.membership.toLocaleString('fa-IR')} امتیاز دارد. اگر بعد از عضویت در سه روز جداگانه بازی کند، {progress.rewards.participation.toLocaleString('fa-IR')} امتیاز دیگر می‌گیری.</p>
+            <p>بعد از ماه عضویت، تا {progress.rewards.participationMonths.toLocaleString('fa-IR')} ماه، هر ماهی که دوستت دست‌کم دو روز بازی کند {progress.rewards.monthlyParticipation.toLocaleString('fa-IR')} امتیاز دیگر می‌گیری.</p>
+            <p>هر ماه شمسی تا {progress.quota.limit.toLocaleString('fa-IR')} عضویت برایت امتیاز دارد. دعوت‌های بیشتر در آمار می‌مانند و سهمیه اول ماه بعد تازه می‌شود.</p>
             <h3>آمار کل دعوت‌ها</h3>
             <div className="metrics">
               {[[progress.verifiedMembers, 'عضو جدید'], [progress.membersWhoPlayed, 'بازیکن'], [progress.membersWhoPlayedThreeDays, 'سه روز بازی']].map(([value,label]) =>

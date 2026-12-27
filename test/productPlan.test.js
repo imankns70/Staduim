@@ -413,24 +413,24 @@ test('monthly invite slots protect both milestones and renew without erasing lif
     chat: { id: channelId, type: 'channel' }, date: time / 1000, invite_link: { invite_link: url },
     old_chat_member: { status: 'left' }, new_chat_member: { status: 'member', user: { id } },
   });
-  for (let id = 30; id < 35; id++) await join(id);
-  assert.equal((await board(user, 'monthly')).myTotal, 50);
+  for (let id = 30; id < 40; id++) await join(id);
+  assert.equal((await board(user, 'monthly')).myTotal, 100);
   await join(22, start); // Delayed update must not displace an already rewarded member.
   const progress = () => invites({ action: 'get_progress' }, user);
-  assert.deepEqual((await progress()).quota, { used: 5, limit: 5 });
-  assert.equal((await progress()).verifiedMembers, 6);
+  assert.deepEqual((await progress()).quota, { used: 10, limit: 10 });
+  assert.equal((await progress()).verifiedMembers, 11);
   const next = tehranSolarMonthEnd(start);
   t.mock.timers.setTime(next);
   assert.equal((await board(user, 'monthly')).myTotal, 0);
-  assert.equal((await board(user, 'lifetime')).myTotal, 50);
+  assert.equal((await board(user, 'lifetime')).myTotal, 100);
   assert.equal((await progress()).quota.used, 0);
-  await join(35);
+  await join(40);
   for (let day = 0; day < 3; day++) {
     t.mock.timers.setTime(next + day * DAY + 120_000);
     for (const actor of [referee, ctx(30)]) await answer((await daily(actor)).categories[0], actor);
   }
   assert.equal((await board(user, 'monthly')).myTotal, 35);
-  assert.equal((await board(user, 'lifetime')).myTotal, 85);
+  assert.equal((await board(user, 'lifetime')).myTotal, 135);
   assert.equal((await progress()).quota.used, 1);
 });
 

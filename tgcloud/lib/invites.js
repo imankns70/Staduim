@@ -2,8 +2,8 @@ import { tehranSolarMonthStart, tehranSolarMonthEnd } from './tehranTime.js';
 import { RequestError } from './auth.js';
 
 export const INVITE_CHANNEL_KEY = 'stadium:referral-channel';
-export const MONTHLY_INVITE_LIMIT = 5;
-export const INVITE_REWARDS = { membership: 10, participation: 25 };
+export const MONTHLY_INVITE_LIMIT = 10;
+export const INVITE_REWARDS = { membership: 10, participation: 25, monthlyParticipation: 2, participationMonths: 3 };
 
 export function referralChannel(value) {
   const id = typeof value === 'string' && /^-\d+$/.test(value) ? Number(value) : value;
@@ -132,6 +132,45 @@ export async function reconcileInviteRewards(db, start, end, now) {
     { ':start': start, ':end': end, ':now': now,
       ':participation': INVITE_REWARDS.participation },
   );
+
+  const activeDays = await db.all(
+    `WITH recorded_days AS (${referredDays})
+     SELECT d.member_id, d.inviter_id, a.joined_at, d.contest_date, d.earned_at
+     FROM recorded_days d JOIN channel_acquisitions a ON a.member_id = d.member_id
+     WHERE EXISTS (SELECT 1 FROM score_ledger l WHERE l.event_key = 'invite:joined:' || d.member_id
+       AND l.user_id = d.inviter_id AND l.voided = 0)
+     ORDER BY d.member_id, d.contest_date`,
+  );
+  const monthsByInvite = new Map();
+  for (const day of activeDays) {
+    const joinedMonth = tehranSolarMonthStart(Number(day.joined_at));
+    let month = tehranSolarMonthEnd(joinedMonth);
+    let eligible = false;
+    for (let index = 0; index < INVITE_REWARDS.participationMonths; index++) {
+      if (month === tehranSolarMonthStart(Number(day.contest_date))) { eligible = true; break; }
+      month = tehranSolarMonthEnd(month);
+    }
+    if (!eligible) continue;
+    const key = day.member_id + ':' + month;
+    if (!monthsByInvite.has(key)) monthsByInvite.set(key, {
+      memberId: day.member_id, inviterId: day.inviter_id, month, days: [],
+    });
+    monthsByInvite.get(key).days.push({ contestDate: day.contest_date, earnedAt: day.earned_at });
+  }
+  for (const reward of monthsByInvite.values()) {
+    if (reward.days.length < 2) continue;
+    const earnedAt = Number(reward.days[1].earnedAt);
+    const monthEnd = tehranSolarMonthEnd(reward.month);
+    await db.run(
+      `INSERT INTO score_ledger (user_id, source, event_type, event_key, raw_score, counted_score,
+        period_start, period_end, effective_at, law_version, created_at)
+       VALUES (:user, 'invite', 'active_month', :key, :points, 0, :start, :end, :earned, 3, :now)
+       ON CONFLICT (event_key) DO NOTHING`,
+      { ':user': reward.inviterId, ':key': 'invite:active_month:' + reward.memberId + ':' + reward.month,
+        ':points': INVITE_REWARDS.monthlyParticipation, ':start': reward.month, ':end': monthEnd,
+        ':earned': earnedAt, ':now': now },
+    );
+  }
 }
 
 export function referralReport(db, inviterId = null, channelId = null) {
