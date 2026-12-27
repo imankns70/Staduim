@@ -2,7 +2,8 @@ import { telegramBot } from '../worker/telegram.js';
 
 const { TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME } = process.env;
 const MINI_APP_URL = 'https://stadium.cafegharardad.ir/';
-const MENU_TEXT = 'استادیوم';
+// Prefix with RIGHT-TO-LEFT MARK so Telegram's mobile UI treats the label as RTL.
+const MENU_TEXT = '\u200Fاستادیوم';
 
 try {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_BOT_USERNAME) {
