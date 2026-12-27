@@ -14,6 +14,7 @@ const role = 'stadium_app';
 const tables = [
   'monthly_prizes',
   'answers', 'connection_probes', 'contest_item_voids', 'contest_items', 'daily_contests',
+  'question_bank_metadata',
   'daily_channel_publications', 'daily_quiz_attempts', 'quiz_runs', 'quiz_cards', 'final_submissions', 'question_versions', 'questions', 'score_ledger',
   'users',
 ];
