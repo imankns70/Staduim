@@ -65,7 +65,6 @@ export function ResultPage({
                         ))}
                       </div>
                       {item.explanation && <p className="explanation">{item.explanation}</p>}
-                      {item.source && <p className="source">{/^https?:\/\//i.test(item.source) ? <a href={item.source} target="_blank" rel="noopener noreferrer">مشاهدهٔ منبع پاسخ</a> : item.source}</p>}
                       <p className="score">امتیاز {item.scoreAwarded.toLocaleString('fa-IR')} / {item.scoreValue.toLocaleString('fa-IR')}</p>
                     </>
                   )}

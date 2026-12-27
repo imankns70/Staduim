@@ -36,11 +36,6 @@ export function ScoreGuide({ onDaily, onPredictions, onInvites }: {
         <button onClick={onInvites}>گرفتن لینک دعوت <ArrowLeft size={18}/></button>
       </section>
       <p>جدول ماهانه اول هر ماه شمسی ساعت ۰۰:۰۰ تهران از صفر شروع می‌شود. مجموع امتیازهای همهٔ ماه‌ها در پروفایل می‌ماند.</p>
-      <details>
-        <summary>منابع سؤال‌های فوتبال</summary>
-        <p>نتایج و آمار از <a href="https://github.com/Abbasmo72/PersianGulfLeagueIran-Stats">آرشیو لیگ ایران</a> و <a href="https://github.com/openfootball/football.json">OpenFootball</a> است.</p>
-        <p>فهرست بازیکنان و مربیان از <a href="https://www.github.com/jfjelstul/worldcup">Fjelstul World Cup Database</a>، <bdi>© 2023 Joshua C. Fjelstul, Ph.D.</bdi> گزیده، ترجمه و به سؤال تبدیل شده است. این اقتباس با مجوز <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode">CC BY-SA 4.0</a> منتشر می‌شود.</p>
-      </details>
     </div>
   );
 }
