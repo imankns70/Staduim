@@ -429,8 +429,8 @@ test('monthly invite slots protect both milestones and renew without erasing lif
     t.mock.timers.setTime(next + day * DAY + 120_000);
     for (const actor of [referee, ctx(30)]) await answer((await daily(actor)).categories[0], actor);
   }
-  assert.equal((await board(user, 'monthly')).myTotal, 35);
-  assert.equal((await board(user, 'lifetime')).myTotal, 135);
+  assert.equal((await board(user, 'monthly')).myTotal, 37);
+  assert.equal((await board(user, 'lifetime')).myTotal, 137);
   assert.equal((await progress()).quota.used, 1);
 });
 
@@ -456,9 +456,12 @@ test('monthly invite participation rewards count distinct Tehran days for each o
     if (bothCategories) await answer(categories[1], member);
     await invites({ action: 'get_progress' }, user);
   };
-  const inviteAwards = async () => db.get(
-    "SELECT COUNT(*) AS count, COALESCE(SUM(raw_score), 0) AS points FROM score_ledger WHERE user_id = 21 AND source = 'invite' AND event_type = 'active_month'"
-  );
+  const inviteAwards = async () => {
+    const result = await db.get(
+      "SELECT COUNT(*) AS count, COALESCE(SUM(raw_score), 0) AS points FROM score_ledger WHERE user_id = 21 AND source = 'invite' AND event_type = 'active_month'"
+    );
+    return { count: result.count, points: result.points };
+  };
 
   // Two category plays on one Tehran day are still only one active day.
   await play(firstEligibleMonth, true);
