@@ -58,7 +58,8 @@ export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
   | { action: 'ranking'; source: LeaderboardSource; period: 'weekly' | 'monthly'; start?: number };
 
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
-export type FootballCategory = 'iran_football' | 'europe_football' | 'football_knowledge';\nexport type MatchFootballCategory = 'iran_football' | 'europe_football';
+export type FootballCategory = 'iran_football' | 'europe_football' | 'football_knowledge';
+export type MatchFootballCategory = 'iran_football' | 'europe_football';
 export type PredictionRegion = 'all' | MatchFootballCategory;
 export type PredictionAction =
   | { action: 'history'; filter: HistoryFilter; page: number }
