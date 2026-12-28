@@ -83,7 +83,8 @@ export async function listQuestions(db, { search = '', offset = 0 } = {}) {
 export async function bankStats(db) {
   return db.get(`SELECT COUNT(*) AS total,
     COUNT(CASE WHEN status = 'approved' AND category = 'iran_football' THEN 1 END) AS iran,
-    COUNT(CASE WHEN status = 'approved' AND category = 'europe_football' THEN 1 END) AS europe,\n    COUNT(CASE WHEN status = 'approved' AND category = 'football_knowledge' THEN 1 END) AS knowledge,
+    COUNT(CASE WHEN status = 'approved' AND category = 'europe_football' THEN 1 END) AS europe,
+    COUNT(CASE WHEN status = 'approved' AND category = 'football_knowledge' THEN 1 END) AS knowledge,
     COUNT(CASE WHEN status = 'approved' AND bank_key IS NOT NULL THEN 1 END) AS generated,
     MAX(CASE WHEN bank_key IS NOT NULL THEN updated_at END) AS latest FROM questions`);
 }
