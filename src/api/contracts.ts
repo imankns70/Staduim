@@ -58,8 +58,9 @@ export type LeaderboardAction = { action: 'weekly'; weekStart?: number }
   | { action: 'ranking'; source: LeaderboardSource; period: 'weekly' | 'monthly'; start?: number };
 
 export type AnswerOption = 'A' | 'B' | 'C' | 'D';
-export type FootballCategory = 'iran_football' | 'europe_football';
-export type PredictionRegion = 'all' | FootballCategory;
+export type FootballCategory = 'iran_football' | 'europe_football' | 'football_knowledge';
+export type MatchFootballCategory = 'iran_football' | 'europe_football';
+export type PredictionRegion = 'all' | MatchFootballCategory;
 export type PredictionAction =
   | { action: 'history'; filter: HistoryFilter; page: number }
   | { action: 'unread' }
@@ -99,7 +100,7 @@ export type InviteAction = { action: 'get_link' | 'get_progress' | 'report' | 'c
   | ({ action: 'save_channel' } & ChannelPost)
   | { action: 'publish_channel'; channelId: number; revision: number };
 export type AdminQuestionsAction =
-  | { action: 'create'; category: 'iran_football' | 'europe_football'; difficulty: 'easy' | 'medium' | 'hard' }
+  | { action: 'create'; category: FootballCategory; difficulty: 'easy' | 'medium' | 'hard' }
   | { action: 'update'; questionId: number; versionId: number; status: 'approved' | 'rejected' }
   | { action: 'add_version'; questionId: number; questionText: string; optionA: string; optionB: string; optionC: string; optionD: string; correctOption: 'A' | 'B' | 'C' | 'D'; explanation: string; source: string }
   | { action: 'list_approved' }
@@ -159,7 +160,7 @@ export interface ScheduledPrediction extends PredictionMatch {
   scoreHome: number | null;
   scoreAway: number | null;
   points: number | null;
-  region: FootballCategory | null;
+  region: MatchFootballCategory | null;
   status: 'open' | 'submitted' | 'closed' | 'postponed' | 'canceled' | 'in_play' | 'unconfirmed' | 'held';
 }
 

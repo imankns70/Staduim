@@ -50,7 +50,6 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Production credentials are scoped to the production environment.
     environment: production
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +64,18 @@ jobs:
           path: dist/
       - name: Check that the release still targets main
         run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-      - name: Apply reviewed online migrations and release production Worker
+      - name: Apply reviewed online migrations
+        run: node scripts/neonAdmin.js --online
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+      - name: Import football knowledge question bank
+        run: |
+          for file in data/questions/football-knowledge-v*.jsonl; do
+            node scripts/bank/import.js "$file"
+          done
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+      - name: Release production Worker
         run: node scripts/releaseWorker.js production
         env:
           DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}

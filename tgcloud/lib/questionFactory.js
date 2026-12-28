@@ -26,7 +26,7 @@ export function validateCard(card) {
   const valid = s => typeof s === 'string' && s.trim() && s.length <= 500 &&
     !/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]|undefined|NaN/.test(s);
   if (!card || !Array.isArray(card.options) || !valid(card.key) || !valid(card.template) ||
-      !['iran_football','europe_football'].includes(card.category) ||
+      !['iran_football','europe_football','football_knowledge'].includes(card.category) ||
       !['easy','medium','hard'].includes(card.difficulty) ||
       !/^[a-z0-9:-]{3,100}$/.test(card.key) || !/^[a-z0-9-]+$/.test(card.template) ||
       ![card.questionText,card.source,card.explanation,...card.options].every(valid) ||

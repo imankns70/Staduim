@@ -91,7 +91,7 @@ export const users = table('users', {
 
 export const questions = table('questions', {
   questionId: integer('question_id').primaryKey(),
-  category: text('category', { enum: ['iran_football', 'europe_football'] }).notNull(),
+  category: text('category', { enum: ['iran_football', 'europe_football', 'football_knowledge'] }).notNull(),
   difficulty: text('difficulty', { enum: ['easy', 'medium', 'hard'] }).notNull(),
   status: text('status', { enum: ['draft', 'approved', 'rejected'] }).notNull().default('draft'),
   approvedVersionId: integer('approved_version_id'),
@@ -128,7 +128,7 @@ export const questionVersions = table('question_versions', {
 export const dailyContests = table('daily_contests', {
   contestId: integer('contest_id').primaryKey(),
   contestDate: integer('contest_date').notNull(),
-  category: text('category', { enum: ['legacy', 'iran_football', 'europe_football'] }).notNull().default('legacy'),
+  category: text('category', { enum: ['legacy', 'iran_football', 'europe_football', 'football_knowledge'] }).notNull().default('legacy'),
   status: text('status', { enum: ['draft', 'published', 'closed'] }).notNull().default('draft'),
   publishedAt: integer('published_at'),
   closedAt: integer('closed_at'),

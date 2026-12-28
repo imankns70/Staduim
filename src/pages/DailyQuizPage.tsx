@@ -168,8 +168,8 @@ export function DailyQuizPage({ data, category, pending, error, onRetry, onSelec
           const available = round.contest?.status === 'published' && round.questionCount > 0;
           return <button key={round.category} aria-pressed={category === round.category}
             disabled={!available} onClick={() => onSelect(round.category)}>
-            <Jersey red={round.category === 'iran_football'}/>
-            {round.category === 'iran_football' ? 'فوتبال ایران' : 'فوتبال اروپا'}
+            {round.category === 'football_knowledge' ? <CircleHelp size={24}/> : <Jersey red={round.category === 'iran_football'}/>}
+            {round.category === 'iran_football' ? 'فوتبال ایران' : round.category === 'europe_football' ? 'فوتبال اروپا' : 'دانش فوتبال'}
             {available ? <Stars count={0} max={round.questionCount}/> : <small>فعلاً بسته</small>}
             {category === round.category && <CheckCircle2 size={22}/>}
           </button>;

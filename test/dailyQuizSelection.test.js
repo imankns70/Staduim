@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { questionFamily } from '../tgcloud/lib/questionSelection.js';
+import { DAILY_QUIZ_CATEGORIES } from '../tgcloud/lib/dailyQuiz.js';
 import { startDailyQuiz } from '../tgcloud/lib/dailyQuizAttempts.js';
 
 test('question templates are grouped by their actual subject, not wording alone', () => {
@@ -16,6 +17,12 @@ test('question templates are grouped by their actual subject, not wording alone'
   assert.equal(questionFamily('tournament-format'), 'tournaments');
   assert.equal(questionFamily('history-milestone'), 'football_history');
   assert.equal(questionFamily('law-offside'), 'football_laws');
+  assert.equal(questionFamily('law-rules'), 'football_laws');
+  assert.equal(questionFamily('law-tactics'), 'football_laws');
+  assert.equal(questionFamily('national-worldcup'), 'national_teams');
+  assert.equal(questionFamily('national-tournaments'), 'national_teams');
+  assert.equal(questionFamily('club-competitions'), 'clubs');
+  assert.equal(questionFamily('history-records'), 'football_history');
   assert.equal(questionFamily('outcome'), 'match_results');
   assert.equal(questionFamily('score'), 'match_results');
 });
@@ -43,4 +50,9 @@ test('daily quiz selection ranks one question from each available family before 
   assert.match(selectionSql, /q\.bank_template IS NULL OR q\.bank_template NOT LIKE 'pair-%'/);
   assert.match(selectionSql, /difficulty <> 'hard' OR difficulty_pos = 1/);
   assert.match(selectionSql, /CASE difficulty WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END/);
+});
+
+
+test('daily quiz exposes the three supported categories including football knowledge', () => {
+  assert.deepEqual(DAILY_QUIZ_CATEGORIES, ['iran_football', 'europe_football', 'football_knowledge']);
 });

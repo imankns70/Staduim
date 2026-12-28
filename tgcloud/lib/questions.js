@@ -2,7 +2,7 @@ import { RequestError, requireId } from './auth.js';
 import { promptKey } from './questionBank.js';
 import { SCORE_VALUES } from './scoring.js';
 
-const categories = ['iran_football', 'europe_football'];
+const categories = ['iran_football', 'europe_football', 'football_knowledge'];
 export const options = ['A', 'B', 'C', 'D'];
 
 export async function createQuestion(db, { category, difficulty, createdBy }) {
@@ -84,6 +84,7 @@ export async function bankStats(db) {
   return db.get(`SELECT COUNT(*) AS total,
     COUNT(CASE WHEN status = 'approved' AND category = 'iran_football' THEN 1 END) AS iran,
     COUNT(CASE WHEN status = 'approved' AND category = 'europe_football' THEN 1 END) AS europe,
+    COUNT(CASE WHEN status = 'approved' AND category = 'football_knowledge' THEN 1 END) AS knowledge,
     COUNT(CASE WHEN status = 'approved' AND bank_key IS NOT NULL THEN 1 END) AS generated,
     MAX(CASE WHEN bank_key IS NOT NULL THEN updated_at END) AS latest FROM questions`);
 }

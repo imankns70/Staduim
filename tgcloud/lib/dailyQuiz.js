@@ -3,7 +3,7 @@ import { DAY, tehranDayStart } from './tehranTime.js';
 import { RequestError, requireId } from './auth.js';
 import { bank, finalizeDailyQuizzes, getCards } from './dailyQuizAttempts.js';
 
-const categories = ['iran_football', 'europe_football'];
+export const DAILY_QUIZ_CATEGORIES = Object.freeze(['iran_football', 'europe_football', 'football_knowledge']);
 
 async function bestScore(db, userId, day, through = null) {
   const row = await db.get(`SELECT COALESCE(MAX(score), 0) AS best FROM quiz_runs
@@ -49,7 +49,7 @@ export async function dailyQuizToday(db, userId, now = Date.now()) {
   return {
     day, attempt, dailyScore, latestRunId: latest?.submissionId ?? null,
     submission: latest?.contest_date === day ? latest : null,
-    categories: await Promise.all(categories.map(async category => {
+    categories: await Promise.all(DAILY_QUIZ_CATEGORIES.map(async category => {
       let round = rounds.find(row => row.category === category);
       if (!round) {
         const bindings = { ':category': category, ':day': day, ':now': now };
