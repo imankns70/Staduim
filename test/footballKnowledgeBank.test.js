@@ -8,8 +8,7 @@ const files = readdirSync(directory).filter(name => /^football-knowledge-v\d+\.j
 const cards = files.flatMap(name => readFileSync(new URL(name, directory), 'utf8').trim().split(/\r?\n/).map(line => JSON.parse(line)));
 
 test('football knowledge bank contains unique, valid, sourced cards', () => {
-  assert.ok(cards.length >= 300);
-  assert.ok(cards.length <= 500);
+  assert.equal(cards.length, 500);
   validateBatch(cards);
   assert.ok(cards.every(card => card.category === 'football_knowledge'));
   assert.ok(cards.every(card => !card.template.startsWith('pair-')));
@@ -18,8 +17,8 @@ test('football knowledge bank contains unique, valid, sourced cards', () => {
 
 test('football knowledge bank stays within the approved subject quotas', () => {
   const count = (...prefixes) => cards.filter(card => prefixes.includes(card.key.split(':')[2])).length;
-  assert.ok(count('law') <= 200);
-  assert.ok(count('worldcup') <= 150);
-  assert.ok(count('clubs') <= 100);
-  assert.ok(count('record', 'records') <= 50);
+  assert.equal(count('law'), 200);
+  assert.equal(count('worldcup'), 150);
+  assert.equal(count('clubs'), 100);
+  assert.equal(count('record', 'records'), 50);
 });
