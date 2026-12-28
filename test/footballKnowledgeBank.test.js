@@ -17,9 +17,9 @@ test('football knowledge bank contains unique, valid, sourced cards', () => {
 });
 
 test('football knowledge bank stays within the approved subject quotas', () => {
-  const count = prefix => cards.filter(card => card.key.split(':')[2] === prefix).length;
+  const count = (...prefixes) => cards.filter(card => prefixes.includes(card.key.split(':')[2])).length;
   assert.ok(count('law') <= 200);
   assert.ok(count('worldcup') <= 150);
   assert.ok(count('clubs') <= 100);
-  assert.ok(count('record') <= 50);
+  assert.ok(count('record', 'records') <= 50);
 });
