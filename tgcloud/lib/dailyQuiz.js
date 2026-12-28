@@ -3,7 +3,7 @@ import { DAY, tehranDayStart } from './tehranTime.js';
 import { RequestError, requireId } from './auth.js';
 import { bank, finalizeDailyQuizzes, getCards } from './dailyQuizAttempts.js';
 
-const categories = ['iran_football', 'europe_football'];
+const categories = ['iran_football', 'europe_football', 'football_knowledge'];
 
 async function bestScore(db, userId, day, through = null) {
   const row = await db.get(`SELECT COALESCE(MAX(score), 0) AS best FROM quiz_runs
