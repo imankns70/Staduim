@@ -34,8 +34,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## دستهٔ دانش فوتبال (در حال تکمیل)
+## دستهٔ دانش فوتبال
 
-فایل‌های `football-knowledge-v1.jsonl` تا `football-knowledge-v5.jsonl` بسته‌های جداگانهٔ دستهٔ `football_knowledge` هستند و در بانک اصلی ۱۰هزارسؤالی ادغام نشده‌اند. هدف نهایی ۵۰۰ سؤال با سهم‌های ۲۰۰ قوانین و تاکتیک، ۱۵۰ جام جهانی و تیم‌های ملی، ۱۰۰ رقابت‌های باشگاهی و ۵۰ رکورد تاریخی است. هر سؤال چهار گزینه، یک پاسخ صحیح، توضیح و پیوند منبع دارد. از نتایج رودرروی تاریخی دو تیم و رکوردهای متغیر فصل جاری سؤال ساخته نمی‌شود.
+فایل‌های `football-knowledge-v1.jsonl` تا `football-knowledge-v9.jsonl` بسته‌های دستهٔ `football_knowledge` هستند و در بانک اصلی سؤال‌های لیگ ایران و اروپا ادغام نشده‌اند. بانک شامل ۵۰۰ سؤال است: ۲۰۰ قوانین و تاکتیک، ۱۵۰ جام جهانی و تیم‌های ملی، ۱۰۰ رقابت‌های باشگاهی و ۵۰ رکورد و تاریخ فوتبال. هر سؤال چهار گزینه، یک پاسخ صحیح، توضیح و پیوند منبع دارد. پرسش‌های تکراری، نتایج رودرروی تاریخی دو تیم و رکوردهای متغیر فصل جاری وارد نشده‌اند.
 
-در شاخهٔ آزمایشی STADIUM تا این نسخه ۳۵۴ سؤال از این بسته‌ها وارد و تأیید شده‌اند؛ این عدد هنوز به هدف ۵۰۰ نرسیده است. آزمون `test/footballKnowledgeBank.test.js` یکتایی و ساختار بسته‌ها را کنترل می‌کند. دستهٔ جدید در آزمون روزانه فعال است، اما انتشار Production و ادغام شاخه انجام نشده است.
+تمام ۵۰۰ سؤال در شاخهٔ آزمایشی STADIUM وارد و تأیید شده‌اند. آزمون `test/footballKnowledgeBank.test.js` یکتایی و ساختار بسته‌ها را کنترل می‌کند و دستهٔ جدید در آزمون روزانه فعال است. این تغییر هنوز در Production منتشر نشده و شاخهٔ کاری باید پس از موفقیت آزمون‌های CI بازبینی و ادغام شود.
