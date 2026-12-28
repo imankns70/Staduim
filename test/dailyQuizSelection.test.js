@@ -17,6 +17,12 @@ test('question templates are grouped by their actual subject, not wording alone'
   assert.equal(questionFamily('tournament-format'), 'tournaments');
   assert.equal(questionFamily('history-milestone'), 'football_history');
   assert.equal(questionFamily('law-offside'), 'football_laws');
+  assert.equal(questionFamily('law-rules'), 'football_laws');
+  assert.equal(questionFamily('law-tactics'), 'football_laws');
+  assert.equal(questionFamily('national-worldcup'), 'national_teams');
+  assert.equal(questionFamily('national-tournaments'), 'national_teams');
+  assert.equal(questionFamily('club-competitions'), 'clubs');
+  assert.equal(questionFamily('history-records'), 'football_history');
   assert.equal(questionFamily('outcome'), 'match_results');
   assert.equal(questionFamily('score'), 'match_results');
 });
